@@ -1,0 +1,191 @@
+-- ============================================================================
+-- SteamCanvas 社区 · Supabase 数据库结构 / RLS / 触发器 / 存储桶
+-- 在 Supabase 控制台 → SQL Editor 中一次性执行本文件。
+-- 表结构与前端归一化字段一一对应；anon key 公开可读，写权限全部由 RLS 兜底。
+-- ============================================================================
+
+-- ----------------------------------------------------------------------------
+-- 1. 资料表：与 auth.users 1:1，注册触发器自动建档
+-- ----------------------------------------------------------------------------
+create table public.profiles (
+  id          uuid primary key references auth.users(id) on delete cascade,
+  username    text unique not null,
+  nickname    text,
+  avatar      text,
+  level       smallint not null default 0,   -- 0 新人 / 1 青铜 / 2 白银 / 3 黄金创作者
+  created_at  timestamptz not null default now()
+);
+
+-- ----------------------------------------------------------------------------
+-- 2. 作品表：作品 / 模板 / Steam 背景统一用一张表，靠 type 区分
+--    type: artwork 艺术展柜 | featured 精选艺术展柜 | guide 指南展柜
+--          workshop 创意工坊展柜 | background Steam背景 | custom 自定义 | template 模板包
+-- ----------------------------------------------------------------------------
+create table public.posts (
+  id          uuid primary key default gen_random_uuid(),
+  author_id   uuid not null references public.profiles(id) on delete cascade,
+  type        text not null check (type in
+                ('artwork','featured','guide','workshop','background','custom','template')),
+  title       text not null,
+  cover       text,                          -- 封面图（Storage 公共 URL 或外链）
+  body        text,                          -- 简介 / Markdown 正文
+  tags        text[] not null default '{}',
+  downloads   int not null default 0,
+  likes       int not null default 0,
+  favs        int not null default 0,
+  status      text not null default 'public' check (status in ('public','private','draft')),
+  created_at  timestamptz not null default now()
+);
+
+create index posts_type_idx     on public.posts (type, created_at desc);
+create index posts_author_idx   on public.posts (author_id);
+create index posts_tags_idx      on public.posts using gin (tags);
+
+-- ----------------------------------------------------------------------------
+-- 3. 点赞 / 收藏 / 关注
+-- ----------------------------------------------------------------------------
+create table public.likes (
+  post_id    uuid references public.posts(id) on delete cascade,
+  user_id    uuid references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+
+create table public.favorites (
+  post_id    uuid references public.posts(id) on delete cascade,
+  user_id    uuid references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+
+create table public.follows (
+  follower_id  uuid references public.profiles(id) on delete cascade,
+  following_id uuid references public.profiles(id) on delete cascade,
+  created_at   timestamptz not null default now(),
+  primary key (follower_id, following_id),
+  check (follower_id <> following_id)
+);
+
+-- ----------------------------------------------------------------------------
+-- 4. 评论（支持回复 parent_id）
+-- ----------------------------------------------------------------------------
+create table public.comments (
+  id         uuid primary key default gen_random_uuid(),
+  post_id    uuid not null references public.posts(id) on delete cascade,
+  author_id  uuid not null references public.profiles(id) on delete cascade,
+  body       text not null,
+  parent_id  uuid references public.comments(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create index comments_post_idx on public.comments (post_id, created_at asc);
+
+-- ============================================================================
+-- RLS：公开可读公开作品；本人可写自己的资料 / 作品 / 互动；评论公开读、本人写
+-- ============================================================================
+alter table public.profiles enable row level security;
+alter table public.posts    enable row level security;
+alter table public.likes    enable row level security;
+alter table public.favorites enable row level security;
+alter table public.follows  enable row level security;
+alter table public.comments enable row level security;
+
+-- profiles：所有人可读，本人可改
+create policy "profiles: read public"   on public.profiles for select using (true);
+create policy "profiles: write own"     on public.profiles for update using (auth.uid() = id);
+create policy "profiles: insert own"    on public.profiles for insert with check (auth.uid() = id);
+
+-- posts：公开作品可读；本人可增改删自己的作品
+create policy "posts: read public" on public.posts for select
+  using (status = 'public' or author_id = auth.uid());
+create policy "posts: create own"   on public.posts for insert with check (auth.uid() = author_id);
+create policy "posts: update own"   on public.posts for update using (auth.uid() = author_id);
+create policy "posts: delete own"  on public.posts for delete using (auth.uid() = author_id);
+
+-- likes / favorites：登录可插删；公开可见计数由 posts 冗余字段提供
+create policy "likes: read"   on public.likes for select using (true);
+create policy "likes: toggle" on public.likes for all using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "favorites: read"   on public.favorites for select using (true);
+create policy "favorites: toggle" on public.favorites for all using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "follows: read"  on public.follows for select using (true);
+create policy "follows: toggle" on public.follows for all using (auth.uid() = follower_id)
+  with check (auth.uid() = follower_id);
+
+-- comments：公开读；本人写/删自己的评论
+create policy "comments: read"  on public.comments for select using (true);
+create policy "comments: create" on public.comments for insert with check (auth.uid() = author_id);
+create policy "comments: delete own" on public.comments for delete using (auth.uid() = author_id);
+
+-- ============================================================================
+-- 触发器：新用户注册自动建 profile；点赞/收藏/评论变动同步冗余计数
+-- ============================================================================
+
+-- 注册建档：从 auth.users 的 raw_user_meta_data 取 username/nickname/avatar
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, username, nickname, avatar)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'username', split_part(new.email, '@', 1)),
+    new.raw_user_meta_data->>'nickname',
+    new.raw_user_meta_data->>'avatar'
+  )
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 点赞计数同步
+create or replace function public.sync_like_count()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.posts set likes = likes + 1 where id = new.post_id;
+  elsif tg_op = 'DELETE' then
+    update public.posts set likes = greatest(likes - 1, 0) where id = old.post_id;
+  end if;
+  return null;
+end $$;
+
+create trigger likes_sync after insert or delete on public.likes
+  for each row execute function public.sync_like_count();
+
+-- 收藏计数同步
+create or replace function public.sync_fav_count()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.posts set favs = favs + 1 where id = new.post_id;
+  elsif tg_op = 'DELETE' then
+    update public.posts set favs = greatest(favs - 1, 0) where id = old.post_id;
+  end if;
+  return null;
+end $$;
+
+create trigger favorites_sync after insert or delete on public.favorites
+  for each row execute function public.sync_fav_count();
+
+-- ============================================================================
+-- 存储桶：post-images 公共可读，登录用户可上传；仅本人可改/删自己的文件
+-- （在 Storage → Create bucket 建名为 post-images 的公共桶，再配以下策略；
+--  若控制台已默认放开 authenticated 写入，可略过策略。）
+-- ============================================================================
+-- insert into storage.buckets (id, name, public) values ('post-images', 'post-images', true)
+--   on conflict (id) do nothing;
+--
+-- create policy "post-images: read" on storage.objects for select
+--   using (bucket_id = 'post-images');
+-- create policy "post-images: upload own" on storage.objects for insert
+--   with check (bucket_id = 'post-images' and auth.uid()::text = (storage.foldername(name))[1]);
+-- create policy "post-images: update own" on storage.objects for update
+--   using (bucket_id = 'post-images' and auth.uid()::text = (storage.foldername(name))[1]);
+-- create policy "post-images: delete own" on storage.objects for delete
+--   using (bucket_id = 'post-images' and auth.uid()::text = (storage.foldername(name))[1]);

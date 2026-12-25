@@ -184,6 +184,44 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .modal .tag{margin-top:6px;margin-right:6px}
 .modal-close{float:right;background:var(--glass);border:1px solid var(--line);color:var(--muted);
   width:32px;height:32px;border-radius:10px;font-size:16px}
+
+/* ===================== 表单 / 详情 / 评论 ===================== */
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.form-row input,.form-row textarea,.form-row select{
+  width:100%;background:var(--glass);border:1px solid var(--line-soft);border-radius:12px;
+  padding:10px 13px;color:var(--text);font-size:14px;outline:none;font-family:inherit}
+.form-row input:focus,.form-row textarea:focus,.form-row select:focus{border-color:var(--acc)}
+.form-row textarea{resize:vertical;min-height:84px}
+.form-err{color:#f87171;font-size:13px;margin:8px 0;min-height:18px}
+.form-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.form-hint{color:var(--muted);font-size:12.5px;margin-top:10px;line-height:1.6}
+.switch-row{font-size:13px;color:var(--muted);margin-top:14px}
+.switch-row a{color:var(--acc);cursor:pointer}
+.cover-pick{border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);cursor:pointer;transition:.2s}
+.cover-pick:hover{background:var(--glass-2)}
+.cover-pick img{max-height:120px;margin:0 auto 8px;border-radius:10px}
+.detail-cover{border-radius:16px;overflow:hidden;margin-bottom:16px;max-height:300px;background:var(--bg-1)}
+.detail-cover img{width:100%;object-fit:cover}
+.detail-author{display:flex;align-items:center;gap:10px;margin:12px 0}
+.detail-author .avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft)}
+.detail-author .who{flex:1;min-width:0}
+.detail-author .who .n{font-size:14px;font-weight:600}
+.detail-author .who .a{font-size:12px;color:var(--muted)}
+.detail-actions{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}
+.act-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid var(--line-soft);background:var(--glass);color:var(--text);font-size:13.5px}
+.act-btn.on{color:#06202a;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;font-weight:700}
+.act-btn .cnt{font-weight:700}
+.comments{margin-top:18px;border-top:1px solid var(--line-soft);padding-top:16px}
+.comment{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.comment:last-child{border-bottom:none}
+.comment .avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+.comment .c-body{flex:1;min-width:0}
+.comment .c-head{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+.comment .c-text{font-size:14px;margin-top:3px;word-break:break-word}
+.comment-box{display:flex;gap:10px;margin-top:14px}
+.comment-box input{flex:1;background:var(--glass);border:1px solid var(--line-soft);border-radius:12px;padding:10px 13px;color:var(--text);outline:none;font-family:inherit}
+.comments-empty{color:var(--muted);font-size:13px;padding:8px 0}
 .lightbox{position:fixed;inset:0;z-index:110;background:rgba(6,12,20,.88);display:none;align-items:center;justify-content:center;padding:28px}
 .lightbox.open{display:flex}
 .lightbox img{max-width:min(90vw,900px);max-height:86vh;border-radius:16px;box-shadow:var(--shadow)}
@@ -337,7 +375,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <a href="https://github.com/wj5666619/" target="_blank" rel="noopener">GitHub 主页 · github.com/wj5666619</a>
       </div>
       <div class="note">
-        作品社区收录在上方各广场，当前通过仓库 Issue 投稿主页成品图 / GIF 与模板包；接入后端后将支持站内注册登录、上传、点赞、收藏与评论。
+        站内注册登录、发布创作、点赞收藏与评论界面已就绪，接入 Supabase 后端后即可启用；未接入前，作品仍通过仓库 Issue 投稿到各广场。
         上传与作品管理需本机 Chrome / Edge，并在浏览器内登录 Steam。
       </div>
     </div>
@@ -364,6 +402,32 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <button class="modal-close" id="modal-close">×</button>
     <h3 id="modal-title"></h3>
     <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ===================== 登录 / 注册模态 ===================== -->
+<div class="modal-mask" id="auth-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="auth-mask">×</button>
+    <h3 id="auth-title">登录 / 注册</h3>
+    <div id="auth-body"></div>
+  </div>
+</div>
+
+<!-- ===================== 发布创作模态 ===================== -->
+<div class="modal-mask" id="publish-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="publish-mask">×</button>
+    <h3>发布创作</h3>
+    <div id="publish-body"></div>
+  </div>
+</div>
+
+<!-- ===================== 作品详情 / 评论模态 ===================== -->
+<div class="modal-mask" id="detail-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="detail-mask">×</button>
+    <div id="detail-body"></div>
   </div>
 </div>
 
@@ -714,7 +778,8 @@ function renderPlaza(plaza){
     item.className = "p-item";
     item.innerHTML = cardHtml(p);
     item.addEventListener("click", function(){
-      if(p.cover){ openLightbox(p.cover, p.title); }
+      if(p.source === "supabase"){ openDetail(p); }
+      else if(p.cover){ openLightbox(p.cover, p.title); }
       else if(p.url && p.url !== "#"){ window.open(p.url, "_blank", "noopener"); }
     });
     grid.appendChild(item);
@@ -789,10 +854,31 @@ function openLightbox(src, cap){ el("lb-img").src = src; lightbox.classList.add(
 el("lb-close").addEventListener("click", function(){ lightbox.classList.remove("open"); });
 lightbox.addEventListener("click", function(e){ if(e.target === lightbox) lightbox.classList.remove("open"); });
 document.addEventListener("keydown", function(e){
-  if(e.key === "Escape"){ lightbox.classList.remove("open"); modalMask.classList.remove("open"); }
+  if(e.key === "Escape"){
+    lightbox.classList.remove("open");
+    document.querySelectorAll(".modal-mask").forEach(function(m){ m.classList.remove("open"); });
+  }
 });
 
-/* ===================== 发布 / 登录（后端接入前的回退） ===================== */
+/* ===================== 通用模态开关 ===================== */
+function closeMask(id){ var m=el(id); if(m) m.classList.remove("open"); }
+document.querySelectorAll("[data-close]").forEach(function(btn){
+  btn.addEventListener("click", function(){ closeMask(btn.dataset.close); });
+});
+document.querySelectorAll(".modal-mask").forEach(function(m){
+  m.addEventListener("click", function(e){ if(e.target === m) m.classList.remove("open"); });
+});
+
+function friendlyErr(e){
+  var m = (e && e.message) || String(e || "");
+  if(/Invalid login credentials|invalid_credentials/i.test(m)) return "邮箱或密码不正确";
+  if(/already registered|already_exists|User already|registered/i.test(m)) return "该邮箱已注册，可直接登录";
+  if(/Password should be|password/i.test(m) && /length|6/i.test(m)) return "密码长度不符合要求（至少 6 位）";
+  if(/rate limit|too many|429/i.test(m)) return "操作过于频繁，请稍后再试";
+  if(/email/i.test(m) && /valid|format/i.test(m)) return "邮箱格式不正确";
+  return m || "操作失败，请稍后再试";
+}
+
 function issueShareUrl(){
   var body = [
     "### 作品类型",
@@ -814,20 +900,217 @@ function syncAuthBtn(){
     btn.textContent = "登录 / 注册";
   }
 }
-el("nav-publish").addEventListener("click", function(){
-  if(SB_ENABLED){
-    if(!sbUser){ alert("请先登录后再发布创作。"); return; }
-    alert("发布表单待后端联调（封面上传与写入 posts 已备好）。"); return;
+
+/* ===================== 登录 / 注册 ===================== */
+let authMode = "signin";
+function openAuth(mode){
+  authMode = mode || "signin";
+  if(!SB_ENABLED){ window.open(issueShareUrl(), "_blank", "noopener"); return; }
+  renderAuth();
+  el("auth-mask").classList.add("open");
+}
+function renderAuth(){
+  var signup = authMode === "signup";
+  el("auth-title").textContent = signup ? "注册账号" : "登录";
+  var username = signup
+    ? '<div class="form-row"><label>用户名（唯一标识）</label><input id="auth-username" type="text" maxlength="24" placeholder="英文 / 数字，注册后不可更改"></div>' : "";
+  var nickname = signup
+    ? '<div class="form-row"><label>昵称（展示用）</label><input id="auth-nickname" type="text" maxlength="24" placeholder="展示昵称"></div>' : "";
+  el("auth-body").innerHTML =
+    '<div class="form-row"><label>邮箱</label><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></div>' +
+    username + nickname +
+    '<div class="form-row"><label>密码</label><input id="auth-password" type="password" autocomplete="' + (signup ? "new-password" : "current-password") + '" placeholder="至少 6 位"></div>' +
+    '<div class="form-err" id="auth-err"></div>' +
+    '<div class="form-actions"><button class="btn primary" id="auth-submit">' + (signup ? "注册" : "登录") + "</button></div>" +
+    '<div class="switch-row">' + (signup ? '已有账号？<a id="auth-switch">去登录</a>' : '还没有账号？<a id="auth-switch">去注册</a>') + "</div>" +
+    '<div class="form-hint">匿名 key 可公开，写操作由数据库行级权限兜底；密码仅用于登录本站社区。</div>';
+  el("auth-submit").addEventListener("click", submitAuth);
+  el("auth-switch").addEventListener("click", function(){ authMode = authMode === "signup" ? "signin" : "signup"; renderAuth(); });
+  ["auth-email", "auth-password"].forEach(function(id){
+    var i = el(id); i.addEventListener("keydown", function(e){ if(e.key === "Enter") submitAuth(); });
+  });
+}
+async function submitAuth(){
+  var email = el("auth-email").value.trim();
+  var password = el("auth-password").value;
+  var errEl = el("auth-err");
+  if(!email || !password){ errEl.textContent = "请填写邮箱和密码"; return; }
+  if(password.length < 6){ errEl.textContent = "密码至少 6 位"; return; }
+  var btn = el("auth-submit"); btn.disabled = true; btn.textContent = "处理中…";
+  try{
+    if(authMode === "signup"){
+      var username = el("auth-username").value.trim();
+      var nickname = el("auth-nickname").value.trim() || username;
+      if(!username){ errEl.textContent = "请填写用户名"; btn.disabled = false; btn.textContent = "注册"; return; }
+      var data = await sbSignUp(email, password, username, nickname);
+      if(data && data.session){
+        el("auth-mask").classList.remove("open"); afterAuth();
+      } else {
+        errEl.textContent = "注册成功；若开启了邮箱验证，请查收邮件确认后再登录。";
+        btn.disabled = false; btn.textContent = "注册";
+        authMode = "signin"; renderAuth();
+      }
+    } else {
+      await sbSignIn(email, password);
+      el("auth-mask").classList.remove("open"); afterAuth();
+    }
+  }catch(e){
+    errEl.textContent = friendlyErr(e);
+    btn.disabled = false; btn.textContent = authMode === "signup" ? "注册" : "登录";
   }
-  window.open(issueShareUrl(), "_blank", "noopener");
-});
-el("nav-auth").addEventListener("click", function(){
-  if(!SB_ENABLED){ alert("社区账号即将上线；当前作品可通过 GitHub Issue 投稿。"); return; }
-  if(sbUser){
-    if(confirm("退出当前账号？")) sbSignOut();
+}
+function afterAuth(){ syncAuthBtn(); loadPosts().then(renderAll); }
+
+/* ===================== 发布创作 ===================== */
+function openPublish(presetType){
+  if(!SB_ENABLED){ window.open(issueShareUrl(), "_blank", "noopener"); return; }
+  if(!sbUser){ openAuth("signin"); return; }
+  renderPublish(presetType);
+  el("publish-mask").classList.add("open");
+}
+function renderPublish(preset){
+  var opts = Object.keys(TYPES).map(function(t){
+    return '<option value="' + t + '"' + (t === preset ? " selected" : "") + ">" + TYPES[t].label + "</option>";
+  }).join("");
+  el("publish-body").innerHTML =
+    '<div class="form-row"><label>作品类型</label><select id="pub-type">' + opts + "</select></div>" +
+    '<div class="form-row"><label>标题</label><input id="pub-title" maxlength="60" placeholder="给作品起个名字"></div>' +
+    '<div class="form-row"><label>简介</label><textarea id="pub-body" maxlength="500" placeholder="介绍主页美化思路、素材来源与使用方式"></textarea></div>' +
+    '<div class="form-row"><label>标签（逗号分隔）</label><input id="pub-tags" maxlength="120" placeholder="唱片, 蓝紫, 极简"></div>' +
+    '<div class="form-row"><label>封面图</label><div class="cover-pick" id="pub-cover-pick"><input id="pub-cover" type="file" accept="image/*" hidden><div id="pub-cover-preview">点击选择封面图（可选）</div></div></div>' +
+    '<div class="form-err" id="pub-err"></div>' +
+    '<div class="form-actions"><button class="btn primary" id="pub-submit">发布</button><button class="btn ghost" id="pub-cancel">取消</button></div>';
+  var coverInput = el("pub-cover");
+  el("pub-cover-pick").addEventListener("click", function(){ coverInput.click(); });
+  coverInput.addEventListener("change", function(){
+    var f = coverInput.files[0], prev = el("pub-cover-preview");
+    if(!f){ prev.textContent = "点击选择封面图（可选）"; return; }
+    if(f.size > 5 * 1024 * 1024){ el("pub-err").textContent = "封面图需小于 5MB"; coverInput.value = ""; return; }
+    prev.innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt="封面预览">';
+  });
+  el("pub-cancel").addEventListener("click", function(){ closeMask("publish-mask"); });
+  el("pub-submit").addEventListener("click", submitPublish);
+}
+async function submitPublish(){
+  var type = el("pub-type").value;
+  var title = el("pub-title").value.trim();
+  var body = el("pub-body").value.trim();
+  var tagsRaw = el("pub-tags").value.trim();
+  var errEl = el("pub-err");
+  if(!title){ errEl.textContent = "请填写标题"; return; }
+  var tags = tagsRaw ? tagsRaw.split(/[,，、\s]+/).filter(Boolean).slice(0, 8) : [];
+  var coverFile = el("pub-cover").files[0] || null;
+  var btn = el("pub-submit"); btn.disabled = true; btn.textContent = "发布中…";
+  try{
+    await sbPublishPost({ type: type, title: title, body: body, tags: tags, cover: "" }, coverFile);
+    closeMask("publish-mask");
+    loadPosts().then(renderAll);
+  }catch(e){ errEl.textContent = friendlyErr(e); btn.disabled = false; btn.textContent = "发布"; }
+}
+
+/* ===================== 作品详情 / 评论 ===================== */
+let detailPost = null;
+function openDetail(p){
+  detailPost = p;
+  renderDetail();
+  el("detail-mask").classList.add("open");
+  if(p.source === "supabase"){ loadDetailComments(); loadDetailState(); }
+}
+function renderDetail(){
+  var p = detailPost; if(!p) return;
+  var cover = p.cover ? '<div class="detail-cover"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '"></div>' : "";
+  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
+  var typeTag = TYPES[p.type] ? '<span class="type-tag" style="position:static;background:' + TYPES[p.type].color + '">' + TYPES[p.type].label + "</span>" : "";
+  el("detail-body").innerHTML =
+    cover +
+    '<div class="detail-author">' + avatar + '<div class="who"><div class="n">' + escapeHtml(p.author) + '</div><div class="a">' + levelBadge(p.level) + " · " + typeTag + "</div></div></div>" +
+    "<h3>" + escapeHtml(p.title) + "</h3>" +
+    (p.desc ? '<p style="color:var(--muted);font-size:14.5px;margin-top:10px">' + escapeHtml(p.desc) + "</p>" : "") +
+    '<div class="detail-actions">' +
+      '<button class="act-btn" id="d-like">♥ <span class="cnt" id="d-like-cnt">' + p.likes + "</span></button>" +
+      '<button class="act-btn" id="d-fav">★ <span class="cnt" id="d-fav-cnt">' + p.favs + "</span></button>" +
+      '<button class="act-btn" id="d-dl">⬇ 下载</button>' +
+    "</div>" +
+    '<div class="comments" id="d-comments"></div>';
+  el("d-like").addEventListener("click", onToggleLike);
+  el("d-fav").addEventListener("click", onToggleFav);
+  el("d-dl").addEventListener("click", function(){ if(p.url && p.url !== "#") window.open(p.url, "_blank", "noopener"); });
+  el("d-comments").innerHTML = '<div class="comments-empty">评论加载中…</div>';
+}
+async function loadDetailState(){
+  var p = detailPost; if(!p || !sbUser) return;
+  var sb = await getSb();
+  var pid = String(p.id).replace(/^sb-/, "");
+  var l = await sb.from("likes").select("post_id").eq("post_id", pid).eq("user_id", sbUser.id).maybeSingle();
+  var f = await sb.from("favorites").select("post_id").eq("post_id", pid).eq("user_id", sbUser.id).maybeSingle();
+  var lb = el("d-like"), fb = el("d-fav");
+  if(lb) lb.classList.toggle("on", !!l.data);
+  if(fb) fb.classList.toggle("on", !!f.data);
+}
+async function loadDetailComments(){
+  var p = detailPost;
+  if(!p || p.source !== "supabase"){ renderComments([]); return; }
+  try{
+    var rows = await sbListComments(p.id);
+    renderComments(rows);
+  }catch(e){
+    el("d-comments").innerHTML = '<div class="comments-empty">评论加载失败：' + escapeHtml(friendlyErr(e)) + "</div>" + commentsBox();
+  }
+}
+function commentsBox(){
+  if(!(SB_ENABLED && sbUser)) return '<div class="form-hint">登录后可发表评论。</div>';
+  return '<div class="comment-box"><input id="d-comment" placeholder="写下你的评论…"><button class="btn primary sm" id="d-comment-send">发送</button></div>';
+}
+function renderComments(rows){
+  var box = el("d-comments");
+  if(!rows || !rows.length){
+    box.innerHTML = '<div class="comments-empty">还没有评论，来抢沙发。</div>' + commentsBox();
   } else {
-    alert("登录 / 注册表单待后端联调（邮箱 + 密码，注册携带用户名与昵称）。");
+    var html = rows.map(function(c){
+      var pf = c.profiles || {};
+      var nm = pf.nickname || pf.username || "guest";
+      var av = pf.avatar ? '<img class="avatar" src="' + pf.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
+      return '<div class="comment">' + av + '<div class="c-body"><div class="c-head">' + escapeHtml(nm) + '</div><div class="c-text">' + escapeHtml(c.body) + "</div></div></div>";
+    }).join("");
+    box.innerHTML = html + commentsBox();
   }
+  var send = el("d-comment-send");
+  if(send) send.addEventListener("click", submitComment);
+  var inp = el("d-comment");
+  if(inp) inp.addEventListener("keydown", function(e){ if(e.key === "Enter") submitComment(); });
+}
+async function submitComment(){
+  var inp = el("d-comment"); var text = inp.value.trim();
+  if(!text) return;
+  try{
+    await sbAddComment(detailPost.id, text);
+    inp.value = ""; loadDetailComments();
+  }catch(e){
+    el("d-comments").insertAdjacentHTML("afterbegin",
+      '<div class="comments-empty" style="color:#f87171">' + escapeHtml(friendlyErr(e)) + "</div>");
+  }
+}
+async function onToggleLike(){
+  var p = detailPost;
+  if(!SB_ENABLED) return;
+  if(!sbUser){ openAuth("signin"); return; }
+  try{ await sbToggleLike(p); el("d-like-cnt").textContent = p.likes; renderAll(); }
+  catch(e){ alert(friendlyErr(e)); }
+}
+async function onToggleFav(){
+  var p = detailPost;
+  if(!SB_ENABLED) return;
+  if(!sbUser){ openAuth("signin"); return; }
+  try{ await sbToggleFav(p); el("d-fav-cnt").textContent = p.favs; renderAll(); }
+  catch(e){ alert(friendlyErr(e)); }
+}
+
+/* ===================== 导航接线 ===================== */
+el("nav-publish").addEventListener("click", function(){ openPublish(); });
+el("nav-auth").addEventListener("click", function(){
+  if(!SB_ENABLED){ openAuth("signin"); return; }
+  if(sbUser){ if(confirm("退出当前账号？")) sbSignOut(); }
+  else { openAuth("signin"); }
 });
 
 /* ===================== 路由 ===================== */

@@ -439,8 +439,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 
 <script>
 /* ===================== 后端配置（占位，开通 Supabase 后填入） ===================== */
-const SUPABASE_URL = "";
-const SUPABASE_ANON_KEY = "";
+const SUPABASE_URL = "https://ujdfmmzvjppxigxspiou.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVqZGZtbXp2anBweGlneHNwaW91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMDA2MzMsImV4cCI6MjExMzc3NjYzM30.zYpM4rQxgUlnwrgtrYlSklglTcqiXuHv9sykM22EDRM";
 const SB_ENABLED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 const SB_ESM = "https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
@@ -573,7 +573,7 @@ async function loadFromSupabase(){
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const { data, error } = await sb
     .from("posts")
-    .select("*, profiles(username,nickname,avatar,level)")
+    .select("*, profiles!author_id(username,nickname,avatar,level)")
     .eq("status", "public")
     .order("created_at", { desc: true });
   if(error) throw new Error(error.message);
@@ -673,7 +673,7 @@ async function sbListComments(postId){
   const sb = await getSb();
   const pid = String(postId).replace(/^sb-/, "");
   const { data, error } = await sb.from("comments")
-    .select("*, profiles(username,nickname,avatar)")
+    .select("*, profiles!author_id(username,nickname,avatar)")
     .eq("post_id", pid).order("created_at", { asc: true });
   if(error) throw error;
   return data || [];
@@ -682,7 +682,7 @@ async function sbAddComment(postId, body, parentId){
   const sb = await getSb();
   const pid = String(postId).replace(/^sb-/, "");
   const { error } = await sb.from("comments")
-    .insert({ post_id: pid, author_id: sbUser.id, body: body, parent_id: parent_id || null });
+    .insert({ post_id: pid, author_id: sbUser.id, body: body, parent_id: parentId || null });
   if(error) throw error;
 }
 

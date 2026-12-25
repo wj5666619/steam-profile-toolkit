@@ -120,6 +120,16 @@ create policy "comments: read"  on public.comments for select using (true);
 create policy "comments: create" on public.comments for insert with check (auth.uid() = author_id);
 create policy "comments: delete own" on public.comments for delete using (auth.uid() = author_id);
 
+-- ----------------------------------------------------------------------------
+-- 基础角色授权：anon 公开读，authenticated 写；上方 RLS 策略再限定本人
+-- （新建表不会自动继承默认 GRANT，需手动授予 anon / authenticated）
+-- ----------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, posts, likes, favorites, follows, comments to anon, authenticated;
+grant insert, update, delete on public.posts to authenticated;
+grant insert, update, delete on public.likes, favorites, follows, comments to authenticated;
+grant insert, update on public.profiles to authenticated;
+
 -- ============================================================================
 -- 触发器：新用户注册自动建 profile；点赞/收藏/评论变动同步冗余计数
 -- ============================================================================

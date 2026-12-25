@@ -78,6 +78,13 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .u-who{min-width:0}
 .u-name{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .u-sub{color:var(--muted);font-size:12px;margin-top:2px}
+.u-stats{display:flex;margin:2px 0 10px;padding:10px 4px;border-bottom:1px solid var(--line-soft)}
+.u-stats div{flex:1;text-align:center}
+.u-stats b{display:block;font-size:15px;font-weight:700}
+.u-stats span{color:var(--muted);font-size:11.5px}
+.follow-btn{margin-left:auto;border:1px solid var(--line);background:var(--glass);color:var(--text);
+  border-radius:10px;padding:6px 13px;font-size:12.5px;transition:.15s}
+.follow-btn.on{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06202a;border:none;font-weight:700}
 .u-item{display:flex;width:100%;align-items:center;gap:9px;padding:10px;border-radius:11px;
   background:transparent;border:none;color:var(--text);font-size:13.5px;transition:.15s;text-align:left}
 .u-item:hover{background:var(--glass-2)}
@@ -93,7 +100,14 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .lead{color:var(--muted);max-width:640px;font-size:16px}
 
 /* ===================== 首页 Hero ===================== */
-.hero{min-height:auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;padding-top:clamp(30px,5vw,60px)}
+.hero{position:relative;overflow:hidden;border-radius:24px;min-height:430px;
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;
+  padding:clamp(30px,5vw,56px) clamp(24px,5vw,48px)}
+.hero::before{content:"";position:absolute;inset:0;z-index:0;
+  background:url("assets/hero.jpg") center/cover no-repeat}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;
+  background:linear-gradient(90deg,rgba(5,15,26,.94) 0%,rgba(5,15,26,.82) 34%,rgba(5,15,26,.35) 66%,rgba(5,15,26,.12) 100%)}
+.hero > *{position:relative;z-index:2}
 .hero-badge{width:96px;height:96px;border-radius:28px;padding:6px;margin-bottom:24px;
   background:linear-gradient(135deg,rgba(79,209,230,.25),rgba(167,139,250,.25));
   border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:var(--shadow)}
@@ -290,6 +304,11 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <div class="u-head">
           <img class="u-avatar" id="u-avatar" src="assets/logo.png" alt="">
           <div class="u-who"><div class="u-name" id="u-name">—</div><div class="u-sub" id="u-sub"></div></div>
+        </div>
+        <div class="u-stats">
+          <div><b id="u-following">0</b><span>关注</span></div>
+          <div><b id="u-followers">0</b><span>粉丝</span></div>
+          <div><b id="u-posts">0</b><span>动态</span></div>
         </div>
         <button class="u-item" id="u-mine">🖼️ 我的作品</button>
         <button class="u-item" id="u-favs">★ 我的收藏</button>
@@ -626,11 +645,35 @@ async function loadFromSupabase(){
 
 async function loadPosts(){
   if(SB_ENABLED){
-    try { posts = await loadFromSupabase(); return; }
+    try { posts = await loadFromSupabase(); computeLevels(); return; }
     catch(e){ posts = []; window.__dataError = e; return; }
   }
-  try { posts = await loadFromIssues(); window.__dataError = null; }
+  try { posts = await loadFromIssues(); computeLevels(); window.__dataError = null; }
   catch(e){ posts = []; window.__dataError = e; }
+}
+
+/* 创作者等级：按作品数 / 累计下载聚合（0 新人 1 青铜 2 白银 3 黄金） */
+function levelOf(count, dl){
+  count = count || 0; dl = dl || 0;
+  if(count >= 5 || dl >= 100) return 3;
+  if(count >= 3 || dl >= 20) return 2;
+  if(count >= 1) return 1;
+  return 0;
+}
+function computeLevels(){
+  var agg = {};
+  posts.forEach(function(p){
+    if(!p.author_id) return;
+    var a = agg[p.author_id] || (agg[p.author_id] = { count:0, dl:0 });
+    a.count++; a.dl += p.downloads || 0;
+  });
+  posts.forEach(function(p){
+    if(!p.author_id) return;
+    p.level = levelOf(agg[p.author_id].count, agg[p.author_id].dl);
+  });
+  if(sbProfile && agg[sbUser && sbUser.id]){
+    sbProfile.level = levelOf(agg[sbUser.id].count, agg[sbUser.id].dl);
+  }
 }
 
 /* ===================== Supabase 适配层（key 留空时整段不执行） ===================== */
@@ -638,6 +681,8 @@ let sbClient = null;
 let sbUser = null;
 let sbProfile = null;      // 当前用户在 profiles 表的记录（username/nickname/avatar/level）
 let favPostIds = new Set(); // 当前用户收藏的作品 post_id 集合
+let followIds = new Set();  // 当前用户关注的 following_id 集合
+let followCount = { following:0, followers:0 };
 let viewScope = "";        // "" | "mine" | "favs"
 
 async function getSb(){
@@ -654,17 +699,18 @@ async function getSb(){
 /* 校验当前会话在 profiles 中有对应资料；资料缺失（用户被删/会话失效）时清掉脏会话 */
 async function sbEnsureProfile(){
   if(!sbClient){ return false; }
-  if(!sbUser){ sbProfile = null; favPostIds = new Set(); viewScope = ""; syncAuthBtn(); return false; }
+  if(!sbUser){ sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; syncAuthBtn(); return false; }
   try{
     const { data, error } = await sbClient.from("profiles")
       .select("username,nickname,avatar,level").eq("id", sbUser.id).maybeSingle();
     if(error || !data){
       await sbClient.auth.signOut();
-      sbUser = null; sbProfile = null; favPostIds = new Set(); viewScope = "";
+      sbUser = null; sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = "";
       syncAuthBtn(); return false;
     }
     sbProfile = data;
     await sbLoadFavorites();
+    await sbLoadFollows();
     syncAuthBtn();
     return true;
   }catch(e){ return false; }
@@ -675,6 +721,44 @@ async function sbLoadFavorites(){
   if(!sbUser || !sbClient) return;
   const { data } = await sbClient.from("favorites").select("post_id").eq("user_id", sbUser.id);
   (data || []).forEach(function(r){ favPostIds.add(String(r.post_id)); });
+}
+
+/* 拉取关注关系与关注/粉丝计数 */
+async function sbLoadFollows(){
+  followIds = new Set(); followCount = { following:0, followers:0 };
+  if(!sbUser || !sbClient) return;
+  const { data: f } = await sbClient.from("follows").select("following_id").eq("follower_id", sbUser.id);
+  (f || []).forEach(function(r){ followIds.add(String(r.following_id)); });
+  followCount.following = followIds.size;
+  const { data: fl } = await sbClient.from("follows").select("follower_id").eq("following_id", sbUser.id);
+  followCount.followers = (fl || []).length;
+  syncFollowStats();
+}
+
+function syncFollowStats(){
+  var f = el("u-following"), fl = el("u-followers"), p = el("u-posts");
+  if(!sbUser){
+    if(f) f.textContent = 0; if(fl) fl.textContent = 0; if(p) p.textContent = 0; return;
+  }
+  if(f) f.textContent = followCount.following;
+  if(fl) fl.textContent = followCount.followers;
+  if(p) p.textContent = posts.filter(function(x){ return x.author_id === sbUser.id; }).length;
+}
+
+/* 切换关注；作者本人不可被自己关注 */
+async function sbToggleFollow(authorId){
+  if(!sbUser || !authorId || authorId === sbUser.id) return;
+  const sb = await getSb();
+  const key = String(authorId);
+  if(followIds.has(key)){
+    await sb.from("follows").delete().eq("follower_id", sbUser.id).eq("following_id", authorId);
+    followIds.delete(key); followCount.following = Math.max(0, followCount.following - 1);
+  } else {
+    await sb.from("follows").insert({ follower_id: sbUser.id, following_id: authorId });
+    followIds.add(key); followCount.following += 1;
+  }
+  syncFollowStats();
+  renderFollowBtn();
 }
 
 async function sbSignUp(email, password, username, nickname){
@@ -843,7 +927,7 @@ function renderPlaza(plaza){
     grid.appendChild(item);
   });
 }
-function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); }
+function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); syncFollowStats(); }
 
 /* ===================== 工具栏：筛选 / 排序 / 搜索 ===================== */
 function buildFilters(plaza){
@@ -964,6 +1048,7 @@ function syncAuthBtn(){
     btn.textContent = "登录 / 注册";
     closeUserDrop();
   }
+  syncFollowStats();
 }
 
 /* ===================== 登录 / 注册 ===================== */
@@ -1086,9 +1171,11 @@ function renderDetail(){
   var cover = p.cover ? '<div class="detail-cover"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '"></div>' : "";
   var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
   var typeTag = TYPES[p.type] ? '<span class="type-tag" style="position:static;background:' + TYPES[p.type].color + '">' + TYPES[p.type].label + "</span>" : "";
+  var canFollow = !!(sbUser && p.author_id && p.author_id !== sbUser.id && p.source === "supabase");
+  var followBtn = canFollow ? '<button class="follow-btn' + (followIds.has(String(p.author_id)) ? " on" : "") + '" id="d-follow">' + (followIds.has(String(p.author_id)) ? "已关注" : "+ 关注") + "</button>" : "";
   el("detail-body").innerHTML =
     cover +
-    '<div class="detail-author">' + avatar + '<div class="who"><div class="n">' + escapeHtml(p.author) + '</div><div class="a">' + levelBadge(p.level) + " · " + typeTag + "</div></div></div>" +
+    '<div class="detail-author">' + avatar + '<div class="who"><div class="n">' + escapeHtml(p.author) + '</div><div class="a">' + levelBadge(p.level) + " · " + typeTag + "</div></div>" + followBtn + "</div>" +
     "<h3>" + escapeHtml(p.title) + "</h3>" +
     (p.desc ? '<p style="color:var(--muted);font-size:14.5px;margin-top:10px">' + escapeHtml(p.desc) + "</p>" : "") +
     '<div class="detail-actions">' +
@@ -1100,7 +1187,17 @@ function renderDetail(){
   el("d-like").addEventListener("click", onToggleLike);
   el("d-fav").addEventListener("click", onToggleFav);
   el("d-dl").addEventListener("click", function(){ if(p.url && p.url !== "#") window.open(p.url, "_blank", "noopener"); });
+  var fb = el("d-follow");
+  if(fb) fb.addEventListener("click", function(){ sbToggleFollow(p.author_id); });
   el("d-comments").innerHTML = '<div class="comments-empty">评论加载中…</div>';
+}
+function renderFollowBtn(){
+  var b = el("d-follow"); if(!b || !detailPost || !sbUser) return;
+  var a = detailPost.author_id;
+  if(!a || a === sbUser.id) return;
+  var on = followIds.has(String(a));
+  b.classList.toggle("on", on);
+  b.textContent = on ? "已关注" : "+ 关注";
 }
 async function loadDetailState(){
   var p = detailPost; if(!p || !sbUser) return;

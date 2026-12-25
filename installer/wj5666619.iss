@@ -19,11 +19,11 @@
 ;    version.example.json 是给开发者看的字段说明，用户不需要。
 
 #ifdef AuthorEdition
-  #define MyAppName "wj5666619 作者版"
+  #define MyAppName "SteamCanvas 作者版"
   #define MyAppExeName "wj5666619-author.exe"
   #define PackageName "wj5666619-author"
 #else
-  #define MyAppName "wj5666619"
+  #define MyAppName "SteamCanvas"
   #define MyAppExeName "wj5666619.exe"
   #define PackageName "wj5666619"
 #endif
@@ -36,7 +36,7 @@
 #ifndef MyAppVersionTuple
   #define MyAppVersionTuple "2.0.0.0"
 #endif
-#define MyAppPublisher "wj5666619"
+#define MyAppPublisher "SteamCanvas"
 
 [Setup]
 #ifdef AuthorEdition

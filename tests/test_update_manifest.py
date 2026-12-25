@@ -1,0 +1,47 @@
+"""更新多源候选的性质测试：直连优先、镜像不重复套、非 GitHub 不加速。
+
+用法: python -m pytest tests/test_update_manifest.py -q
+"""
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from wj5666619.updater.manifest import MIRROR_PREFIXES, candidate_urls
+
+
+def test_github_url_direct_first():
+    url = "https://github.com/owner/repo/releases/latest/download/version.json"
+    urls = candidate_urls(url)
+    assert urls[0] == url                      # 直连排第一
+    assert len(urls) == 1 + len(MIRROR_PREFIXES)
+    # 后续每条都是某个镜像前缀 + 原直链
+    for prefix, candidate in zip(MIRROR_PREFIXES, urls[1:]):
+        assert candidate.startswith(prefix)
+        assert candidate[len(prefix):] == url
+
+
+def test_mirror_prefix_not_duplicated():
+    for prefix in MIRROR_PREFIXES:
+        url = prefix + "https://github.com/owner/repo/x.exe"
+        urls = candidate_urls(url)
+        assert urls == [url]                   # 已带前缀，不重复拼接
+
+
+def test_non_github_url_not_proxied():
+    url = "https://gitee.com/owner/repo/releases/download/v1.1/app.exe"
+    assert candidate_urls(url) == [url]
+
+
+def test_invalid_url_empty():
+    assert candidate_urls("") == []
+    assert candidate_urls("ftp://example.com/x") == []
+    assert candidate_urls("not-a-url") == []
+
+
+def test_raw_github_host_also_proxied():
+    url = "https://raw.githubusercontent.com/owner/repo/main/version.json"
+    urls = candidate_urls(url)
+    assert urls[0] == url
+    assert len(urls) == 1 + len(MIRROR_PREFIXES)

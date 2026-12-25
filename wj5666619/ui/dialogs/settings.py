@@ -276,7 +276,7 @@ class SettingsDialog(QDialog):
         lay.addSpacing(12)
 
         url = "https://github.com/wj5666619/steam-profile-toolkit"
-        name = QLabel(f'<a href="{url}">wj5666619</a>')
+        name = QLabel(f'<a href="{url}">SteamCanvas</a>')
         name.setStyleSheet(
             "color:#66a3d2; font-size:15pt; font-weight:bold; "
             "a { color:#66a3d2; text-decoration:none; }")
@@ -288,7 +288,7 @@ class SettingsDialog(QDialog):
 
         from wj5666619.version import APP_VERSION
         info = QLabel(
-            f"wj5666619 · Steam 主页美化工具箱（当前 v{APP_VERSION}）。<br>"
+            f"SteamCanvas · Steam 主页美化工具箱（当前 v{APP_VERSION}）。<br>"
             '意见和反馈可在 <a href="https://github.com/wj5666619/steam-profile-toolkit/issues">'
             "GitHub Issues</a> 提交。")
         info.setOpenExternalLinks(True)
@@ -370,7 +370,7 @@ class SettingsDialog(QDialog):
         lay.addWidget(self.chk_auto_update)
 
         hint = QLabel("更新源地址可在 data/update.json 里修改，改完不用重装。\n"
-                      "自动更新会下载新版并替换本程序，完成后自动重启。")
+                      "程序会自动尝试直连与国内加速线路，逐源回退；下载并校验通过后自动安装、重启。")
         hint.setStyleSheet("color:#8fa8bd; font-size:9pt;")
         lay.addWidget(hint)
         self._update_worker = None

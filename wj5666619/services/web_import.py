@@ -85,7 +85,7 @@ def parse_link(link):
             return url, match[2].lower()
         if ECON.fullmatch(url):
             return url, "image"
-    raise ValueError("无法识别网页联动链接，请刷新 wj5666619 网页后重试")
+    raise ValueError("无法识别网页联动链接，请刷新 SteamCanvas 网页后重试")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -202,7 +202,7 @@ def unpack_workshop(path, folder):
             raise ValueError("作品包清单损坏")
         spec = FORMATS.get(manifest.get("format"))
         if not spec:
-            raise ValueError("不是 wj5666619 作品包")
+            raise ValueError("不是 SteamCanvas 作品包")
         want_kind, max_files, max_mb = spec
         if manifest.get("kind") != want_kind:
             raise ValueError("作品包类型与清单不符")

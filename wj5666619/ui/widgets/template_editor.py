@@ -86,7 +86,7 @@ from wj5666619.ui.paths import default_output_dir, template_export_dir, template
 from .checkbox import OutlinedCheckBox
 
 IMAGES = "素材 (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.webm *.mp4)"
-PACK = "wj5666619 模板 (*.neko)"
+PACK = "SteamCanvas 模板 (*.neko)"
 MAX_GIF_FRAMES = 400  # 与模板校验一致，另受总像素限制
 
 # 模板类型下拉：值 -> (显示名, 是否已开放)
@@ -216,7 +216,7 @@ class Canvas(QWidget):
                 f.setPixelSize(23)
                 p.setFont(f)
                 p.setPen(QColor("#d1eaff"))
-                p.drawText(22, -93, "wj5666619     /     个人主页预览")
+                p.drawText(22, -93, "SteamCanvas     /     个人主页预览")
                 p.drawText(685, 40, "徽章    ·    游戏    ·    好友")
             else:
                 p.fillRect(QRectF(0, 0, w, h), QColor("#c5ccd4"))
@@ -533,7 +533,7 @@ class TemplateEditor(AuthorTools, QWidget):
         for i, (label, fn) in enumerate(
             [
                 ("＋ 素材", self.add_image),
-                ("＋ 文字", lambda: self.add(text="wj5666619")),
+                ("＋ 文字", lambda: self.add(text="SteamCanvas")),
                 ("＋ 图层", self.add_blank_layer),
                 ("＋ 蒙版", self.edit_mask),
                 ("复制", self.duplicate),

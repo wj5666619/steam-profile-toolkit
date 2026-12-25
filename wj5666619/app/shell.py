@@ -268,8 +268,8 @@ class ShellMixin:
             '<span style="color:#ffffff">wj5666</span><span style="color:#79d6ff">6619</span></a>'
         )
         title.setObjectName("websiteBrand")
-        title.setAccessibleName("wj5666619 网站首页")
-        title.setToolTip("打开 wj5666619 网站首页")
+        title.setAccessibleName("SteamCanvas 网站首页")
+        title.setToolTip("打开 SteamCanvas 网站首页")
         title.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
         title.linkActivated.connect(self.open_website)
         # 标题专用字体：从外置 data/resource/fonts/ 加载第一个字体文件（不内嵌，可随时替换）
@@ -455,13 +455,13 @@ class ShellMixin:
         manager = getattr(self, "workshop_manager_job", None)
         if manager is not None and manager.isRunning():
             from PySide6.QtWidgets import QMessageBox
-            QMessageBox.information(self, "Steam 作品管理", "请先在浏览器结束作品管理，再退出 wj5666619。")
+            QMessageBox.information(self, "Steam 作品管理", "请先在浏览器结束作品管理，再退出 SteamCanvas。")
             event.ignore()
             return
         editors = list(self.editors.values())
         if any(editor.dirty or editor.job for editor in editors):
             from PySide6.QtWidgets import QMessageBox
-            if QMessageBox.question(self, "退出 wj5666619", "作图坊有未保存的编辑或运行中的任务，确认退出？") != QMessageBox.Yes:
+            if QMessageBox.question(self, "退出 SteamCanvas", "作图坊有未保存的编辑或运行中的任务，确认退出？") != QMessageBox.Yes:
                 event.ignore()
                 return
         for editor in editors:

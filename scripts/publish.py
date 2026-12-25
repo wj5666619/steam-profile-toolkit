@@ -81,7 +81,7 @@ def write_version(v):
     """把版本号写进 version.py —— 全项目唯一的版本来源。"""
     p = os.path.join(ROOT, "wj5666619", "version.py")
     s = open(p, encoding="utf-8").read()
-    s2 = re.sub(r'^APP_TITLE = ".*?"$', f'APP_TITLE = "wj5666619  v{v}"', s, flags=re.M)
+    s2 = re.sub(r'^APP_TITLE = ".*?"$', f'APP_TITLE = "SteamCanvas · Steam 主页美化工具箱  v{v}"', s, flags=re.M)
     s2 = re.sub(r'^APP_VERSION = ".*?"$', f'APP_VERSION = "{v}"', s2, flags=re.M)
     if s2 == s:
         print(f"  版本号已是 {v}，跳过")
@@ -152,8 +152,8 @@ def publish(tag, setup, manifest, v, notes):
     run(["gh", "release", "create", tag,
          setup, manifest,
          "--repo", REPO,
-         "--title", f"wj5666619 {v}",
-         "--notes", notes or f"wj5666619 {v}"])
+         "--title", f"SteamCanvas {v}",
+         "--notes", notes or f"SteamCanvas {v}"])
 
 
 def main():

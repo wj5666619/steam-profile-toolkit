@@ -75,8 +75,8 @@ def build_args():
         # 文件属性：安装包和 exe 的版本号必须一致，否则右键属性和卸载列表对不上
         "--windows-file-version=" + v4,
         "--windows-product-version=" + v4,
-        "--windows-company-name=wj5666619",
-        "--windows-product-name=wj5666619",
+        "--windows-company-name=SteamCanvas",
+        "--windows-product-name=SteamCanvas",
         "--file-description=Steam 主页美化工具箱",
     ]
     if os.path.isfile(ICON):

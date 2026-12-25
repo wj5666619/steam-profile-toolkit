@@ -14,7 +14,7 @@ param(
     [string]$Repo = "steam-profile-toolkit",
     [string]$Source = "D:\myq\EN相目\steam美化工具",
     [string]$Description = "Steam 个人主页美化工具箱：背景切割、GIF 压缩与转换、五等分展柜、AI 抠图、批量获取背景与一键上传；PySide6 + Pillow + ffmpeg，Windows 桌面端，MIT。",
-    [string]$Homepage = "https://github.com/wj5666619/steam-profile-toolkit/releases/latest",
+    [string]$Homepage = "https://wj5666619.github.io/steam-profile-toolkit/",
     [string[]]$Topics = @("steam", "steam-profile", "steam-background", "desktop-app", "pyside6", "pillow", "ffmpeg", "gif", "bi-refnet", "windows"),
     [switch]$DryRun
 )

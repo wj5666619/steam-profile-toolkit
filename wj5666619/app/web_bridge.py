@@ -146,7 +146,7 @@ class Bridge(QObject):
         if compress and "mb=template" not in link:
             w.switch_mode(1)
         self.dialog = QProgressDialog("等待浏览器发送文件…" if compress else "正在连接…", "取消", 0, 0, w)
-        self.dialog.setWindowTitle("wj5666619 · 网页导入")
+        self.dialog.setWindowTitle("SteamCanvas · 网页导入")
         self.dialog.setWindowModality(Qt.WindowModal)
         self.dialog.setAutoClose(False)
         self.dialog.setAutoReset(False)

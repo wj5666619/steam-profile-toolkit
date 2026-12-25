@@ -153,7 +153,7 @@ def preset(kind, name, height=720, width=630):
         ]
     elif name == "动态文字":
         layers = [
-            layer("昵称", w, 120, x, y, text="wj5666619", font=60, slot=False,
+            layer("昵称", w, 120, x, y, text="SteamCanvas", font=60, slot=False,
                   effects=[{"type": "float", "params": {"amplitude": 4.0, "speed": 1.0}}])
         ]
     return dict(

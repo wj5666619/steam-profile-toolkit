@@ -734,7 +734,7 @@ class UploadWorker(QThread):
             skin = Path(workshop_skin_path()).read_text(encoding="utf-8")
         except OSError:
             skin = ""
-            self.log_sig.emit("未找到 wj5666619 界面，继续使用原上传页。")
+            self.log_sig.emit("未找到 SteamCanvas 界面，继续使用原上传页。")
 
         from urllib.parse import parse_qs, urlsplit
         target = urlsplit(CHAT_WORKSHOP_URL)
@@ -760,7 +760,7 @@ class UploadWorker(QThread):
                         try:
                             d.execute_script(skin)
                         except Exception as exc:
-                            self.log_sig.emit(f"未能加载 wj5666619 界面（{type(exc).__name__}）")
+                            self.log_sig.emit(f"未能加载 SteamCanvas 界面（{type(exc).__name__}）")
                     self._check()
                     inputs[0].send_keys(joined)
                     queued_root, ready_rows = s.id, None

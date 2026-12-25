@@ -69,7 +69,7 @@ class GuidePageMixin:
             "抠图", "智能去除背景，手动修边并导出透明图片",
             lambda: self.studio_stack.setCurrentWidget(self.cutout_page))
         self.studio_menu.add_choice(
-            "获取在线模板", "在浏览器中打开 wj5666619 作品广场",
+            "获取在线模板", "在浏览器中打开 SteamCanvas 作品广场",
             lambda: self.open_website("/works"))
         self.studio_stack.addWidget(self.studio_menu)
         self.guide_creator = self._build_guide_creator()

@@ -62,12 +62,12 @@ def _version_info_path():
   kids=[
     StringFileInfo([
       StringTable('080404b0', [
-        StringStruct('CompanyName', 'wj5666619'),
+        StringStruct('CompanyName', 'SteamCanvas'),
         StringStruct('FileDescription', 'Steam 主页美化工具箱'),
         StringStruct('FileVersion', '%(s)s'),
         StringStruct('InternalName', 'wj5666619'),
         StringStruct('OriginalFilename', '%(filename)s'),
-        StringStruct('ProductName', 'wj5666619'),
+        StringStruct('ProductName', 'SteamCanvas'),
         StringStruct('ProductVersion', '%(s)s')])
     ]),
     VarFileInfo([VarStruct('Translation', [2052, 1200])])

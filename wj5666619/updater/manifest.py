@@ -25,6 +25,39 @@ LEGACY_CHECK_URLS = (
 # 占位片段：含这段就当作「还没配置」，启动检查直接跳过
 UPDATE_URL_PLACEHOLDER = "https://gitee.com/你的用户名/你的仓库/raw/master/version.json"
 
+# GitHub 资源加速前缀：直连排第一（能直连的用户最快），其后依次是国内常用镜像。
+# 仅对 GitHub 域名生效；用户自配的 Gitee 等其它直链不套镜像，避免重复拼接。
+MIRROR_PREFIXES = (
+    "https://ghfast.top/",
+    "https://gh-proxy.com/",
+    "https://ghproxy.net/",
+    "https://gh-proxy.net/",
+)
+
+_GITHUB_HOSTS = ("github.com", "raw.githubusercontent.com", "githubusercontent.com")
+
+
+def _is_github_url(url):
+    u = url.lower()
+    return any(h in u for h in _GITHUB_HOSTS)
+
+
+def candidate_urls(url):
+    """生成检查/下载的候选地址：直连优先，连接失败再依次走加速镜像。
+
+    已带镜像前缀、或非 GitHub 地址，原样返回单条，避免重复套前缀。
+    返回空列表表示地址无效。
+    """
+    url = str(url or "").strip()
+    if not url.startswith(("http://", "https://")):
+        return []
+    if not _is_github_url(url):
+        return [url]
+    for prefix in MIRROR_PREFIXES:
+        if url.startswith(prefix):
+            return [url]
+    return [url] + [prefix + url for prefix in MIRROR_PREFIXES]
+
 
 def _write(path, cfg):
     """写回配置文件；失败静默（目录只读等情况不该影响启动）。"""

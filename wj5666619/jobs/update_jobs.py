@@ -24,6 +24,7 @@ class UpdateCheckWorker(QThread):
 
     成功发 ok(dict)，失败发 fail(str)。所有异常都吞掉转成信号，
     网络不通 / 地址没配好 / JSON 坏掉都不会让程序崩。
+    检查地址按候选列表逐源回退：直连不通再走国内加速镜像。
     """
     ok = Signal(dict)
     fail = Signal(str)
@@ -33,24 +34,29 @@ class UpdateCheckWorker(QThread):
         self.url = url
 
     def run(self):
-        try:
-            import urllib.request
-            # 加随机参数绕开 CDN 缓存（nginx 静态站会忽略它），
-            # 确保发版后立刻拿到新版本号而不是缓存里那份
-            sep = "&" if "?" in self.url else "?"
-            req = urllib.request.Request(
-                f"{self.url}{sep}_t={int(time.time() * 1000)}",
-                headers={"User-Agent": "wj5666619/" + APP_VERSION})
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                raw = resp.read(256 * 1024)
-            data = json.loads(raw.decode("utf-8", "replace"))
-            if not isinstance(data, dict):
-                raise ValueError("版本号文件内容不是 JSON 对象")
-            if not str(data.get("version", "")).strip():
-                raise ValueError("版本号文件缺少 version 字段")
-            self.ok.emit(data)
-        except Exception as e:
-            self.fail.emit(describe(e))
+        import urllib.request
+        from wj5666619.updater.manifest import candidate_urls
+        last_err = ""
+        for u in candidate_urls(self.url):
+            try:
+                # 加随机参数绕开 CDN 缓存（nginx 静态站会忽略它），
+                # 确保发版后立刻拿到新版本号而不是缓存里那份
+                sep = "&" if "?" in u else "?"
+                req = urllib.request.Request(
+                    f"{u}{sep}_t={int(time.time() * 1000)}",
+                    headers={"User-Agent": "SteamCanvas/" + APP_VERSION})
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    raw = resp.read(256 * 1024)
+                data = json.loads(raw.decode("utf-8", "replace"))
+                if not isinstance(data, dict):
+                    raise ValueError("版本号文件内容不是 JSON 对象")
+                if not str(data.get("version", "")).strip():
+                    raise ValueError("版本号文件缺少 version 字段")
+                self.ok.emit(data)
+                return
+            except Exception as e:
+                last_err = describe(e)
+        self.fail.emit(last_err or "所有更新源均不可用")
 
 
 
@@ -90,7 +96,7 @@ class UpdateDownloadWorker(QThread):
         """
         import urllib.request
         tmp = dest + ".part"
-        req = urllib.request.Request(url, headers={"User-Agent": "wj5666619/" + APP_VERSION})
+        req = urllib.request.Request(url, headers={"User-Agent": "SteamCanvas/" + APP_VERSION})
         with urllib.request.urlopen(req, timeout=self.timeout) as resp, \
                 open(tmp, "wb") as f:
             length = int(resp.headers.get("Content-Length") or 0)
@@ -140,12 +146,41 @@ class UpdateDownloadWorker(QThread):
         os.replace(tmp, dest)
         return md5_actual, sha_actual
 
+    def _download_with_fallback(self, urls, dest, expect_md5, pct_lo, pct_hi,
+                                 label, expect_sha256=""):
+        """按候选地址逐个下载：直连不通/文件损坏就换下一个加速镜像。
+
+        任一源下载并校验通过即返回；全部失败才抛最后一个异常。
+        每次尝试前清掉上一源可能残留的半成品 .part。
+        """
+        from wj5666619.updater.manifest import candidate_urls
+        candidates = candidate_urls(urls[0] if isinstance(urls, str) else urls)
+        if not candidates:
+            raise RuntimeError("下载地址不是有效的 http/https 链接")
+        last_err = None
+        total = len(candidates)
+        for i, u in enumerate(candidates):
+            if self._cancel:
+                raise RuntimeError("已取消下载")
+            for suffix in (".part", ""):
+                stale = dest + suffix
+                try:
+                    if os.path.exists(stale):
+                        os.remove(stale)
+                except Exception:
+                    pass
+            try:
+                self.progress.emit(pct_lo, f"{label}（源 {i + 1}/{total}）...")
+                return self._download_one(
+                    u, dest, expect_md5, pct_lo, pct_hi, label, expect_sha256)
+            except Exception as e:
+                last_err = e
+        raise last_err or RuntimeError(f"{label}：所有下载源均不可用")
+
     def run(self):
         tmp = None
         extra = []
         try:
-            if not self.url.startswith(("http://", "https://")):
-                raise RuntimeError("下载地址不是有效的 http/https 链接")
             outdir = update_download_dir()
             os.makedirs(outdir, exist_ok=True)
             final = os.path.join(outdir, "wj5666619_new.exe")
@@ -162,10 +197,10 @@ class UpdateDownloadWorker(QThread):
             # 有 ffmpeg 任务时，exe 占进度 0~60%，ffmpeg 占 60~100%
             exe_hi = 60 if self.ffmpeg_url.startswith(("http://", "https://")) else 100
             self.progress.emit(0, "下载新版程序...")
-            md5_actual, sha_actual = self._download_one(
+            md5_actual, sha_actual = self._download_with_fallback(
                 self.url, final, self.expected_md5, 0, exe_hi,
                 "下载新版程序", self.expected_sha256)
-            tmp = None  # _download_one 自己负责 .part 落盘与清理
+            tmp = None  # 下载成功后 .part 已被 _download_one 改名
 
             # 外置 ffmpeg：本地已有且 md5 匹配就跳过；否则下载到 update 目录待更新器部署
             if self.ffmpeg_url.startswith(("http://", "https://")):
@@ -177,8 +212,9 @@ class UpdateDownloadWorker(QThread):
                 if need:
                     self.progress.emit(exe_hi, "下载 ffmpeg 组件...")
                     ffmpeg_new = os.path.join(outdir, "ffmpeg_new.exe")
-                    self._download_one(self.ffmpeg_url, ffmpeg_new, self.ffmpeg_md5,
-                                       exe_hi, 100, "下载 ffmpeg")
+                    self._download_with_fallback(
+                        self.ffmpeg_url, ffmpeg_new, self.ffmpeg_md5,
+                        exe_hi, 100, "下载 ffmpeg")
                     extra.append((ffmpeg_new, local_ffmpeg))
             self.progress.emit(100, "下载完成，准备替换...")
             self.ok.emit({"path": final, "md5": md5_actual,

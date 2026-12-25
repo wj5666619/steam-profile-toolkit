@@ -399,7 +399,10 @@ class ShellMixin:
         if not url.isValid() or url.scheme() not in ("http", "https") or not url.host():
             QMessageBox.warning(self, "无法打开网站", "请检查 data/resource/website.txt 中的网站地址。")
             return
-        url.setPath(path)
+        if path.startswith("#"):
+            url.setFragment(path[1:])
+        else:
+            url.setPath(path)
         if not QDesktopServices.openUrl(url):
             QMessageBox.warning(self, "无法打开网站", "请在浏览器中访问 " + url.toString())
 

@@ -1,0 +1,37 @@
+# 构建产物（每次打包都会重新生成，体积 40 MB ~ 1 GB）
+dist/
+build/
+*.spec.bak
+
+# Python 虚拟环境与中间文件
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# 复刻/提取用的临时下载与解压目录
+_src/
+_src_main.zip
+_setup.exe
+_inno/
+
+# 运行时数据：本机状态，进仓库会覆盖别人的主题与更新源
+data/bin/
+data/settings.json
+data/update.json
+data/update/
+data/history.json
+*.log
+_selftest.txt
+_crash_log.txt
+
+# 字体（data/resource/fonts/*.ttf）已随仓库分发，不再排除
+
+# 系统垃圾
+Thumbs.db
+desktop.ini
+.DS_Store
+data/resource/*.onnx
+neko/media/image/border_design.py
+neko/ui/widgets/artwork_panel.py
+neko/ui/widgets/author_tools.py

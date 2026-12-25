@@ -32,6 +32,3 @@ Thumbs.db
 desktop.ini
 .DS_Store
 data/resource/*.onnx
-neko/media/image/border_design.py
-neko/ui/widgets/artwork_panel.py
-neko/ui/widgets/author_tools.py

@@ -68,6 +68,21 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .btn.ghost{background:var(--glass)}
 .btn.sm{padding:8px 13px;font-size:13px;border-radius:11px}
 
+/* ===================== 用户下拉菜单 ===================== */
+.user-menu{position:relative}
+.user-drop{position:absolute;right:0;top:calc(100% + 10px);width:230px;background:var(--bg-1);
+  border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:10px;z-index:60;
+  backdrop-filter:blur(18px)}
+.u-head{display:flex;align-items:center;gap:11px;padding:6px 8px 12px;border-bottom:1px solid var(--line-soft);margin-bottom:8px}
+.u-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft)}
+.u-who{min-width:0}
+.u-name{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u-sub{color:var(--muted);font-size:12px;margin-top:2px}
+.u-item{display:flex;width:100%;align-items:center;gap:9px;padding:10px;border-radius:11px;
+  background:transparent;border:none;color:var(--text);font-size:13.5px;transition:.15s;text-align:left}
+.u-item:hover{background:var(--glass-2)}
+.u-item.danger{color:#f87171}
+
 /* ===================== 布局与板块 ===================== */
 section{padding:clamp(48px,8vw,96px) clamp(18px,5vw,56px);max-width:1180px;margin:0 auto}
 .view{display:none;animation:fade .4s ease}
@@ -269,7 +284,18 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <input id="global-search" type="search" placeholder="搜索作品、模板、背景或作者" autocomplete="off">
     </div>
     <button class="btn primary sm" id="nav-publish">发布创作</button>
-    <button class="btn ghost sm" id="nav-auth">登录 / 注册</button>
+    <div class="user-menu" id="user-menu">
+      <button class="btn ghost sm" id="nav-auth">登录 / 注册</button>
+      <div class="user-drop" id="user-drop" hidden>
+        <div class="u-head">
+          <img class="u-avatar" id="u-avatar" src="assets/logo.png" alt="">
+          <div class="u-who"><div class="u-name" id="u-name">—</div><div class="u-sub" id="u-sub"></div></div>
+        </div>
+        <button class="u-item" id="u-mine">🖼️ 我的作品</button>
+        <button class="u-item" id="u-favs">★ 我的收藏</button>
+        <button class="u-item danger" id="u-logout">⎋ 退出登录</button>
+      </div>
+    </div>
   </div>
 </nav>
 
@@ -584,6 +610,7 @@ async function loadFromSupabase(){
       type: p.type,
       title: p.title,
       cover: p.cover || "",
+      author_id: p.author_id,
       author: pf.nickname || pf.username || "guest",
       avatar: pf.avatar,
       level: pf.level || 0,
@@ -609,6 +636,9 @@ async function loadPosts(){
 /* ===================== Supabase 适配层（key 留空时整段不执行） ===================== */
 let sbClient = null;
 let sbUser = null;
+let sbProfile = null;      // 当前用户在 profiles 表的记录（username/nickname/avatar/level）
+let favPostIds = new Set(); // 当前用户收藏的作品 post_id 集合
+let viewScope = "";        // "" | "mine" | "favs"
 
 async function getSb(){
   if(sbClient) return sbClient;
@@ -616,9 +646,35 @@ async function getSb(){
   sbClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   sbClient.auth.onAuthStateChange(function(_evt, session){
     sbUser = session ? session.user : null;
-    syncAuthBtn();
+    sbEnsureProfile();
   });
   return sbClient;
+}
+
+/* 校验当前会话在 profiles 中有对应资料；资料缺失（用户被删/会话失效）时清掉脏会话 */
+async function sbEnsureProfile(){
+  if(!sbClient){ return false; }
+  if(!sbUser){ sbProfile = null; favPostIds = new Set(); viewScope = ""; syncAuthBtn(); return false; }
+  try{
+    const { data, error } = await sbClient.from("profiles")
+      .select("username,nickname,avatar,level").eq("id", sbUser.id).maybeSingle();
+    if(error || !data){
+      await sbClient.auth.signOut();
+      sbUser = null; sbProfile = null; favPostIds = new Set(); viewScope = "";
+      syncAuthBtn(); return false;
+    }
+    sbProfile = data;
+    await sbLoadFavorites();
+    syncAuthBtn();
+    return true;
+  }catch(e){ return false; }
+}
+
+async function sbLoadFavorites(){
+  favPostIds = new Set();
+  if(!sbUser || !sbClient) return;
+  const { data } = await sbClient.from("favorites").select("post_id").eq("user_id", sbUser.id);
+  (data || []).forEach(function(r){ favPostIds.add(String(r.post_id)); });
 }
 
 async function sbSignUp(email, password, username, nickname){
@@ -725,6 +781,8 @@ function plazaPosts(plaza){
   var st = plazaState[plaza];
   var cfg = PLAZAS[plaza];
   var list = posts.filter(function(p){ return cfg.types.indexOf(p.type) >= 0; });
+  if(viewScope === "mine") list = list.filter(function(p){ return p.author_id && sbUser && p.author_id === sbUser.id; });
+  if(viewScope === "favs") list = list.filter(function(p){ return favPostIds.has(String(String(p.id).replace(/^sb-/, ""))); });
   if(st.filter !== "all") list = list.filter(function(p){ return p.type === st.filter; });
   list = list.filter(function(p){ return matchQuery(p, st.q); });
   return sortPosts(list, st.sort);
@@ -894,10 +952,17 @@ function issueShareUrl(){
 function syncAuthBtn(){
   var btn = el("nav-auth");
   if(!btn) return;
-  if(SB_ENABLED && sbUser){
-    btn.textContent = "@" + (sbUser.user_metadata?.nickname || sbUser.user_metadata?.username || sbUser.email || "me");
+  var name = sbProfile && (sbProfile.nickname || sbProfile.username)
+    || (sbUser && (sbUser.user_metadata?.nickname || sbUser.user_metadata?.username))
+    || (sbUser && sbUser.email) || "me";
+  if(SB_ENABLED && sbUser && sbProfile){
+    btn.textContent = "@" + name;
+    var av = el("u-avatar"); if(av) av.src = sbProfile.avatar || "assets/logo.png";
+    var un = el("u-name"); if(un) un.textContent = name;
+    var us = el("u-sub"); if(us) us.innerHTML = levelBadge(sbProfile.level || 0);
   } else {
     btn.textContent = "登录 / 注册";
+    closeUserDrop();
   }
 }
 
@@ -959,7 +1024,7 @@ async function submitAuth(){
     btn.disabled = false; btn.textContent = authMode === "signup" ? "注册" : "登录";
   }
 }
-function afterAuth(){ syncAuthBtn(); loadPosts().then(renderAll); }
+async function afterAuth(){ await sbEnsureProfile(); syncAuthBtn(); loadPosts().then(renderAll); }
 
 /* ===================== 发布创作 ===================== */
 function openPublish(presetType){
@@ -1107,10 +1172,26 @@ async function onToggleFav(){
 
 /* ===================== 导航接线 ===================== */
 el("nav-publish").addEventListener("click", function(){ openPublish(); });
-el("nav-auth").addEventListener("click", function(){
+function closeUserDrop(){ var d = el("user-drop"); if(d) d.hidden = true; }
+
+el("nav-auth").addEventListener("click", function(e){
+  e.stopPropagation();
   if(!SB_ENABLED){ openAuth("signin"); return; }
-  if(sbUser){ if(confirm("退出当前账号？")) sbSignOut(); }
-  else { openAuth("signin"); }
+  if(!sbUser){ openAuth("signin"); return; }
+  var d = el("user-drop");
+  d.hidden = !d.hidden;
+});
+document.addEventListener("click", function(){ closeUserDrop(); });
+
+el("u-mine").addEventListener("click", function(){
+  viewScope = "mine"; closeUserDrop(); showView("works"); renderAll();
+});
+el("u-favs").addEventListener("click", function(){
+  viewScope = "favs"; closeUserDrop(); showView("works"); renderAll();
+});
+el("u-logout").addEventListener("click", function(){
+  closeUserDrop();
+  if(confirm("退出当前账号？")){ viewScope = ""; sbSignOut(); }
 });
 
 /* ===================== 路由 ===================== */
@@ -1131,7 +1212,7 @@ route();
 
 /* ===================== 启动 ===================== */
 if(SB_ENABLED){
-  getSb().then(function(sb){ return sb.auth.getSession(); }).then(function(){ syncAuthBtn(); });
+  getSb().then(function(sb){ return sb.auth.getSession(); }).then(function(){ return sbEnsureProfile(); });
 }
 loadPosts().then(renderAll);
 </script>

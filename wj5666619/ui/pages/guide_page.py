@@ -1,0 +1,904 @@
+"""wj5666619/ui/pages/guide_page.py"""
+
+import os
+import re
+
+from PIL import Image
+from PySide6.QtCore import Qt, QTimer, Slot, QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QButtonGroup
+from PySide6.QtWidgets import QComboBox
+from PySide6.QtWidgets import QGroupBox
+from PySide6.QtWidgets import QHBoxLayout
+from PySide6.QtWidgets import QLabel
+from PySide6.QtWidgets import QLineEdit
+from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QRadioButton
+from PySide6.QtWidgets import QScrollArea
+from PySide6.QtWidgets import QSlider
+from PySide6.QtWidgets import QStackedWidget
+from PySide6.QtWidgets import QVBoxLayout
+from PySide6.QtWidgets import QWidget
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QColorDialog
+from PySide6.QtWidgets import QFileDialog
+from PySide6.QtWidgets import QMessageBox
+
+from wj5666619.common.paths import unique_path
+from wj5666619.ui.widgets.template_editor import TemplateEditor
+from wj5666619.media.image.template import FREE, GUIDE
+from wj5666619.ui.widgets.choice_menu import ChoiceMenu
+from wj5666619.ui.widgets.checkbox import OutlinedCheckBox
+from wj5666619.jobs.guide_job import GuideFramesWorker
+from wj5666619.media.image.gif import gif_size_frames_safe
+from wj5666619.media.image.gif import quint_apply_steam_suffix
+from wj5666619.media.image.guide import GUIDE_FAST_SIZE
+from wj5666619.media.image.guide import GUIDE_GIF_SIZE
+from wj5666619.media.image.guide import GUIDE_PREVIEW_FRAME_CAP
+from wj5666619.media.image.guide import GUIDE_PREVIEW_SIZE
+from wj5666619.media.image.guide import build_guide_frames
+from wj5666619.media.image.guide import make_cd_play_frames
+from wj5666619.media.image.guide import make_guide_disc
+from wj5666619.media.image.guide import render_cd_play_still
+from wj5666619.media.image.guide import render_plain_guide
+from wj5666619.media.image.guide import save_guide_gif
+from wj5666619.services.workshop.uploaders import GuideUploadWorker
+from wj5666619.ui.paths import default_output_dir, saved_output_dir, remember_output_dir, resolve_output_dir
+from wj5666619.ui.widgets.guide_preview import GuidePreview
+
+
+GUIDE_SOURCE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")
+
+
+class GuidePageMixin:
+    """上传指南页（唱片动画与发布）。
+
+    不负责：不实现 selenium 点击流程
+    """
+
+    def _build_studio_page(self):
+        self.studio_stack = QStackedWidget()
+        self.studio_menu = ChoiceMenu("选择作图方式")
+        self.studio_menu.add_choice("简单指南创作", "为指南展柜创作封面和唱片动画", self.open_guide_creator)
+        self.editors = {}
+        # 三种展柜的模板创作融合为一个入口；展柜类型在编辑器内用下拉菜单切换
+        self.studio_menu.add_choice(
+            "模板创作", "自由组合图层、蒙版和动画，制作可分享的模板（指南展柜 / 精选 / 艺术展柜）",
+            lambda: self.open_editor(GUIDE))
+        self.studio_menu.add_choice(
+            "抠图", "智能去除背景，手动修边并导出透明图片",
+            lambda: self.studio_stack.setCurrentWidget(self.cutout_page))
+        self.studio_menu.add_choice(
+            "获取在线模板", "在浏览器中打开 wj5666619 作品广场",
+            lambda: self.open_website("/works"))
+        self.studio_stack.addWidget(self.studio_menu)
+        self.guide_creator = self._build_guide_creator()
+        self.studio_stack.addWidget(self.guide_creator)
+        self.studio_stack.currentChanged.connect(self._sync_studio_preview)
+        return self.studio_stack
+
+    def open_guide_creator(self):
+        self.switch_mode(self.stack.indexOf(self.studio_page))
+        self.studio_stack.setCurrentWidget(self.guide_creator)
+
+    def open_editor(self, mode):
+        if mode not in self.editors:
+            # mode 即展柜类型（GUIDE / ART / …），每个展柜一个固定类型的编辑器
+            editor = TemplateEditor(
+                self.open_studio, self.studio_cutout, kind=mode,
+                open_kind=self.open_template_kind,
+            )
+            self.editors[mode] = editor
+            self.studio_stack.addWidget(editor)
+        self.studio_stack.setCurrentWidget(self.editors[mode])
+
+    def open_template_kind(self, kind, doc, assets):
+        """切到对应展柜的模板编辑器，并载入刚导入的模板。"""
+        self.open_editor(kind)
+        editor = self.editors.get(kind)
+        if editor is not None:
+            editor.reset(doc, assets)
+            editor.set_use_mode(True)
+
+    def studio_cutout(self):
+        page = self.cutout_page
+        if page.active and not page.job:
+            page.flush_key()
+            return page.result()
+
+    def _in_guide_creator(self):
+        return (self.stack.currentWidget() is self.studio_page
+                and self.studio_stack.currentWidget() is self.guide_creator)
+
+    def _sync_studio_preview(self):
+        if self._in_guide_creator():
+            self.guide_preview.resume()
+        else:
+            self.guide_preview.pause()
+
+    def _build_guide_creator(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        navigation = QHBoxLayout()
+        back = QPushButton("← 返回作图坊")
+        back.clicked.connect(self.open_studio)
+        navigation.addWidget(back)
+        navigation.addStretch()
+        layout.addLayout(navigation)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        content = QWidget()
+        tools = QVBoxLayout(content)
+
+        guide = QGroupBox("指南 · 预览与模板")
+        columns = QHBoxLayout(guide)
+        preview = QVBoxLayout()
+        columns.addLayout(preview)
+        lv = QVBoxLayout()
+        columns.addLayout(lv, 1)
+        self.guide_preview = GuidePreview()
+        self.guide_preview.panRequested.connect(self.on_guide_pan)
+        self.guide_preview.zoomRequested.connect(self.on_guide_wheel_zoom)
+        self.guide_preview.dragFinished.connect(self.on_guide_drag_finished)
+        preview.addWidget(self.guide_preview, 0, Qt.AlignCenter)
+
+        # 取景操作提示 + 实时状态（拖动定位 / 滚轮缩放后的构图）—— 两个模板都用
+        hint = QLabel("拖动定位 · 滚轮缩放 · 滑块微调")
+        hint.setStyleSheet("color:#8fa8bd; font-size:9pt;")
+        preview.addWidget(hint)
+        self.guide_view_label = QLabel("水平 0% · 垂直 0% · 放大 1.0×")
+        self.guide_view_label.setStyleSheet("color:#c7d6e5; font-size:9pt;")
+        preview.addWidget(self.guide_view_label)
+        preview.addStretch()
+        self.guide_common_view = [hint, self.guide_view_label]   # 两个模板都显示
+
+        src_row = QHBoxLayout()
+        self.btn_guide_pick = QPushButton("选择图片...")
+        self.btn_guide_pick.clicked.connect(self.choose_guide_source)
+        src_row.addWidget(self.btn_guide_pick)
+        self.guide_source_label = QLabel("未选择图片")
+        self.guide_source_label.setWordWrap(True)
+        self.guide_source_label.setStyleSheet("color:#8fa8bd; font-size:9pt;")
+        src_row.addWidget(self.guide_source_label, 1)
+        lv.addLayout(src_row)
+
+        tpl_row = QHBoxLayout()
+        tpl_row.addWidget(QLabel("模板"))
+        self.guide_template = QComboBox()
+        self.guide_template.addItems([
+            "唱片旋转（圆形黑胶，匀速旋转）",
+            "CD播放（封面静止 + 唱片旋转）",
+            "无",
+        ])
+        self.guide_template.currentIndexChanged.connect(self.on_guide_template_changed)
+        tpl_row.addWidget(self.guide_template, 1)
+        lv.addLayout(tpl_row)
+
+        # 背景色：花盘选色（默认黑）+ 透明底开关，两个模板共用
+        bg_row = QHBoxLayout()
+        bg_row.addWidget(QLabel("背景色"))
+        self.btn_guide_bg_color = QPushButton()
+        self.btn_guide_bg_color.setFixedWidth(46)
+        self.btn_guide_bg_color.setToolTip("点击打开颜色花盘选择模板背景色")
+        self.btn_guide_bg_color.clicked.connect(self.choose_guide_bg_color)
+        self._sync_bg_color_button()
+        bg_row.addWidget(self.btn_guide_bg_color)
+        self.guide_bg_transparent_cb = OutlinedCheckBox("透明底")
+        self.guide_bg_transparent_cb.setToolTip("背景真正透明，导出 GIF 末字节写 0x21")
+        self.guide_bg_transparent_cb.stateChanged.connect(self.on_guide_bg_changed)
+        bg_row.addWidget(self.guide_bg_transparent_cb)
+        bg_row.addStretch()
+        lv.addLayout(bg_row)
+
+        # CD播放专用：上传唱片中心标签贴图（不传则默认用专辑封面图）
+        cd_label_row = QHBoxLayout()
+        self.btn_cd_label = QPushButton("上传唱片贴图...")
+        self.btn_cd_label.setFixedWidth(118)
+        self.btn_cd_label.clicked.connect(self.choose_cd_label)
+        cd_label_row.addWidget(self.btn_cd_label)
+        self.cd_label_status = QLabel("默认用专辑封面图")
+        self.cd_label_status.setWordWrap(True)
+        self.cd_label_status.setStyleSheet("color:#8fa8bd; font-size:9pt;")
+        cd_label_row.addWidget(self.cd_label_status, 1)
+        lv.addLayout(cd_label_row)
+        # CD播放专用：选择当前要调整取景的对象（封面 / 唱片）
+        target_row = QHBoxLayout()
+        target_label = QLabel("调整对象")
+        target_row.addWidget(target_label)
+        self.guide_target_group = QButtonGroup(self)
+        self.guide_target_cover = QRadioButton("封面")
+        self.guide_target_disc = QRadioButton("唱片")
+        self.guide_target_disc.setChecked(True)
+        self.guide_target_group.addButton(self.guide_target_cover, 0)
+        self.guide_target_group.addButton(self.guide_target_disc, 1)
+        self.guide_target_group.idClicked.connect(self.on_guide_target_changed)
+        target_row.addWidget(self.guide_target_cover)
+        target_row.addWidget(self.guide_target_disc)
+        target_row.addStretch()
+        lv.addLayout(target_row)
+        self.guide_target_row_widgets = [
+            self.guide_target_cover, self.guide_target_disc]
+
+        self.guide_cd_only = [self.btn_cd_label, self.cd_label_status,
+                              target_label] + self.guide_target_row_widgets  # 仅「CD播放」显示
+        for w in self.guide_cd_only:
+            w.hide()
+        # target_row 是布局不是控件，单独记下来控制显隐
+        self.guide_target_row = target_row
+
+        hole_row = QHBoxLayout()
+        self.guide_hole = OutlinedCheckBox("中心轴孔")
+        self.guide_hole.setChecked(False)     # 默认关：纯圆形图片旋转
+        self.guide_hole.stateChanged.connect(
+            lambda *_: (self.refresh_guide_disc(), self.rebuild_guide_preview()))
+        self.guide_spin_only = [self.guide_hole]   # 只有「中心轴孔」仅旋转模板显示
+        hole_row.addWidget(self.guide_hole)
+        # 预览旋转开关：默认不勾，唱片静止；勾上才开始转
+        self.guide_spin = OutlinedCheckBox("预览旋转")
+        self.guide_spin.setChecked(False)
+        self.guide_spin.setToolTip("勾选后唱片才会在预览窗里旋转，导出不受影响")
+        self.guide_spin.stateChanged.connect(
+            lambda *_: self.guide_preview.set_auto_play(self.guide_spin.isChecked()))
+        hole_row.addWidget(self.guide_spin)
+        hole_row.addStretch()
+        lv.addLayout(hole_row)
+
+        speed_row = QHBoxLayout()
+        speed_label = QLabel("旋转速度")
+        speed_row.addWidget(speed_label)
+        self.guide_speed = QSlider(Qt.Horizontal)
+        self.guide_speed.setRange(20, 200)      # 2.0 ~ 20.0 秒/圈
+        self.guide_speed.setValue(50)           # 默认 5 秒/圈，与参考样图一致
+        self.guide_speed_label = QLabel("5.0 秒/圈")
+        self.guide_speed_label.setFixedWidth(88)
+        speed_row.addWidget(self.guide_speed, 1)
+        speed_row.addWidget(self.guide_speed_label)
+        lv.addLayout(speed_row)
+
+        self.guide_speed_debounce = QTimer(self)
+        self.guide_speed_debounce.setSingleShot(True)
+        self.guide_speed_debounce.timeout.connect(self.apply_guide_speed)
+        self.guide_speed.valueChanged.connect(self.on_guide_speed_changed)
+
+        zoom_row = QHBoxLayout()
+        zoom_label = QLabel("画面缩放")
+        zoom_row.addWidget(zoom_label)
+        self.guide_zoom_slider = QSlider(Qt.Horizontal)
+        self.guide_zoom_slider.setRange(100, 400)     # 1.0× ~ 4.0×
+        self.guide_zoom_slider.setValue(100)
+        self.guide_zoom_slider.valueChanged.connect(self.on_guide_zoom_slider)
+        self.guide_hd_debounce = QTimer(self)
+        self.guide_hd_debounce.setSingleShot(True)
+        self.guide_hd_debounce.timeout.connect(self._rebuild_guide_hd)
+        zoom_row.addWidget(self.guide_zoom_slider, 1)
+        self.guide_zoom_label = QLabel("1.0×")
+        self.guide_zoom_label.setFixedWidth(42)
+        zoom_row.addWidget(self.guide_zoom_label)
+        lv.addLayout(zoom_row)
+
+        self.btn_guide_reset_view = QPushButton("重置构图")
+        self.btn_guide_reset_view.clicked.connect(self.reset_guide_view)
+        lv.addWidget(self.btn_guide_reset_view)
+        # 缩放/重置两个模板都用（CD播放下作用于当前选中的封面/唱片）
+        self.guide_common_view += [zoom_label, self.guide_zoom_slider,
+                                   self.guide_zoom_label, self.btn_guide_reset_view]
+
+        self.guide_motion_controls = [self.guide_spin, speed_label, self.guide_speed,
+                                      self.guide_speed_label] + self.guide_common_view
+
+        # 导出目录：默认桌面/艺术作品，用户可改
+        gdir_row = QHBoxLayout()
+        gdir_row.addWidget(QLabel("导出目录"))
+        self.guide_out = QLineEdit()
+        self.guide_out.setText(saved_output_dir())
+        self.guide_out.setPlaceholderText("默认：桌面/艺术作品（留空也用它）")
+        gdir_row.addWidget(self.guide_out, 1)
+        btn_gdir = QPushButton("选择...")
+        btn_gdir.clicked.connect(self.choose_guide_outdir)
+        gdir_row.addWidget(btn_gdir)
+        btn_open_gdir = QPushButton("打开")
+        btn_open_gdir.setToolTip("在资源管理器中打开导出目录")
+        btn_open_gdir.clicked.connect(self.open_guide_outdir)
+        gdir_row.addWidget(btn_open_gdir)
+        lv.addLayout(gdir_row)
+
+        self.btn_guide_export = QPushButton("导出 160×160 GIF")
+        self.btn_guide_export.clicked.connect(self.export_guide_gif)
+        lv.addWidget(self.btn_guide_export)
+        self.guide_status = QLabel("")
+        self.guide_status.setWordWrap(True)
+        self.guide_status.setStyleSheet("color:#8fa8bd; font-size:9pt;")
+        lv.addWidget(self.guide_status)
+        btn_open_upload = QPushButton("前往上传指南")
+        btn_open_upload.clicked.connect(self.open_guide_upload)
+        lv.addWidget(btn_open_upload)
+        lv.addStretch()
+        tools.addWidget(guide)
+        tools.addStretch()
+        scroll.setWidget(content)
+        layout.addWidget(scroll)
+        return page
+
+    def open_guide_upload(self):
+        self.switch_mode(4)
+        self.enter_guide_page()
+
+    def _is_cd_template(self):
+        """当前是否 CD播放模板。"""
+        return (hasattr(self, "guide_template")
+                and self.guide_template.currentIndex() == 1)
+
+    def _is_plain_template(self):
+        return self.guide_template.currentText() == "无"
+
+    def _guide_bg(self):
+        """当前模板背景 RGBA：透明底优先，否则用选色器颜色。"""
+        if self.guide_bg_transparent:
+            return (0, 0, 0, 0)
+        return tuple(self.guide_bg_rgb) + (255,)
+
+    def choose_guide_bg_color(self):
+        """颜色花盘：选模板背景色，透明底开着时先关掉透明底。"""
+        r, g, b = self.guide_bg_rgb
+        col = QColorDialog.getColor(QColor(r, g, b), self, "选择模板背景色")
+        if not col.isValid():
+            return
+        self.guide_bg_rgb = (col.red(), col.green(), col.blue())
+        self._sync_bg_color_button()
+        if self.guide_bg_transparent_cb.isChecked():
+            self.guide_bg_transparent_cb.blockSignals(True)
+            self.guide_bg_transparent_cb.setChecked(False)
+            self.guide_bg_transparent_cb.blockSignals(False)
+        self.on_guide_bg_changed()
+
+    def on_guide_bg_changed(self, *_):
+        """背景色/透明底变化：透明底开棋盘格，重建缓存与预览帧。"""
+        self.guide_bg_transparent = self.guide_bg_transparent_cb.isChecked()
+        self.guide_preview.set_checkerboard(self.guide_bg_transparent)
+        if not (self._is_cd_template() or self._is_plain_template()):
+            self.refresh_guide_disc()
+        self._preview_guide_fast_now()
+        self.rebuild_guide_preview()
+        kind = "透明底（末字节 21）" if self.guide_bg_transparent \
+            else "背景 rgb" + str(self.guide_bg_rgb)
+        self.guide_log_append("模板背景：" + kind)
+
+    def on_guide_upload_alpha_changed(self, *_):
+        """上传透明背景开关：只影响上传，不动预览和导出的 GIF。"""
+        self.guide_upload_alpha = self.guide_upload_alpha_cb.isChecked()
+        self.guide_log_append(
+            "上传透明背景：" + ("开（上传末字节写 0x21）" if self.guide_upload_alpha else "关"))
+
+    def on_guide_template_changed(self, *_):
+        """切换模板：显示各自专属控件，按新模板重建预览。"""
+        cd = self._is_cd_template()
+        plain = self._is_plain_template()
+        for w in getattr(self, "guide_spin_only", []):
+            w.setHidden(cd or plain)
+        for w in getattr(self, "guide_cd_only", []):
+            w.setHidden(not cd)          # 唱片旋转隐藏「上传唱片贴图 / 调整对象」
+        for w in self.guide_motion_controls:
+            w.setHidden(plain)
+        self.guide_preview.set_auto_play(not plain and self.guide_spin.isChecked())
+        if hasattr(self, "guide_view_label"):
+            if cd:
+                self.guide_view_label.setToolTip(
+                    "取景作用于下方「调整对象」选中的那张图")
+        if hasattr(self, "guide_preview"):
+            self.guide_preview.setText(
+                "请先上传一张图片\n（CD播放：封面静止 · 唱片旋转）" if cd else
+                "请先上传一张图片\n（高清预览 · 拖动定位 · 滚轮缩放）")
+        if self.guide_source is not None:
+            if not (cd or plain):
+                self.refresh_guide_disc()
+            self.rebuild_guide_preview()
+        self._sync_view_ui()
+        self.guide_log_append("模板切换：" + self.guide_template.currentText())
+
+    def on_guide_target_changed(self, *_):
+        """切换「调整对象」：封面/唱片各自记住自己的取景，互不干扰。"""
+        self.guide_edit_target = "disc" if self.guide_target_group.checkedId() == 1 \
+            else "cover"
+        self._sync_view_ui()
+        # 定格显示当前对象调整后的静帧，切对象时立即看到对应取景
+        self._preview_guide_fast()
+        self.guide_log_append(
+            "调整对象：" + ("唱片" if self.guide_edit_target == "disc" else "封面"))
+
+    def load_guide_source(self, path):
+        """读取指南页原图；动图只取第 1 帧作为旋转素材。"""
+        try:
+            im = Image.open(path)
+            animated = getattr(im, "n_frames", 1) > 1
+            if animated:
+                im.seek(0)
+            im = im.convert("RGBA")
+        except Exception as e:
+            QMessageBox.critical(self, "打不开图片", f"{path}\n{e}")
+            return False
+        self.guide_source = im
+        self.guide_source_path = path
+        self.guide_source_label.setText(
+            os.path.basename(path) + ("（动图取第 1 帧）" if animated else ""))
+        self.guide_log_append(f"已加载原图：{os.path.basename(path)}（{im.width}×{im.height}）")
+        # 换图时两套构图参数都回到默认居中 1.0×
+        self.guide_ox = self.guide_oy = 0.0
+        self.guide_zoom = 1.0
+        self.guide_cover_view = [0.0, 0.0, 1.0]
+        self.guide_disc_view = [0.0, 0.0, 1.0]
+        self._sync_view_ui()
+        if not (self._is_cd_template() or self._is_plain_template()):
+            self.refresh_guide_disc()
+        self.rebuild_guide_preview()
+        return True
+
+    def choose_guide_source(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "选择一张图片", "",
+            "图片 (*.png *.jpg *.jpeg *.webp *.bmp *.gif);;所有文件 (*.*)")
+        if path:
+            self.load_guide_source(path)
+
+    def on_guide_speed_changed(self, value):
+        self.guide_speed_label.setText(f"{value / 10.0:.1f} 秒/圈")
+        self.guide_speed_debounce.start(200)   # 拖动时防抖，松手后只改间隔
+
+    def apply_guide_speed(self):
+        """速度只影响播放间隔，不需要重新渲染任何帧。"""
+        if self._is_plain_template():
+            return
+        seconds = self.guide_speed.value() / 10.0
+        n = self.guide_preview.frame_count()
+        if n:
+            delay = max(20, int(round(seconds * 1000 / n)))
+            self.guide_preview.set_delays([delay] * n)
+            msg = (f"{self.guide_template.currentText()}：{n} 帧 · "
+                   f"{delay} ms/帧 · {seconds:.1f} 秒/圈")
+            self.guide_status.setText(msg + " · 高清预览 / 导出 160×160")
+            self.guide_log_append("旋转速度：" + f"{seconds:.1f} 秒/圈")
+
+    def refresh_guide_disc(self):
+        """形状层：原图按取景参数裁方 → 圆形黑胶唱片（含轴孔），缓存供预览/导出共用。"""
+        if self.guide_source is None:
+            self.guide_disc = None
+            return
+        # 缓存透明圆片；背景色在导出/播放时由 build_guide_frames 铺静止画布
+        self.guide_disc = make_guide_disc(
+            self.guide_source, GUIDE_PREVIEW_SIZE,
+            hole=self.guide_hole.isChecked(),
+            ox=self.guide_ox, oy=self.guide_oy, zoom=self.guide_zoom,
+            fill_bg=False)
+        self.guide_view_dirty = False
+        self._update_guide_view_label()
+
+    def _update_guide_view_label(self):
+        """把当前取景构图显示成一行小字，拖动/缩放时实时更新。"""
+        self._sync_view_ui()
+
+    # -------------------------------------------------- 取景交互 --------------
+    def _guide_move_limit(self, view):
+        """返回当前取景对象在 x/y 方向可移动的像素余量（zoom 越大余量越大）。"""
+        img = self._active_image()
+        if img is None:
+            return 0.0, 0.0
+        w, h = img.size
+        side = min(w, h) / view[2]
+        return max(0.0, w - side), max(0.0, h - side)
+
+    def on_guide_pan(self, dx, dy):
+        """拖动预览：屏幕位移按预览窗比例换算到取景框偏移，夹在 [-1,1]。
+        作用于当前「调整对象」（CD播放）或唱片原图（旋转模板）。
+        """
+        if self.guide_source is None or self._is_plain_template():
+            return
+        v = self._active_view()
+        img = self._active_image()
+        rw, rh = self._guide_move_limit(v)
+        w, h = img.size
+        side = min(w, h) / v[2]
+        if rw > 0:
+            v[0] = max(-1.0, min(1.0,
+                v[0] - (dx * side / GuidePreview.VIEW) / (rw / 2.0)))
+        if rh > 0:
+            v[1] = max(-1.0, min(1.0,
+                v[1] - (dy * side / GuidePreview.VIEW) / (rh / 2.0)))
+        self._commit_view(v)
+        self._preview_guide_fast()
+
+    def on_guide_wheel_zoom(self, direction):
+        """滚轮缩放：每格 1.1 倍，范围 1.0~4.0，作用于当前取景对象。"""
+        if self.guide_source is None or self._is_plain_template():
+            return
+        v = self._active_view()
+        z = max(1.0, min(4.0, v[2] * (1.1 if direction > 0 else 1 / 1.1)))
+        z = round(z, 3)
+        if abs(z - v[2]) < 1e-6:
+            return
+        v[2] = z
+        self._commit_view(v)
+        self._sync_view_ui()
+        self._preview_guide_fast()
+        self.guide_hd_debounce.start(260)   # 停手后重建高清
+
+    def on_guide_zoom_slider(self, value):
+        """缩放滑块：与滚轮同一套参数，作用于当前取景对象。"""
+        v = self._active_view()
+        z = value / 100.0
+        if abs(z - v[2]) < 1e-6:
+            return
+        v[2] = z
+        self._commit_view(v)
+        self._sync_view_ui()
+        self._preview_guide_fast()
+        self.guide_hd_debounce.start(260)
+
+    def _preview_guide_fast(self):
+        """取景变化：先作废在途高清帧，再合并 16ms 内连续事件只画 1 帧。"""
+        if self.guide_source is None:
+            return
+        self._guide_request_token += 1
+        if not self._guide_fast_timer.isActive():
+            self._guide_fast_timer.start(16)
+
+    def _preview_guide_fast_now(self):
+        """只渲染一张原生 320px 定格图；CD播放绝不生成整段动画。"""
+        if self.guide_source is None or self._is_plain_template():
+            return
+        if self._is_cd_template():
+            still = render_cd_play_still(
+                self.guide_source, self.guide_cd_label, size=GUIDE_FAST_SIZE,
+                cover_view=self.guide_cover_view,
+                disc_view=self.guide_disc_view, ss=1, bg=self._guide_bg(),
+                transparent=self.guide_bg_transparent)
+            if still is not None:
+                self.guide_preview.show_still(still)
+        else:
+            fast = make_guide_disc(
+                self.guide_source, GUIDE_FAST_SIZE,
+                hole=self.guide_hole.isChecked(),
+                ox=self.guide_ox, oy=self.guide_oy, zoom=self.guide_zoom, ss=1,
+                bg=self._guide_bg())
+            self.guide_preview.show_still(fast)
+        self.guide_view_dirty = True
+        self._sync_view_ui()
+
+    def _rebuild_guide_hd(self):
+        """停手后把高清帧放进后台线程，主线程继续响应操作。"""
+        self.guide_hd_debounce.stop()
+        self._guide_fast_timer.stop()
+        self.rebuild_guide_preview()
+
+    def on_guide_drag_finished(self):
+        """松手：先立即定格最新构图，再后台生成高清帧。"""
+        if self.guide_source is None or self._is_plain_template():
+            return
+        self._preview_guide_fast_now()
+        self._rebuild_guide_hd()
+
+    def reset_guide_view(self):
+        """重置构图：当前取景对象回到居中 1.0×（CD播放只重置选中的那张）。"""
+        v = self._active_view()
+        v[0] = v[1] = 0.0
+        v[2] = 1.0
+        self._commit_view(v)
+        self._sync_view_ui()
+        self._preview_guide_fast_now()
+        self.rebuild_guide_preview()
+        who = ""
+        if self._is_cd_template():
+            who = ("唱片" if self.guide_edit_target == "disc" else "封面") + " "
+        self.guide_log_append(who + "构图已重置：居中 1.0×")
+
+    def rebuild_guide_preview(self):
+        """动画层：后台生成旋转帧，生成期间预览仍显示上一张静帧。"""
+        self.guide_speed_label.setText(f"{self.guide_speed.value() / 10.0:.1f} 秒/圈")
+        if self.guide_source is None:
+            self.guide_preview.clear_image()
+            self.guide_status.setText("")
+            return
+        self._guide_request_token += 1
+        if self._is_plain_template():
+            still = render_plain_guide(self.guide_source, GUIDE_PREVIEW_SIZE, self._guide_bg())
+            self.guide_preview.set_frames([still], [100])
+            self.guide_status.setText("静态预览 · 导出 160×160")
+            return
+        token = self._guide_request_token
+        seconds = self.guide_speed.value() / 10.0
+        if self._is_cd_template():
+            worker = GuideFramesWorker(
+                token, "cd", self.guide_source, self.guide_cd_label, seconds,
+                GUIDE_PREVIEW_SIZE, self.guide_cover_view[:], self.guide_disc_view[:],
+                False, 0.0, 0.0, 1.0, GUIDE_PREVIEW_FRAME_CAP, bg=self._guide_bg())
+        else:
+            worker = GuideFramesWorker(
+                token, "spin", self.guide_source, None, seconds,
+                GUIDE_PREVIEW_SIZE, None, None, self.guide_hole.isChecked(),
+                self.guide_ox, self.guide_oy, self.guide_zoom,
+                GUIDE_PREVIEW_FRAME_CAP, bg=self._guide_bg())
+        worker.resultReady.connect(self._on_guide_frames_ready)
+        worker.finished.connect(self._cleanup_guide_worker, Qt.QueuedConnection)
+        self._guide_workers.append(worker)
+        self.guide_status.setText("正在生成预览帧…")
+        worker.start()
+
+    def _on_guide_frames_ready(self, token, frames, delays, disc):
+        """只接受最后一次请求的结果，连续拖动时旧线程结果直接丢弃。"""
+        if token != self._guide_request_token:
+            return
+        if not frames:
+            self.guide_status.setText("")
+            return
+        if disc is not None:
+            self.guide_disc = disc
+            self.guide_view_dirty = False
+        # 速度可能在后台生成期间被改过，用当前速度重算间隔，避免旧结果覆盖新拉杆
+        seconds = self.guide_speed.value() / 10.0
+        delay = max(20, int(round(seconds * 1000 / len(frames))))
+        self.guide_preview.set_frames(frames, [delay] * len(frames))
+        msg = (f"{self.guide_template.currentText()}：{len(frames)} 帧 · "
+               f"{delay} ms/帧 · {seconds:.1f} 秒/圈")
+        self.guide_status.setText(msg + " · 高清预览 / 导出 160×160")
+        self.guide_log_append(msg)
+
+    @Slot()
+    def _cleanup_guide_worker(self):
+        worker = self.sender()
+        if worker in self._guide_workers:
+            self._guide_workers.remove(worker)
+            worker.deleteLater()
+
+    def export_guide_gif(self):
+        """导出：按当前模板渲染 160×160，尺寸是官方要求、清晰度靠超采样。"""
+        if self.guide_source is None:
+            QMessageBox.warning(self, "还没有图片", "请先上传一张图片，再导出 GIF。")
+            return
+        seconds = self.guide_speed.value() / 10.0
+        bg = self._guide_bg()
+        if self._is_plain_template():
+            frames = [render_plain_guide(self.guide_source, GUIDE_GIF_SIZE, bg)]
+            delays = [100]
+        elif self._is_cd_template():
+            frames, delays = make_cd_play_frames(
+                self.guide_source, self.guide_cd_label, seconds, size=GUIDE_GIF_SIZE,
+                cover_view=self.guide_cover_view, disc_view=self.guide_disc_view, bg=bg,
+                transparent=self.guide_bg_transparent)
+        else:
+            if self.guide_disc is None:
+                QMessageBox.warning(self, "还没有图片", "请先上传一张图片，再导出 GIF。")
+                return
+            # 若正在拖动/缩放（高清圆片尚未落地），先用当前构图重建，保证所见即所得
+            if self.guide_view_dirty:
+                self.refresh_guide_disc()
+            frames, delays = build_guide_frames(
+                self.guide_disc, seconds, size=GUIDE_GIF_SIZE, bg=bg)
+        if not frames:
+            QMessageBox.warning(self, "导出失败", "没有可导出的帧。")
+            return
+        out_dir = self.guide_out.text().strip() or default_output_dir()
+        os.makedirs(out_dir, exist_ok=True)
+        title = re.sub(r'[<>:"/\\|?*]', "", self.guide_title.text().strip())
+        stem = os.path.splitext(os.path.basename(self.guide_source_path))[0] or "guide"
+        base = (title or stem) + "_160"
+        path = unique_path(os.path.join(out_dir, base + ".gif"))
+        try:
+            save_guide_gif(frames, delays, path,
+                           transparent=self.guide_bg_transparent,
+                           steam_suffix=not self._is_plain_template())
+        except Exception as e:
+            QMessageBox.critical(self, "导出失败", str(e))
+            return
+        self.guide_status.setText("已导出：" + path)
+        if os.path.getsize(path) < 2 * 1024 * 1024:
+            self._set_guide_upload_gif(path, (GUIDE_GIF_SIZE, GUIDE_GIF_SIZE), len(frames))
+        tail = " · 透明底" if self.guide_bg_transparent else ""
+        if self.guide_bg_transparent and not self._is_plain_template():
+            tail += " / 末字节 21"
+        self.guide_log_append(f"已导出 160×160 GIF：{path}（{len(frames)} 帧）{tail}")
+        QMessageBox.information(self, "导出完成", f"已导出 160×160 GIF：\n{path}{tail}")
+
+    def choose_guide_gif(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "选择处理好的 GIF", "", "GIF 文件 (*.gif)")
+        if path:
+            self.load_guide_upload_gif(path)
+
+    def load_guide_upload_gif(self, path):
+        # 大小限制：指南上传单文件须 小于 2 MB。
+        if os.path.getsize(path) >= 2 * 1024 * 1024:
+            QMessageBox.warning(
+                self, "文件过大",
+                "单个文件须小于 2 MB。请先用「压缩/转换 GIF」压缩文件。")
+            return
+        try:
+            size, frames = gif_size_frames_safe(path)
+        except Exception as e:
+            QMessageBox.critical(self, "打不开 GIF", str(e))
+            return
+        if size != (GUIDE_GIF_SIZE, GUIDE_GIF_SIZE):
+            QMessageBox.warning(
+                self, "尺寸不对",
+                f"指南需要 160×160 的 GIF，当前是 {size[0]}×{size[1]}。\n"
+                "可到【作图坊】导出 160×160 GIF 后再选择。")
+            return
+        self._set_guide_upload_gif(path, size, frames)
+        return True
+
+    def _set_guide_upload_gif(self, path, size, frames):
+        self.guide_gif_path = path
+        self.guide_gif_label.setText(
+            f"{os.path.basename(path)}\n{size[0]}×{size[1]} · {frames} 帧")
+        self.guide_log_append(f"待上传 GIF：{path}（{frames} 帧）")
+
+    def do_guide_upload(self):
+        """上传指南：校验预设内容后启动 GuideUploadWorker。"""
+        if self.guide_upload_worker is not None and self.guide_upload_worker.isRunning():
+            return
+        if not self.guide_gif_path or not os.path.exists(self.guide_gif_path):
+            QMessageBox.warning(self, "还没选 GIF", "请先点【选择图片】，选中处理好的 160×160 GIF。")
+            return
+        if os.path.getsize(self.guide_gif_path) >= 2 * 1024 * 1024:
+            QMessageBox.warning(
+                self, "文件过大",
+                "单个文件须小于 2 MB。请先用「压缩/转换 GIF」压缩文件。")
+            return
+        title = self.guide_title.text().strip()
+        if not title:
+            QMessageBox.warning(self, "还没填标题", "请先在右侧填入指南标题。")
+            return
+        description = self.guide_desc.toPlainText()
+        if not description.strip():
+            QMessageBox.warning(self, "还没填描述", "请先在右侧填入「描述你的指南」。")
+            return
+
+        # 上传透明背景：复制一份临时 GIF，把末字节写成 0x21，绝不改用户原文件。
+        # worker 结束（含取消/失败）后在 finally 里清理这个临时文件。
+        upload_path = self.guide_gif_path
+        temp_path = ""
+        if self.guide_upload_alpha:
+            import shutil
+            import tempfile
+            fd, temp_path = tempfile.mkstemp(prefix="steam_guide_alpha_", suffix=".gif")
+            os.close(fd)
+            shutil.copyfile(self.guide_gif_path, temp_path)
+            quint_apply_steam_suffix(temp_path)
+            upload_path = temp_path
+            self.guide_log_append(
+                "已生成临时上传副本（末字节 0x21）：" + os.path.basename(temp_path))
+
+        self.guide_last_url = ""
+        self.guide_upload_worker = GuideUploadWorker(
+            self.upload_browser.currentText(), title, description,
+            upload_path, temp_path=temp_path)
+        self.guide_upload_worker.log_sig.connect(self.guide_log_append)
+        self.guide_upload_worker.progress_sig.connect(self._on_guide_upload_progress)
+        self.guide_upload_worker.url_sig.connect(self._on_guide_upload_url)
+        self.guide_upload_worker.done_sig.connect(self._on_guide_upload_done)
+        self.guide_upload_worker.finished.connect(self._on_guide_upload_finished)
+        self.btn_guide_upload.setEnabled(False)
+        self.btn_guide_cancel.setEnabled(True)
+        self.guide_upload_status.setText("准备打开 Steam...")
+        self.guide_log_append(
+            f"开始上传指南：{title} · {os.path.basename(upload_path)}")
+        self.guide_upload_worker.start()
+
+    def cancel_guide_upload(self):
+        w = self.guide_upload_worker
+        if w is not None and w.isRunning():
+            w.cancel()
+            self.btn_guide_cancel.setEnabled(False)
+            self.guide_log_append("正在取消指南上传...")
+
+    def _on_guide_upload_progress(self, pct, msg):
+        self.guide_upload_status.setText(f"{pct}% · {msg}")
+
+    def _on_guide_upload_url(self, url):
+        self.guide_last_url = url
+        self.guide_log_append(f"指南链接：{url}")
+
+    def _on_guide_upload_done(self, err):
+        if err:
+            if err == "已取消":
+                self.guide_log_append("已取消指南上传。")
+                self.guide_upload_status.setText("已取消")
+            else:
+                self.guide_log_append(f"指南上传失败：{err}")
+                self.guide_upload_status.setText("上传失败")
+                QMessageBox.warning(self, "指南上传失败", err)
+        else:
+            self.guide_upload_status.setText("发布完成")
+            QMessageBox.information(
+                self, "指南发布完成",
+                "指南已成功发布到 Steam。\n\n" + (self.guide_last_url or ""))
+
+    def _on_guide_upload_finished(self):
+        self.guide_upload_worker = None
+        self.btn_guide_upload.setEnabled(True)
+        self.btn_guide_cancel.setEnabled(False)
+
+    def guide_log_append(self, msg):
+        self.guide_log.append(str(msg))
+
+    def choose_guide_outdir(self):
+        d = QFileDialog.getExistingDirectory(self, "选择指南 GIF 导出目录")
+        if d:
+            self.guide_out.setText(d)
+            remember_output_dir(d)
+
+    def open_guide_outdir(self):
+        d = resolve_output_dir(self.guide_out.text())
+        if not d:
+            QMessageBox.warning(self, "打开目录", "输出目录不存在或已失效，请重新选择。")
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(d))
+
+    def _active_view(self):
+        """当前取景参数列表 [ox, oy, zoom]（可原地改）：旋转模板用全局那套，
+        CD播放按选中的对象是封面还是唱片返回各自独立的列表。
+        """
+        if self._is_cd_template():
+            return self.guide_disc_view if self.guide_edit_target == "disc" \
+                else self.guide_cover_view
+        return [self.guide_ox, self.guide_oy, self.guide_zoom]
+
+    def _commit_view(self, view):
+        """把 _active_view() 的改动写回对应存储。"""
+        if self._is_cd_template():
+            target = self.guide_disc_view if self.guide_edit_target == "disc" \
+                else self.guide_cover_view
+            target[:] = view
+        else:
+            self.guide_ox, self.guide_oy, self.guide_zoom = view
+
+    def _sync_view_ui(self):
+        """把当前取景参数同步到状态标签和缩放滑块。"""
+        v = self._active_view()
+        ox, oy, zoom = v[0], v[1], v[2]
+        if hasattr(self, "guide_view_label"):
+            who = ""
+            if self._is_cd_template():
+                who = "[" + ("唱片" if self.guide_edit_target == "disc" else "封面") + "] "
+            self.guide_view_label.setText(
+                who + f"水平 {self._pct(ox)} · 垂直 {self._pct(oy)} · 放大 {zoom:.1f}×")
+        if hasattr(self, "guide_zoom_label"):
+            self.guide_zoom_label.setText(f"{zoom:.1f}×")
+        if hasattr(self, "guide_zoom_slider"):
+            self.guide_zoom_slider.blockSignals(True)
+            self.guide_zoom_slider.setValue(int(round(zoom * 100)))
+            self.guide_zoom_slider.blockSignals(False)
+
+    def choose_cd_label(self):
+        """CD播放：上传唱片中心标签贴图；不传则默认用专辑封面图。"""
+        path, _ = QFileDialog.getOpenFileName(
+            self, "选择唱片中心贴图", "",
+            "图片 (*.png *.jpg *.jpeg *.webp *.bmp *.gif);;所有文件 (*.*)")
+        if not path:
+            return
+        try:
+            im = Image.open(path)
+            if getattr(im, "n_frames", 1) > 1:
+                im.seek(0)
+            im = im.convert("RGBA")
+        except Exception as e:
+            QMessageBox.critical(self, "打不开贴图", f"{path}\n{e}")
+            return
+        self.guide_cd_label = im
+        self.guide_cd_label_path = path
+        self.cd_label_status.setText(os.path.basename(path))
+        self.guide_log_append(f"唱片贴图：{os.path.basename(path)}")
+        # 换唱片图后其取景归位，并自动切到「唱片」对象方便立刻调整
+        self.guide_disc_view = [0.0, 0.0, 1.0]
+        self.guide_edit_target = "disc"
+        self.guide_target_disc.setChecked(True)
+        self._sync_view_ui()
+        if self.guide_source is not None:
+            self.rebuild_guide_preview()
+
+    def _active_image(self):
+        """当前取景对象对应的原图：CD播放按选中对象取封面/唱片图。"""
+        if self._is_cd_template():
+            if self.guide_edit_target == "disc":
+                return self.guide_cd_label if self.guide_cd_label is not None \
+                    else self.guide_source
+            return self.guide_source
+        return self.guide_source

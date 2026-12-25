@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "wj5666619 · 作品管理",
+  "version": "2.1.2",
+  "icons": {"128": "icon.png"},
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_icon": "icon.png",
+    "default_title": "在自己的 Steam 社区主页打开作品管理",
+    "default_popup": "open.html"
+  }
+}

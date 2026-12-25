@@ -1,0 +1,13 @@
+{
+  "version": "2.1",
+  "date": "2026-12-22",
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1/wj5666619-2.1-setup.exe",
+  "sha256": "2892509532d8b2561d7d48495610cf6da44c3d09f051224ffc7c7167994050d1",
+  "size": 213554596,
+  "kind": "inno",
+  "changelog": [
+    "更新了steam作品管理器",
+    "现在，可以通过【上传与管理】→【管理Steam作品】预览自己的艺术作品、创意工坊作品、指南作品，可批量预览和删除"
+  ],
+  "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
+}

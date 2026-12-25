@@ -1,0 +1,135 @@
+# -*- mode: python ; coding: utf-8 -*-
+"""PyInstaller 打包配置：onefile + 外置 data/。
+
+四条关键决策（其余都是默认值，能少写就不写）：
+
+1. `excludes` 掉 imageio_ffmpeg —— 这是「内置 ffmpeg」误会的来源。
+   locate.py 里有一句 `import imageio_ffmpeg` 兜底，PyInstaller 会顺着它
+   把 imageio_ffmpeg 自带的那份 ffmpeg 二进制（约 100MB）打进 exe。
+   程序运行时仍然优先用外置 data/bin/ffmpeg.exe，所以这份内置副本永远
+   不会被用到，纯属白背体积、还让「更新只换 exe」失去意义。
+   排除后打包态自动落到第 4 档（系统 PATH）兜底，开发态不受影响。
+
+2. `data/` 一律不进包 —— ffmpeg、图标、字体、驱动、模板、settings.json
+   全外置。自动更新只替换 exe，外置资源原地不动，用户改过的配置不被覆盖。
+
+3. `qtbase_zh_CN.qm` 必须内置 —— 它在 PySide6 安装目录里，不是用户资源，
+   也不能指望用户机上有。不打进 _MEIPASS，颜色选择器等 Qt 内置对话框
+   会退回英文按钮。
+
+4. 不开 UPX —— 对 Qt 的 DLL 压缩后启动明显变慢，且偶发加载失败。
+   体积靠排除 imageio_ffmpeg 就能省下 100MB，不需要 UPX。
+
+5. `optimize=2`（等价 python -OO）—— 编译时丢掉所有 docstring 和 assert。
+   本项目每个模块的 docstring 都写着「不负责 / 调用方」这种内部设计说明，
+   实测 69 个模块里有 47 个带这类文字，打包后会原文躺在 exe 的常量池里，
+   任何用 PyInstaller 自带读取器的人都能读出来。丢掉它们不影响运行
+   （已确认全项目无 __doc__ 依赖），是闭源发布时成本最低的一步清理。
+"""
+
+import os
+
+from PyInstaller.utils.hooks import collect_submodules
+
+SPEC_DIR = SPECPATH            # spec 所在目录 = 项目根
+ENTRY = os.path.join(SPEC_DIR, "wj5666619_app.py")
+ICON = os.path.join(SPEC_DIR, "data", "resource", "app.ico")
+
+
+def _version_info_path():
+    """生成 exe 的版本资源（右键属性 → 详细信息）。
+
+    PyInstaller 不设这个参数，exe 的 FileVersion 就是空的：卸载列表、任务管理器、
+    属性页缺少版本号。这里从 wj5666619/version.py 取值，与安装器的版本号保持一致。
+    """
+    import re
+    with open(os.path.join(SPEC_DIR, "wj5666619", "version.py"),
+              encoding="utf-8") as f:
+        src = f.read()
+    m = re.search(r'APP_VERSION\s*=\s*"([\d.]+)"', src)
+    ver = (m.group(1) if m else "1.0").strip()
+    parts = [int(x) for x in ver.split(".")]
+    v4 = tuple((parts + [0, 0, 0, 0])[:4])
+    ver4 = "%d.%d.%d.%d" % v4
+    out_dir = workpath
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, "version_info.txt")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("""VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=%(v)s, prodvers=%(v)s,
+    mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[
+    StringFileInfo([
+      StringTable('080404b0', [
+        StringStruct('CompanyName', 'wj5666619'),
+        StringStruct('FileDescription', 'Steam 主页美化工具箱'),
+        StringStruct('FileVersion', '%(s)s'),
+        StringStruct('InternalName', 'wj5666619'),
+        StringStruct('OriginalFilename', '%(filename)s'),
+        StringStruct('ProductName', 'wj5666619'),
+        StringStruct('ProductVersion', '%(s)s')])
+    ]),
+    VarFileInfo([VarStruct('Translation', [2052, 1200])])
+  ]
+)
+""" % {"v": v4, "s": ver4, "filename": "wj5666619-author.exe" if AUTHOR else "wj5666619.exe"})
+    return out
+
+# Qt 自带简体中文翻译：开发机上有，打到 _MEIPASS 根目录（main.py 按这里找）
+try:
+    import PySide6
+    _qm = os.path.join(os.path.dirname(PySide6.__file__), "translations",
+                       "qtbase_zh_CN.qm")
+    datas = [(_qm, ".")] if os.path.exists(_qm) else []
+except Exception:
+    datas = []
+
+# Carry the first-party skin with exe-only updates, independently of plugin files.
+datas.append((os.path.join(SPEC_DIR, "data", "resource", "workshop-skin.js"), "data/resource"))
+manager_dir = "data/resource/extension/wj5666619-manager"
+datas.append((os.path.join(SPEC_DIR, manager_dir, "manager.js"), manager_dir))
+
+# selenium 的 CDP 客户端（websocket）等是运行期动态导入，静态分析抓不到
+hiddenimports = collect_submodules("selenium.webdriver")
+
+import sys
+AUTHOR = "--author" in sys.argv
+private_modules = ["wj5666619.media.image.border_design", "wj5666619.ui.widgets.artwork_panel", "wj5666619.ui.widgets.author_tools"]
+a = Analysis(
+    [ENTRY],
+    pathex=[SPEC_DIR],
+    binaries=[],
+    datas=datas,
+    hiddenimports=hiddenimports,
+    hookspath=[],
+    runtime_hooks=[],
+    excludes=([] if AUTHOR else private_modules) + [
+        # 内置 ffmpeg（见文件头第 1 条）—— 这是本文件存在的主要理由
+        "imageio_ffmpeg", "imageio",
+        # 分析会误抓但运行时用不到的大件
+        "matplotlib", "scipy", "pandas", "pytest",
+        "tkinter", "PyQt5", "PyQt6", "PySide2",
+    ],
+    noarchive=False,
+    optimize=2,          # 见文件头第 5 条：丢掉 docstring，闭源发布必开
+)
+
+pyz = PYZ(a.pure)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    a.binaries,
+    a.datas,
+    [],
+    name="wj5666619-author" if AUTHOR else "wj5666619",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    runtime_tmpdir=None,
+    console=False,
+    icon=ICON if os.path.exists(ICON) else None,
+    version=_version_info_path(),
+)

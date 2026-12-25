@@ -1,0 +1,46 @@
+{
+   "action": {
+      "default_icon": {
+         "128": "icon.png",
+         "16": "icon.png",
+         "48": "icon.png"
+      },
+      "default_popup": "popup.html"
+   },
+   "background": {
+      "service_worker": "background.js"
+   },
+   "content_scripts": [ {
+      "js": [ "content.js" ],
+      "matches": [ "https://steamcommunity.com/sharedfiles/edititem/*", "https://steamcommunity.com/sharedfiles/filedetails/*", "https://steamcommunity.com/sharedfiles/editguide/*", "https://steamcommunity.com/sharedfiles/manageguide/*", "https://steamcommunity.com/workshop/edititem/*" ],
+      "run_at": "document_idle"
+   }, {
+      "js": [ "video-bridge.js" ],
+      "matches": [ "https://steamcommunity.com/chat/*" ],
+      "run_at": "document_idle"
+   }, {
+      "js": [ "video-image.js", "video-cloud.js", "video-cm.js", "video-ui.js" ],
+      "matches": [ "https://steamcommunity.com/chat/*" ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+   } ],
+   "default_locale": "ru",
+   "description": "__MSG_extension_description__",
+   "host_permissions": [ "https://steamcommunity.com/sharedfiles/edititem/*", "https://steamcommunity.com/sharedfiles/filedetails/*", "https://steamcommunity.com/sharedfiles/editguide/*", "https://steamcommunity.com/sharedfiles/manageguide/*", "https://steamcommunity.com/workshop/edititem/*", "https://steamcommunity.com/chat/*", "https://*.blob.core.windows.net/*", "https://*.amazonaws.com/*", "https://*.storage.googleapis.com/*", "https://*.aliyuncs.com/*" ],
+   "icons": {
+      "128": "icon.png",
+      "16": "icon.png",
+      "48": "icon.png"
+   },
+   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzlLCYxxd5eAzVmKUHV7PUEYuRc5VKTKwbGidQyN67wdxAOHQGzeQzlRttLHYimNHiY7CTfMe3Gr/Y2zq7WGCEJRKxH0z9gEVEk5XiH6tn6071yWpkUyIgX4kLnynWrx0ssYED2K4dqpxxpd7ztYE2iJRhj/ZTOimS+sqLRqVRvBIobbsRKcItpl3uCKCl7Njaw8XqCEfiMtBBmTNoAzTPx94/n8a7C5RYEpd8beN3XBR0Ue8zGzLc5nU44uuwf/kIaMBE3GWbpMkImnHVvJwyPhWmiKq4urS/ZNK8Jwo8GkQyrPv18Obkv/i9l/ZezCB4OjC8IKmTzVaHIb6abiIRwIDAQAB",
+   "manifest_version": 3,
+   "minimum_chrome_version": "109",
+   "name": "__MSG_extension_name__",
+   "permissions": [ "storage", "offscreen" ],
+   "update_url": "https://clients2.google.com/service/update2/crx",
+   "version": "5.3.5",
+   "web_accessible_resources": [ {
+      "matches": [ "https://steamcommunity.com/*" ],
+      "resources": [ "icons/*", "fonts/*", "steam-page-actions.js" ]
+   } ]
+}

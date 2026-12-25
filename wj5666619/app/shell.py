@@ -1,0 +1,594 @@
+"""主窗口壳：导航、拖放路由、关窗，以及 MainWindow 组装。
+
+不负责：不实现各页面的具体逻辑。
+调用方：入口"""
+
+import os
+import sys
+
+from PySide6.QtCore import QSize
+from PySide6.QtCore import QTimer
+from PySide6.QtCore import QUrl
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QCursor
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDragEnterEvent
+from PySide6.QtGui import QDropEvent
+from PySide6.QtGui import QFont
+from PySide6.QtGui import QFontDatabase
+from PySide6.QtGui import QIcon
+from PySide6.QtGui import QPainter
+from PySide6.QtGui import QPainterPath
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QHBoxLayout
+from PySide6.QtWidgets import QLabel
+from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QProgressDialog
+from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QStackedWidget
+from PySide6.QtWidgets import QVBoxLayout
+from PySide6.QtWidgets import QWidget
+
+from wj5666619.common import runtime
+from wj5666619.common.formats import ALL_EXTS
+from wj5666619.common.formats import GIF_INPUT_EXTS
+from wj5666619.common.formats import QUINT_INPUT_EXTS
+from wj5666619.common.json_store import load_text_templates
+from wj5666619.common.preference import get_bool
+from wj5666619.common.paths import app_root_dir
+from wj5666619.common.paths import resource_path
+from wj5666619.jobs.player import PreviewPlayer
+from wj5666619.jobs.crop_player import CropPlayer
+from wj5666619.jobs.update_jobs import UpdateCheckWorker
+from wj5666619.jobs.update_jobs import UpdateDownloadWorker
+from wj5666619.services.workshop.constants import UPLOAD_EXTS
+from wj5666619.ui.dialogs.settings import SettingsDialog
+from wj5666619.ui.dialogs.text_templates import TextTemplateDialog
+from wj5666619.ui.paths import default_output_dir
+from wj5666619.updater.manifest import load_update_config
+from wj5666619.updater.manifest import update_config_ready
+from wj5666619.updater.script import is_inno_setup
+from wj5666619.updater.script import launch_installer
+from wj5666619.updater.script import launch_updater
+from wj5666619.version import APP_TITLE
+from wj5666619.version import APP_VERSION
+from wj5666619.common.edition import AUTHOR
+from wj5666619.version import version_newer
+
+from PySide6.QtWidgets import QMainWindow
+from wj5666619.ui.pages.crop_page import CropPageMixin
+from wj5666619.ui.pages.quint_page import QuintPageMixin
+from wj5666619.ui.pages.gif_page import GifPageMixin
+from wj5666619.ui.pages.fetch_page import FetchPageMixin
+from wj5666619.ui.pages.upload_page import UploadPageMixin
+from wj5666619.ui.pages.cutout_page import CutoutPage
+from wj5666619.ui.pages.guide_page import GUIDE_SOURCE_EXTS, GuidePageMixin
+
+
+class ShellMixin:
+    """主窗口壳。
+
+    不负责：
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle(APP_TITLE + ("  ·  作者版" if AUTHOR else ""))
+        # 窗口图标（标题栏 + 任务栏）：外置 data/resource/app.png，与 exe 图标同一张图
+        _icon = QIcon(resource_path(os.path.join("data", "resource", "app.png")))
+        if not _icon.isNull():
+            self.setWindowIcon(_icon)
+        self.resize(1220, 830)
+        self.setMinimumSize(900, 620)
+        self.setAcceptDrops(True)
+
+        self.src = None
+        self.src_path = ""
+        self.is_video = False
+        self.duration = 0.0
+        self.worker = None
+        self.stickers = []           # 背景切割的自定义贴图图层 list[StickerLayer]
+        # 上传指南：原图 + 形状层做好的唱片圆片 + 右侧选中的成品 GIF
+        self.guide_source = None
+        self.guide_source_path = ""
+        self.guide_disc = None
+        self.guide_gif_path = ""
+        # 模板背景：默认黑色不透明；透明底开启时渲染用 (0,0,0,0)
+        self.guide_bg_rgb = (0, 0, 0)
+        self.guide_bg_transparent = False
+        self.guide_upload_alpha = False     # 上传时强制把 GIF 末字节写成 0x21
+        self._text_template_dialog = None   # 预设模板窗口（非模态，复用同一个实例）
+        self.settings_dialog = None         # 设置窗口（主题 / 关于 / 检查更新）
+        # CD播放模板：右侧唱片贴图（None = 默认用专辑封面图）
+        self.guide_cd_label = None
+        self.guide_cd_label_path = ""
+        # 取景参数：ox/oy∈[-1,1] 平移取景框，zoom∈[1,4] 等比放大画面
+        self.guide_ox = 0.0
+        self.guide_oy = 0.0
+        self.guide_zoom = 1.0
+        self.guide_view_dirty = False    # 取景变化尚未落到高清圆片上
+        # CD播放：封面与唱片各自独立的取景参数 + 当前编辑对象（"cover"/"disc"）
+        self.guide_cover_view = [0.0, 0.0, 1.0]
+        self.guide_disc_view = [0.0, 0.0, 1.0]
+        self.guide_edit_target = "disc"
+        # 预览帧后台生成：token 递增丢弃过期结果，workers 保活防止线程被回收
+        self._guide_request_token = 0
+        self._guide_workers = []
+        self._guide_fast_timer = QTimer(self)
+        self._guide_fast_timer.setSingleShot(True)
+        self._guide_fast_timer.timeout.connect(self._preview_guide_fast_now)
+
+        self._build_ui()
+        self.preview.stickersChanged.connect(self._on_stickers_changed)
+        self.preview.selectedChanged.connect(self._on_preview_selected)
+        self.crop_player = CropPlayer(self.preview, self.log)
+        self.quint_player = PreviewPlayer(self.quint_preview, loop=False)
+        self.quint_player.posChanged.connect(self.timeline.set_playhead)
+        self.quint_player.stopped.connect(self._on_seg_play_stopped)
+        # 轨道交互信号
+        self.timeline.inChanged.connect(self._on_in_changed)
+        self.timeline.outChanged.connect(self._on_out_changed)
+        self.timeline.seekRequested.connect(self.seek_preview)
+        self.thumb_worker = None
+        self.seek_worker = None
+        self.upload_worker = None
+        self.guide_upload_worker = None   # 上传指南的浏览器流程线程
+        self.guide_last_url = ""          # 发布成功后的指南链接
+        self.fetch_worker = None
+        self.upload_kind = "workshop"   # 上传模式：art=艺术作品 / workshop=创意工坊
+        self._busy = False   # 导入中置位，防止重复导入叠加 ffmpeg 线程
+        self._update_worker = None      # 启动自动检查的后台线程（保活，防 GC）
+        self._update_reminded = False   # 本次运行只提醒一次，不反复弹窗打扰
+        self.log("就绪。顶部按钮可切换五个模块；动态素材预览窗会循环播放。")
+        # 启动后延迟 1.5 秒静默检查一次版本：没配置 / 网络失败都无声跳过，
+        # 只有确实发现新版本才弹窗提醒。
+        if not AUTHOR:
+            QTimer.singleShot(1500, self._startup_check_update)
+
+    # -------------------------------------------------------- 启动更新检查 ----
+    def _startup_check_update(self):
+        if self._update_reminded:
+            return
+        # 默认不在启动时联网检查更新；需在设置里显式打开开关。
+        if not get_bool("auto_check_update", False):
+            return
+        cfg = load_update_config()
+        if not update_config_ready(cfg):
+            return   # 用户还没填更新源地址，静默跳过
+        self._update_worker = UpdateCheckWorker(cfg["check_url"].strip())
+        self._update_worker.ok.connect(self._on_startup_update_info)
+        self._update_worker.start()   # 失败无信号槽：无声即可
+
+    def _on_startup_update_info(self, info):
+        if self._update_reminded:
+            return
+        remote = str(info.get("version", "")).strip()
+        if not version_newer(remote):
+            return   # 已是最新，不打扰
+        self._update_reminded = True
+
+        changes = info.get("changelog")
+        detail = ""
+        if isinstance(changes, list) and changes:
+            detail = "\n".join("  • " + str(x) for x in changes[:8])
+        elif info.get("notes"):
+            detail = str(info["notes"])
+
+        if self._confirm_update(remote, detail):
+            url = str(info.get("download_url") or "").strip()
+            if url.startswith(("http://", "https://")):
+                self._run_auto_update(info)
+            else:
+                # 没给直链就退回发布页，让用户手动下
+                page = str(info.get("release_page") or load_update_config().get("release_page") or "").strip()
+                if page.startswith(("http://", "https://")):
+                    QDesktopServices.openUrl(QUrl(page))
+                else:
+                    QMessageBox.information(self, "暂无下载地址", "服务端还没有提供发布页地址。")
+        else:
+            QMessageBox.information(self, "已取消更新",
+                                    "已取消更新。\n之后可随时到 设置 → 检查更新 进行更新。")
+
+    # ------------------------------------------------ 启动提醒的自动下载 ----
+    def _run_auto_update(self, info):
+        """启动提醒里点「立即更新」：用带进度的对话框下载并替换。"""
+        url = str(info.get("download_url") or "").strip()
+        dlg = QProgressDialog("准备下载...", "取消", 0, 100, self)
+        dlg.setWindowTitle("正在更新")
+        dlg.setMinimumDuration(0)
+        dlg.setAutoClose(False)
+        dlg.setAutoReset(False)
+        dlg.setValue(0)
+        self._startup_dl = UpdateDownloadWorker(
+            url, info.get("md5") or "",
+            ffmpeg_url=info.get("ffmpeg_url") or "",
+            ffmpeg_md5=info.get("ffmpeg_md5") or "",
+            expected_sha256=info.get("sha256") or "")
+        self._startup_dlg = dlg
+
+        def on_progress(pct, text):
+            dlg.setValue(pct)
+            dlg.setLabelText(text)
+
+        def on_fail(err):
+            dlg.close()
+            QMessageBox.warning(self, "更新失败",
+                                f"下载新版失败：{err}\n\n当前版本未受影响，可稍后在设置里重试。")
+
+        def on_ok(result):
+            dlg.setLabelText("正在安装更新...")
+            path = result.get("path", "")
+            # 下载物是安装包时必须静默跑安装程序：改名顶替 exe 只会得到一个
+            # 需要用户点向导的安装包，顶替失败则窗口直接消失（1.0 的故障）。
+            if info.get("kind") == "inno" or is_inno_setup(path):
+                bat = launch_installer(path, app_root_dir())
+            else:
+                bat = launch_updater(runtime.exe_path() or sys.executable, path,
+                                     result.get("extra_copies") or [])
+            if not bat:
+                dlg.close()
+                QMessageBox.warning(self, "更新失败", "无法启动更新器，请检查临时目录权限。")
+                return
+            dlg.close()
+            QApplication.instance().quit()
+
+        self._startup_dl.progress.connect(on_progress)
+        self._startup_dl.fail.connect(on_fail)
+        self._startup_dl.ok.connect(on_ok)
+        dlg.canceled.connect(self._startup_dl.cancel)
+        self._startup_dl.start()
+
+    def _confirm_update(self, remote, detail):
+        """弹更新确认框，返回 True=立即更新 / False=取消。独立成方法方便测试替换。"""
+        box = QMessageBox(self)
+        box.setWindowTitle("发现新版本")
+        box.setIcon(QMessageBox.Information)
+        box.setText(f"发现新版本  v{remote}（当前 v{APP_VERSION}）\n是否现在更新？")
+        if detail:
+            box.setInformativeText(detail)
+        btn_update = box.addButton("立即更新", QMessageBox.AcceptRole)
+        box.addButton("取消", QMessageBox.RejectRole)
+        box.setDefaultButton(btn_update)
+        box.exec()
+        return box.clickedButton() is btn_update
+
+    # ------------------------------------------------------------ UI ----------
+    def _build_ui(self):
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(14, 10, 14, 12)
+
+        # 顶部：标题 + 功能切换按钮
+        top = QHBoxLayout()
+        title_box = QVBoxLayout()
+        title = QLabel(
+            '<a href="/" style="text-decoration:none">'
+            '<span style="color:#ffffff">wj5666</span><span style="color:#79d6ff">6619</span></a>'
+        )
+        title.setObjectName("websiteBrand")
+        title.setAccessibleName("wj5666619 网站首页")
+        title.setToolTip("打开 wj5666619 网站首页")
+        title.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
+        title.linkActivated.connect(self.open_website)
+        # 标题专用字体：从外置 data/resource/fonts/ 加载第一个字体文件（不内嵌，可随时替换）
+        # 只作用于这一个标题 QLabel，其它文字保持系统默认字体。
+        title_font = QFont()
+        title_font.setPointSize(17)
+        title_font.setBold(True)
+        fonts_dir = resource_path(os.path.join("data", "resource", "fonts"))
+        if os.path.isdir(fonts_dir):
+            for _fn in sorted(os.listdir(fonts_dir)):
+                if _fn.lower().endswith((".ttf", ".otf", ".ttc")):
+                    _fid = QFontDatabase.addApplicationFont(os.path.join(fonts_dir, _fn))
+                    _fams = QFontDatabase.applicationFontFamilies(_fid)
+                    if _fams:
+                        title_font.setFamily(_fams[0])
+                    break
+        title.setFont(title_font)
+        title.setStyleSheet("font-size:22pt; font-weight:bold;")
+        title_box.addWidget(title, 0, Qt.AlignLeft | Qt.AlignVCenter)
+        #sub = QLabel("背景切割  ·  GIF 压缩/转换  ·  切割五等分  ·  获取Steam背景  ·  上传  ·  全程无黑框，带进度条")
+        #sub.setStyleSheet("color:#666; font-size:9pt;")
+        #title_box.addWidget(sub)
+        top.addLayout(title_box, 1)
+
+        # 五个功能按钮常驻，当前所在页高亮。上传永远排最后一个。
+        # 样式不写在这里：交给全局 QSS 的 QPushButton[role="tab"]，
+        # 这样切换主题时导航条跟着主题走，不用把颜色硬编码第二遍。
+        self.btn_studio_tab = QPushButton("作图坊")
+        self.btn_crop_tab = QPushButton("背景切割")
+        self.btn_gif_tab = QPushButton("压缩/转换 GIF")
+        self.btn_quint_tab = QPushButton("切割五等分")
+        self.btn_fetch_tab = QPushButton("获取steam背景")
+        self.btn_upload_tab = QPushButton("上传与管理")
+        for b in (self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab,
+                  self.btn_fetch_tab, self.btn_upload_tab):
+            b.setCheckable(True)
+            b.setProperty("role", "tab")
+            b.setCursor(QCursor(Qt.PointingHandCursor))
+        self.btn_crop_tab.setChecked(True)
+        self.btn_studio_tab.clicked.connect(self.open_studio)
+        self.btn_crop_tab.clicked.connect(lambda: self.switch_mode(0))
+        self.btn_gif_tab.clicked.connect(lambda: self.switch_mode(1))
+        self.btn_quint_tab.clicked.connect(lambda: self.switch_mode(2))
+        self.btn_fetch_tab.clicked.connect(lambda: self.switch_mode(3))
+        self.btn_upload_tab.clicked.connect(lambda: self.switch_mode(4))
+        tab_box = QHBoxLayout()
+        tab_box.setSpacing(6)
+        tab_box.addWidget(self.btn_studio_tab)
+        tab_box.addWidget(self.btn_crop_tab)
+        tab_box.addWidget(self.btn_gif_tab)
+        tab_box.addWidget(self.btn_quint_tab)
+        tab_box.addWidget(self.btn_fetch_tab)
+        tab_box.addWidget(self.btn_upload_tab)
+        top.addLayout(tab_box)
+
+        # 右上角头像：与五个模块分开，不打断它们的排列。
+        # 换成 app.png 裁成的正圆，比一个齿轮字符更像「个人面板」；
+        # 缺图时退回齿轮字符，不至于出现一个空白圆。
+        self.btn_settings = QPushButton()
+        self.btn_settings.setFixedSize(40, 40)
+        self.btn_settings.setProperty("role", "avatar")
+        self.btn_settings.setToolTip("设置（主题 / 关于 / 检查更新）")
+        self.btn_settings.setCursor(QCursor(Qt.PointingHandCursor))
+        _avatar = self._avatar_icon(38)
+        if _avatar is not None:
+            self.btn_settings.setIcon(_avatar)
+            self.btn_settings.setIconSize(QSize(38, 38))
+        else:
+            self.btn_settings.setText("⚙")
+            self.btn_settings.setStyleSheet("QPushButton { font-size:16pt; }")
+        self.btn_settings.clicked.connect(self.open_settings)
+        top.addWidget(self.btn_settings, 0, Qt.AlignRight)
+        root.addLayout(top)
+
+        self.stack = QStackedWidget()
+        self.stack.addWidget(self._build_crop_page())     # 0
+        self.stack.addWidget(self._build_gif_page())      # 1
+        self.stack.addWidget(self._build_quint_page())    # 2
+        self.stack.addWidget(self._build_fetch_page())    # 3
+        self.stack.addWidget(self._build_upload_page())   # 4
+        self.studio_page = self._build_studio_page()
+        self.cutout_page = CutoutPage(self.open_studio)
+        self.studio_stack.addWidget(self.cutout_page)
+        self.stack.addWidget(self.studio_page)
+        root.addWidget(self.stack, 1)
+
+        # 所有输出目录统一默认到「桌面/艺术作品」，启动时自动建好该文件夹。
+        default_out = default_output_dir()
+        for edit in (self.out_dir, self.gif_out, self.quint_out, self.fetch_out):
+            edit.setText(default_out)
+
+    def _avatar_icon(self, side=38):
+        """把 app.png 裁成正圆当头像用。
+
+        QSS 的 border-radius 只裁控件自己的背景，裁不到 setIcon 画上去的位图，
+        所以圆在这里直接做：缩放到覆盖 → 用椭圆路径剪裁 → 居中裁掉多余的部分。
+        """
+        pm = QPixmap(resource_path(os.path.join("data", "resource", "app.png")))
+        if pm.isNull():
+            return None
+        pm = pm.scaled(side, side, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+        canvas = QPixmap(side, side)
+        canvas.fill(Qt.transparent)
+        painter = QPainter(canvas)
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        circle = QPainterPath()
+        circle.addEllipse(0, 0, side, side)
+        painter.setClipPath(circle)
+        painter.drawPixmap((side - pm.width()) // 2, (side - pm.height()) // 2, pm)
+        painter.end()
+        return QIcon(canvas)
+
+    def open_settings(self):
+        if self.settings_dialog is None:
+            self.settings_dialog = SettingsDialog(self)
+        self.settings_dialog.show()
+        self.settings_dialog.raise_()
+        self.settings_dialog.activateWindow()
+
+    def open_website(self, path):
+        """Only open the browser on explicit clicks. Both editions share the site address."""
+        try:
+            with open(resource_path("data/resource/website.txt"), encoding="utf-8-sig") as config:
+                url = QUrl(config.read().strip())
+        except OSError:
+            url = QUrl()
+        if not url.isValid() or url.scheme() not in ("http", "https") or not url.host():
+            QMessageBox.warning(self, "无法打开网站", "请检查 data/resource/website.txt 中的网站地址。")
+            return
+        url.setPath(path)
+        if not QDesktopServices.openUrl(url):
+            QMessageBox.warning(self, "无法打开网站", "请在浏览器中访问 " + url.toString())
+
+    def open_fancy_fonts(self):
+        """用系统默认浏览器打开花体字库网站。"""
+        url = QUrl("https://yaytext.com/")
+        if not QDesktopServices.openUrl(url):
+            QMessageBox.warning(self, "打开失败", "无法调用默认浏览器打开 https://yaytext.com/")
+        else:
+            self.guide_log_append("已用默认浏览器打开花体字库 yaytext.com")
+
+    def open_text_templates(self):
+        """打开预设模板管理窗口（非模态，可反复打开）。"""
+        if getattr(self, "_text_template_dialog", None) is None:
+            self._text_template_dialog = TextTemplateDialog(self)
+        else:
+            self._text_template_dialog.items = load_text_templates()
+            self._text_template_dialog._render_cards()
+        # 宽度默认对齐「描述你的指南」输入框，用户之后可自行拉宽/拉窄
+        desc_w = self.guide_desc.width()
+        if desc_w >= 360:
+            self._text_template_dialog.resize(desc_w, self._text_template_dialog.height())
+        self._text_template_dialog.show()
+        self._text_template_dialog.raise_()
+        self._text_template_dialog.activateWindow()
+
+    @staticmethod
+    def _pct(v):
+        """百分比显示：0 不带符号，正负带 +/−。"""
+        n = int(round(v * 100))
+        return "0%" if n == 0 else f"{n:+d}%"
+
+    # ------------------------------------------------------------ 切换 --------
+    def open_studio(self):
+        self.studio_stack.setCurrentWidget(self.studio_menu)
+        self.switch_mode(self.stack.indexOf(self.studio_page))
+
+    def switch_mode(self, index):
+        self.stack.setCurrentIndex(index)
+        self.btn_crop_tab.setChecked(index == 0)
+        self.btn_gif_tab.setChecked(index == 1)
+        self.btn_quint_tab.setChecked(index == 2)
+        self.btn_fetch_tab.setChecked(index == 3)
+        self.btn_upload_tab.setChecked(index == 4)
+        # 每次点顶部「上传」都回到类型选择页，让用户重新选艺术作品/创意工坊/指南
+        if index == 4 and hasattr(self, "upload_substack"):
+            self.upload_substack.setCurrentIndex(0)
+        in_studio = self.stack.currentWidget() is self.studio_page
+        self.btn_studio_tab.setChecked(in_studio)
+        self._sync_studio_preview()
+
+    def closeEvent(self, event):
+        manager = getattr(self, "workshop_manager_job", None)
+        if manager is not None and manager.isRunning():
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.information(self, "Steam 作品管理", "请先在浏览器结束作品管理，再退出 wj5666619。")
+            event.ignore()
+            return
+        editors = list(self.editors.values())
+        if any(editor.dirty or editor.job for editor in editors):
+            from PySide6.QtWidgets import QMessageBox
+            if QMessageBox.question(self, "退出 wj5666619", "作图坊有未保存的编辑或运行中的任务，确认退出？") != QMessageBox.Yes:
+                event.ignore()
+                return
+        for editor in editors:
+            if editor.job:
+                editor.stop()
+                editor.job.wait()
+        # 退出前停掉所有预览/抽帧线程，避免后台 ffmpeg 残留
+        try:
+            if self.cutout_page.job is not None:
+                self.cutout_page.job.wait()
+            self.crop_player.stop()
+            self.quint_player.stop()
+            self.guide_preview.pause()
+            self._guide_fast_timer.stop()
+            self.guide_speed_debounce.stop()
+            self.guide_hd_debounce.stop()
+            self._guide_request_token += 1
+            for worker in self._guide_workers[:]:
+                worker.wait()
+            for key in ("thumb_worker", "seek_worker"):
+                w = getattr(self, key, None)
+                if w is not None and w.isRunning():
+                    w.stop()
+                    w.wait(400)
+            up = getattr(self, "upload_worker", None)   # 上传中关窗口先取消并等浏览器退出
+            if up is not None and up.isRunning():
+                up.cancel()
+                up.wait(2000)
+            gu = getattr(self, "guide_upload_worker", None)  # 指南上传同理
+            if gu is not None and gu.isRunning():
+                gu.cancel()
+                gu.wait(2000)
+            fw = getattr(self, "fetch_worker", None)    # 下载中关窗口先取消
+            if fw is not None and fw.isRunning():
+                fw.cancel()
+                fw.wait(1500)
+        except Exception:
+            pass
+        if self.worker and self.worker.isRunning():
+            self.worker.cancel()
+            self.worker.wait()
+        super().closeEvent(event)
+
+    def log(self, msg):
+        self.log_box.append(str(msg))
+
+    # ------------------------------------------------------------ 拖放 --------
+    def dragEnterEvent(self, event: QDragEnterEvent):
+        paths = [u.toLocalFile() for u in event.mimeData().urls() if u.isLocalFile()]
+        idx = self.stack.currentIndex()
+        exts = (GUIDE_SOURCE_EXTS if self._in_guide_creator() or self.cutout_page.isVisible() else
+                () if self.stack.currentWidget() is self.studio_page else
+                UPLOAD_EXTS if idx == 4 and self.upload_substack.currentIndex() == 1 else
+                (".gif",) if idx == 4 and self.upload_substack.currentIndex() == 2 else
+                GIF_INPUT_EXTS if idx == 1 else
+                QUINT_INPUT_EXTS if idx == 2 else ALL_EXTS)
+        if any(p.lower().endswith(exts) for p in paths):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event):
+        event.acceptProposedAction()
+
+    def dropEvent(self, event: QDropEvent):
+        paths = [u.toLocalFile() for u in event.mimeData().urls() if u.isLocalFile()]
+        idx = self.stack.currentIndex()
+        if idx == 1:
+            media = [p for p in paths if p.lower().endswith(GIF_INPUT_EXTS)]
+            if media:
+                self.load_gif_sources(media)
+                event.acceptProposedAction()
+            else:
+                event.ignore()
+        elif idx == 2:
+            media = [p for p in paths if p.lower().endswith(QUINT_INPUT_EXTS)]
+            if media:
+                self.load_quint_source(media[0])
+                event.acceptProposedAction()
+            else:
+                event.ignore()
+        elif idx == 3:
+            # 获取背景页：这里只收链接文本，拖入文件无意义
+            event.ignore()
+        elif self.stack.currentWidget() is self.studio_page:
+            pics = [p for p in paths if p.lower().endswith(GUIDE_SOURCE_EXTS)]
+            if self.cutout_page.isVisible() and pics and self.cutout_page.add_images(pics):
+                event.acceptProposedAction()
+            elif self._in_guide_creator() and pics and self.load_guide_source(pics[0]):
+                event.acceptProposedAction()
+            else:
+                event.ignore()
+        elif idx == 4:
+            subpage = self.upload_substack.currentIndex()
+            if subpage == 2:
+                gifs = [p for p in paths if p.lower().endswith(".gif")]
+                added = bool(gifs and self.load_guide_upload_gif(gifs[0]))
+            else:
+                added = subpage == 1 and self.add_upload_files(paths)
+            if added:
+                event.acceptProposedAction()
+            else:
+                event.ignore()
+        else:
+            media = [p for p in paths if p.lower().endswith(ALL_EXTS)]
+            if media:
+                self.load_image(media[0])
+                event.acceptProposedAction()
+            else:
+                event.ignore()
+
+    def cancel_worker(self):
+        if self.worker and self.worker.isRunning():
+            self.worker.cancel()
+            idx = self.stack.currentIndex()
+            if idx == 2:
+                self.quint_progress_label.setText("正在取消...")
+            elif idx == 1:
+                self.gif_progress_label.setText("正在取消...")
+            else:
+                self.progress_label.setText("正在取消...")
+
+
+class MainWindow(ShellMixin, CropPageMixin, QuintPageMixin, GifPageMixin, FetchPageMixin, UploadPageMixin, GuidePageMixin, QMainWindow):
+    """主窗口：方法按页面拆分到 ui/pages/*_page.py 的 mixin 中，
+    本类只把它们组合成一个可实例化的窗口。
+
+    不负责：各页面的具体逻辑（见对应 mixin）。
+    调用方：app.main
+    """

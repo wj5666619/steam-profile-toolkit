@@ -75,9 +75,11 @@ class UpdateDownloadWorker(QThread):
     fail = Signal(str)
 
     def __init__(self, url, expected_md5="", timeout=900,
-                 ffmpeg_url="", ffmpeg_md5="", expected_sha256=""):
+                 ffmpeg_url="", ffmpeg_md5="", expected_sha256="",
+                 fallback_url=""):
         super().__init__()
         self.url = str(url or "").strip()
+        self.fallback_url = str(fallback_url or "").strip()
         self.expected_md5 = str(expected_md5 or "").strip().lower()
         self.expected_sha256 = str(expected_sha256 or "").strip().lower()
         self.timeout = timeout
@@ -148,13 +150,20 @@ class UpdateDownloadWorker(QThread):
 
     def _download_with_fallback(self, urls, dest, expect_md5, pct_lo, pct_hi,
                                  label, expect_sha256=""):
-        """按候选地址逐个下载：直连不通/文件损坏就换下一个加速镜像。
+        """按源逐个下载：主源候选（直连+镜像）不通/损坏，再换下一个源的候选。
 
         任一源下载并校验通过即返回；全部失败才抛最后一个异常。
         每次尝试前清掉上一源可能残留的半成品 .part。
         """
         from wj5666619.updater.manifest import candidate_urls
-        candidates = candidate_urls(urls[0] if isinstance(urls, str) else urls)
+        source_urls = urls if isinstance(urls, list) else [urls]
+        candidates = []
+        seen = set()
+        for source in source_urls:
+            for c in candidate_urls(source):
+                if c not in seen:
+                    seen.add(c)
+                    candidates.append(c)
         if not candidates:
             raise RuntimeError("下载地址不是有效的 http/https 链接")
         last_err = None
@@ -198,7 +207,7 @@ class UpdateDownloadWorker(QThread):
             exe_hi = 60 if self.ffmpeg_url.startswith(("http://", "https://")) else 100
             self.progress.emit(0, "下载新版程序...")
             md5_actual, sha_actual = self._download_with_fallback(
-                self.url, final, self.expected_md5, 0, exe_hi,
+                [self.url, self.fallback_url], final, self.expected_md5, 0, exe_hi,
                 "下载新版程序", self.expected_sha256)
             tmp = None  # 下载成功后 .part 已被 _download_one 改名
 

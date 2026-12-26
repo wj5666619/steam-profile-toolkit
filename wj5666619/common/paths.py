@@ -95,6 +95,30 @@ def resource_path(rel):
     return os.path.join(app_root_dir(), str(rel).replace("/", os.sep))
 
 
+def gifsicle_path():
+    """定位 gifsicle：优先外置 data/bin/gifsicle.exe（随安装器分发），否则退到系统 PATH。
+
+    置于 common/ 而非 media/ffmpeg/：media/image 与 media/ffmpeg 互不 import，
+    智能压缩（media/image）不能跨层依赖 ffmpeg 定位模块。
+    """
+    external = os.path.join(app_root_dir(), "data", "bin", "gifsicle.exe")
+    if os.path.isfile(external):
+        return external
+    return "gifsicle"
+
+
+def steam_browser_root():
+    """浏览器专用 profile 根目录（本机数据，不随安装包分发）。
+
+    优先 LOCALAPPDATA，缺失时回退用户主目录下的 AppData/Local。
+    与浏览器默认 profile 隔离，避免清掉用户日常登录态。
+    """
+    base = os.environ.get("LOCALAPPDATA")
+    if not base:
+        base = str(Path.home() / "AppData" / "Local")
+    return Path(base) / "SteamCanvas" / "BrowserProfiles"
+
+
 
 
 def settings_path():

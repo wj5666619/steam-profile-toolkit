@@ -187,12 +187,12 @@ class LayerList(QListWidget):
         self.setMouseTracking(True)
 
     def part(self, event):
-        item = self.itemAt(event.pos())
+        item = self.itemAt(event.position().toPoint())
         if not item:
             return ""
         l = self.editor.items[self.row(item)]
         rect = self.visualItemRect(item)
-        x = event.pos().x() - rect.x()
+        x = event.position().x() - rect.x()
         if x >= rect.width() - 32:
             return "eye"
         if l["matte"] and not l["particles"]:
@@ -205,7 +205,7 @@ class LayerList(QListWidget):
     def mousePressEvent(self, event):
         part = self.part(event)
         if part and event.button() == Qt.LeftButton:
-            self.setCurrentItem(self.itemAt(event.pos()))
+            self.setCurrentItem(self.itemAt(event.position().toPoint()))
             if part == "chain":
                 self.editor.toggle_chain()
                 event.accept()

@@ -75,7 +75,7 @@ python wj5666619_app.py --selftest        # 追加 Selenium 驱动与扩展加�
 
 ## 已知边界
 
-- 官网设模板广场 / 作品广场 / Steam 背景三个板块；当前未接后端时以 GitHub Issues 作品墙过渡，收录主页成品图 / GIF 与模板包，投稿通过仓库 Issue 提交。后端（Supabase）开通后将支持站内注册登录、上传、点赞、收藏与评论，结构见 `website/supabase/`。本地切割、创作、上传不受网络影响。
+- 官网模板 / 作品广场已接入 Supabase 后端，支持注册登录、作品与模板上传、点赞、收藏、评论、关注、私信与通知；表结构与策略见 `website/supabase/`。本地切割、创作、上传不依赖网络。
 - 上传与作品管理依赖本机 Chrome 或 Edge，并需在浏览器内登录 Steam。
 - 更新源默认指向项目发布地址；可在 `data/update.json` 修改，或在设置里关闭自动检查。
 

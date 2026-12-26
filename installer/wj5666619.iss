@@ -78,7 +78,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#BinaryDir}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\data\bin\ffmpeg.exe"; DestDir: "{app}\data\bin"; Flags: ignoreversion
-Source: "..\data\resource\*"; DestDir: "{app}\data\resource"; Flags: ignoreversion recursesubdirs; Excludes: "workshop-skin.js,extension\wj5666619-manager\*,*.log,*.tmp,*.bak,Thumbs.db"
+Source: "..\data\resource\*"; DestDir: "{app}\data\resource"; Flags: ignoreversion recursesubdirs; Excludes: "workshop-skin.js,extension\wj5666619-manager\*,drivers\*,*.log,*.tmp,*.bak,Thumbs.db"
 Source: "..\data\template\text template.json"; DestDir: "{app}\data\template"; Flags: ignoreversion
 Source: "..\data\template\Neko_tpl\*.neko"; DestDir: "{app}\data\template\Neko_tpl"; Flags: ignoreversion
 ; 许可声明：MIT 主体 + 第三方组件（PySide6 的 LGPL、ffmpeg、Inno 中文语言文件）。

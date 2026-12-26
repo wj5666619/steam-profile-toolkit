@@ -59,6 +59,30 @@ def candidate_urls(url):
     return [url] + [prefix + url for prefix in MIRROR_PREFIXES]
 
 
+def update_sources(info):
+    """从版本清单解析有序下载源，返回 [(label, url), ...]。
+
+    主源 ``download_url``（官网）在前，次源 ``github_download_url``（GitHub）在后；
+    只保留合法 http/https 地址。纯函数、不联网不碰 Qt，便于离线单测。
+    缺次源字段时自然退化为单源。
+    """
+    info = info or {}
+    pairs = (
+        ("site", str(info.get("download_url") or "").strip()),
+        ("github", str(info.get("github_download_url") or "").strip()),
+    )
+    return [(label, url) for label, url in pairs
+            if url.startswith(("http://", "https://"))]
+
+
+def source_url(info, label):
+    """按源标识取对应清单直链；非法或缺失返回空串。"""
+    for label_, url in update_sources(info):
+        if label_ == label:
+            return url
+    return ""
+
+
 def _write(path, cfg):
     """写回配置文件；失败静默（目录只读等情况不该影响启动）。"""
     try:

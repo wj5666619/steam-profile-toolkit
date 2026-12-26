@@ -39,6 +39,8 @@ from wj5666619.common.paths import resource_path
 from wj5666619.common.preference import get_bool, get_pref, set_pref
 from wj5666619.jobs.update_jobs import UpdateCheckWorker
 from wj5666619.jobs.update_jobs import UpdateDownloadWorker
+from wj5666619.updater.manifest import source_url
+from wj5666619.updater.manifest import update_sources
 from wj5666619.ui.theme.apply import apply_theme
 from wj5666619.ui.theme.apply import current_theme
 from wj5666619.ui.theme.apply import save_theme_pref
@@ -253,7 +255,7 @@ class SettingsDialog(QDialog):
         avatar = QLabel()
         avatar.setFixedSize(size, size)
         avatar.setAlignment(Qt.AlignCenter)
-        pic = resource_path(os.path.join("data", "resource", "wj5666619.jpg"))
+        pic = resource_path(os.path.join("data", "resource", "app.png"))
         if os.path.exists(pic):
             pm = QPixmap(pic).scaled(size, size, Qt.KeepAspectRatioByExpanding,
                                      Qt.SmoothTransformation)
@@ -405,7 +407,7 @@ class SettingsDialog(QDialog):
         newer = version_newer(remote)
         if newer:
             self.update_status.setText(f"发现新版本  v{remote}（当前 v{APP_VERSION}）")
-            has_url = str(info.get("download_url") or "").strip().startswith(("http://", "https://"))
+            has_url = bool(update_sources(info))
             self.btn_download.setVisible(has_url)   # 只有服务端给了直链才显示「立即更新」
             self.btn_release.setVisible(True)
         else:
@@ -451,8 +453,7 @@ class SettingsDialog(QDialog):
     def _start_auto_update(self):
         """下载新版 exe → 校验 → 启动独立更新器 → 退出主程序完成替换。"""
         info = self._latest_info or {}
-        url = str(info.get("download_url") or "").strip()
-        if not url.startswith(("http://", "https://")):
+        if not update_sources(info):
             QMessageBox.information(self, "无法自动更新",
                                     "服务端没有提供 exe 直链（download_url）。\n"
                                     "请用「手动下载」到发布页获取新版。")
@@ -460,6 +461,12 @@ class SettingsDialog(QDialog):
         # 下载前先确认，避免误触立刻替换
         if not self._confirm_start_update(info):
             return
+        from wj5666619.ui.dialogs.update_source import choose_update
+        label = choose_update(self, info)
+        if not label:
+            return
+        url = source_url(info, label)
+        fallback = next((u for l, u in update_sources(info) if l != label), "")
 
         self.btn_check.setEnabled(False)
         self.btn_download.setEnabled(False)
@@ -473,7 +480,8 @@ class SettingsDialog(QDialog):
             url, info.get("md5") or "",
             ffmpeg_url=info.get("ffmpeg_url") or "",
             ffmpeg_md5=info.get("ffmpeg_md5") or "",
-            expected_sha256=info.get("sha256") or "")
+            expected_sha256=info.get("sha256") or "",
+            fallback_url=fallback)
         self._dl_worker.progress.connect(self._on_dl_progress)
         self._dl_worker.ok.connect(self._on_dl_ok)
         self._dl_worker.fail.connect(self._on_dl_fail)

@@ -1,5 +1,6 @@
 """One short-lived browser-to-desktop transfer, bound to IPv4 loopback."""
 import json
+import os
 import threading
 import re
 import time
@@ -93,7 +94,7 @@ def receive(link, folder, cancelled, progress, exchange=None):
                     elif suffix not in (".png",".jpg",".jpeg",".gif",".webp",".mp4",".webm"):
                         raise ValueError("不支持的文件格式")
                     stem = re.sub(r"[^\w .()\-]","_",Path(name).stem)[:90].strip(". ")
-                    dest = Path(folder)/str(i)/((stem if stem and not Path(stem).is_reserved() else "作品")+suffix)
+                    dest = Path(folder)/str(i)/((stem if stem and not os.path.isreserved(stem) else "作品")+suffix)
                     dest.parent.mkdir(parents=True)
                     with dest.open("xb") as stream:
                         while size:

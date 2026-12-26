@@ -414,7 +414,9 @@ class Canvas(QWidget):
             field.setValue(field.value() + (5 if event.angleDelta().y() > 0 else -5))
 
 
-def blank_document(kind, height=944):
+def blank_document(kind, height=None):
+    if height is None:
+        height = 824 if kind in (ART, FEATURE) else 944
     doc = preset(kind, "无", height)
     doc["layers"] = []
     doc["duration_mode"] = "manual"

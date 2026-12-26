@@ -1,0 +1,117 @@
+Metadata-Version: 2.2
+Name: gifsicle-bin
+Version: 1.100.0
+Summary: Pre-compiled gifsicle binary for GIF optimization
+License: GPL-2.0-only
+Classifier: Development Status :: 4 - Beta
+Classifier: Intended Audience :: Developers
+Classifier: License :: OSI Approved :: GNU General Public License v2 (GPLv2)
+Classifier: Operating System :: OS Independent
+Classifier: Programming Language :: C
+Classifier: Topic :: Multimedia :: Graphics
+Project-URL: Homepage, https://www.lcdf.org/gifsicle/
+Project-URL: Source, https://github.com/kohler/gifsicle
+Project-URL: Bug Tracker, https://github.com/kohler/gifsicle/issues
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+
+# gifsicle-bin
+
+[![PyPI](https://img.shields.io/pypi/v/gifsicle-bin)](https://pypi.org/project/gifsicle-bin/) [![npm](https://img.shields.io/npm/v/gifsicle-wasm)](https://www.npmjs.com/package/gifsicle-wasm) [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
+
+Pre-compiled [gifsicle](https://www.lcdf.org/gifsicle/) binary distributed as a Python wheel and as WASM/JS for browser use.
+
+* Python developers: Let your app take advantage of `gifsicle` optimization without forcing users to do an OS-level installation of it.
+* Frontend developers: Add trustworthy Gifsicle optimization without needing a backend (or requiring heavy processing server-side).
+* End users: Get GIF optimization powers easily on multiple OSes without needing package installation permissions.
+
+Built for [agent-log-gif](https://github.com/ysamlan/agent-log-gif).
+
+## How is this different from [pygifsicle](https://github.com/LucaCappelletti94/pygifsicle)?
+
+`pygifsicle` requires users to install the `gifsicle` binary separately (`brew install gifsicle`, `apt install gifsicle`, etc.). While `pygifsicle` helps automate this somewhat, this still requires root permissions on most GNU/Linux distributions, and requires users to have Homebrew or manually install `gifsicle` themselves on Mac.
+
+Use `pygifsicle` if you want to leverage the `gifsicle` on user's systems already, and if you don't care which specific version they have.
+
+`gifsicle-bin` bundles the compiled `gifsicle` binary inside the wheel at a deterministic version and makes it available via the `pip`/`uv` dependency resolution mechanisms your Python code already uses.
+
+Use `gifsicle-bin` if you want end users to be able to use `gifsicle` without needing a precondition of `brew install` or `apt install`ing it, or if you want to use a deterministic version of `gifsicle`.
+
+## Manual Installation
+
+```bash
+pip install gifsicle-bin
+# or
+uv add gifsicle-bin
+```
+
+## Usage
+
+Once installed, `gifsicle` is available as a command:
+
+```bash
+gifsicle -O2 --lossy=80 input.gif -o output.gif
+```
+
+Or from Python:
+
+```python
+import subprocess
+subprocess.run(["gifsicle", "-O2", "--lossy=80", "input.gif", "-o", "output.gif"])
+```
+
+To use `gifsicle` provided by `gifsicle-bin` as a one off (in a CI build step, etc.):
+
+```bash
+uvx gifsicle-bin
+```
+
+(eg `uvx gifsicle-bin -O2 input.gif -o output.gif`)
+
+## WASM build
+
+In addition to native wheels, `gifsicle-bin` builds gifsicle as a WebAssembly module for browser use. See [wasm/README.md](wasm/README.md).
+
+## Development instructions for gifsicle-bin
+
+### Updating gifsicle version
+
+gifsicle's original source is used via a clean git submodule without patching or modification.
+
+```bash
+cd vendor/gifsicle && git fetch --tags && git checkout vX.Y && cd ../..
+```
+
+Set the upstream version in `CMakeLists.txt` and `tests/test_gifsicle.py`. Use the same package version (e.g. `1.100.0` for gifsicle `1.100`) in `wasm/package.json`, `pyproject.toml` and `src/gifsicle_bin/__init__.py`. Run `uv lock` to refresh the lockfile.
+
+Compare `configure.ac` between versions and mirror any feature checks in `CMakeLists.txt` and `config.h.cmake.in`. Run `uv build` to verify that the source distribution includes the headers needed to build the wheel.
+
+### Publishing
+
+Push a tag matching the package version, such as `v1.100.0` for upstream
+`1.100`. CI checks the tag and package versions against the installed wheel
+and verifies the native binary against the upstream source. PyPI, npm and
+the GitHub release all wait for the wheel matrix, source distribution checks
+and WASM tests. Only tag pushes publish packages.
+
+If one registry succeeds and another fails, check both registries for that
+version first. If the failed job uploaded nothing, rerun only that job from
+the original tag run. If a partial upload occurred, compare the published
+files with the original artifacts before retrying. Use a new package revision
+for any changed artifacts and leave the original tag in place.
+
+## License
+
+`gifsicle` is Copyright (C) 1997-2025 Eddie Kohler and distributed under the
+[GNU General Public License, Version 2](LICENSE).
+
+This package redistributes `gifsicle` as a compiled binary. The source code is
+available at <https://github.com/kohler/gifsicle>.
+
+**GPL Information:**
+gifsicle-bin is a convenience package that puts the `gifsicle` CLI on your PATH.
+`gifsicle-bin` still requires calling `gifsicle` externally (eg via `subprocess.run`)
+as a separate program at arms length. See the FSF's
+[Plugins](https://www.gnu.org/licenses/gpl-faq.html#GPLPlugins) and
+[Proprietary Systems](https://www.gnu.org/licenses/gpl-faq.html#GPLInProprietarySystem)
+FAQs.

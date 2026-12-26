@@ -22,7 +22,7 @@ class BatchCompression(unittest.TestCase):
         data = (Path(__file__).resolve().parents[1] / "data/template/Neko_tpl/唱片旋转.neko").read_bytes()
         manifest = json.dumps([["template.neko", len(data)]]).encode()
         body = len(manifest).to_bytes(4, "big") + manifest + data
-        origin = "https://github.com/wj5666619"
+        origin = "https://github.com"
         for slash in ("", "/"):
             with self.subTest(slash=slash), tempfile.TemporaryDirectory() as folder:
                 with socket.socket() as sock:

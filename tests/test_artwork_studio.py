@@ -43,7 +43,7 @@ class ArtworkStudio(unittest.TestCase):
 
     def test_tracks(self):
         e = self.studio(FEATURE)
-        self.assertEqual((e.doc["w"],e.doc["h"]),(630,944))
+        self.assertEqual((e.doc["w"],e.doc["h"]),(630,824))
         self.assertFalse(e.track_area.isVisible())
         e.add_blank_layer()
         e._add_effect("rotate")

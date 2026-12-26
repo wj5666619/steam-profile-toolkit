@@ -9,6 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from wj5666619.updater.manifest import MIRROR_PREFIXES, candidate_urls
+from wj5666619.updater.manifest import source_url, update_sources
 
 
 def test_github_url_direct_first():
@@ -45,3 +46,35 @@ def test_raw_github_host_also_proxied():
     urls = candidate_urls(url)
     assert urls[0] == url
     assert len(urls) == 1 + len(MIRROR_PREFIXES)
+
+
+def test_update_sources_both_ordered():
+    info = {
+        "download_url": "https://site.example.com/app.exe",
+        "github_download_url": "https://github.com/owner/repo/releases/download/v1/app.exe",
+    }
+    assert update_sources(info) == [("site", info["download_url"]),
+                                     ("github", info["github_download_url"])]
+    assert source_url(info, "site") == info["download_url"]
+    assert source_url(info, "github") == info["github_download_url"]
+
+
+def test_update_sources_single_source():
+    info = {"download_url": "https://site.example.com/app.exe"}
+    assert update_sources(info) == [("site", info["download_url"])]
+    assert source_url(info, "github") == ""
+
+
+def test_update_sources_filter_invalid():
+    info = {
+        "download_url": "ftp://example.com/app.exe",
+        "github_download_url": "  ",
+        "notes": "not a url",
+    }
+    assert update_sources(info) == []
+    assert source_url({}, "site") == ""
+
+
+def test_update_sources_empty():
+    assert update_sources(None) == []
+    assert update_sources({}) == []

@@ -48,6 +48,8 @@ from wj5666619.ui.dialogs.text_templates import TextTemplateDialog
 from wj5666619.ui.paths import default_output_dir
 from wj5666619.updater.manifest import load_update_config
 from wj5666619.updater.manifest import update_config_ready
+from wj5666619.updater.manifest import source_url
+from wj5666619.updater.manifest import update_sources
 from wj5666619.updater.script import is_inno_setup
 from wj5666619.updater.script import launch_installer
 from wj5666619.updater.script import launch_updater
@@ -176,8 +178,7 @@ class ShellMixin:
             detail = str(info["notes"])
 
         if self._confirm_update(remote, detail):
-            url = str(info.get("download_url") or "").strip()
-            if url.startswith(("http://", "https://")):
+            if update_sources(info):
                 self._run_auto_update(info)
             else:
                 # 没给直链就退回发布页，让用户手动下
@@ -192,8 +193,15 @@ class ShellMixin:
 
     # ------------------------------------------------ 启动提醒的自动下载 ----
     def _run_auto_update(self, info):
-        """启动提醒里点「立即更新」：用带进度的对话框下载并替换。"""
-        url = str(info.get("download_url") or "").strip()
+        """启动提醒里点「立即更新」：选源后用带进度的对话框下载并替换。"""
+        from wj5666619.ui.dialogs.update_source import choose_update
+        label = choose_update(self, info)
+        if not label:
+            QMessageBox.information(self, "已取消更新",
+                                    "已取消更新。\n之后可随时到 设置 → 检查更新 进行更新。")
+            return
+        url = source_url(info, label)
+        fallback = next((u for l, u in update_sources(info) if l != label), "")
         dlg = QProgressDialog("准备下载...", "取消", 0, 100, self)
         dlg.setWindowTitle("正在更新")
         dlg.setMinimumDuration(0)
@@ -204,7 +212,8 @@ class ShellMixin:
             url, info.get("md5") or "",
             ffmpeg_url=info.get("ffmpeg_url") or "",
             ffmpeg_md5=info.get("ffmpeg_md5") or "",
-            expected_sha256=info.get("sha256") or "")
+            expected_sha256=info.get("sha256") or "",
+            fallback_url=fallback)
         self._startup_dlg = dlg
 
         def on_progress(pct, text):

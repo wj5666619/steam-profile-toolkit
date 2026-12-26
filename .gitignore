@@ -14,6 +14,8 @@ _src/
 _src_main.zip
 _setup.exe
 _inno/
+.tmp_upstream/
+SteamNeko.exe_extracted/
 
 # 运行时数据：本机状态，进仓库会覆盖别人的主题与更新源
 data/bin/
@@ -32,3 +34,5 @@ Thumbs.db
 desktop.ini
 .DS_Store
 data/resource/*.onnx
+# 浏览器驱动绑定本机 Chrome/Edge 版本，随机分发不进仓库（用户侧由 Selenium Manager 或手动放置）
+data/resource/drivers/

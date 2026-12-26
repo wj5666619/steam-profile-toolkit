@@ -1,15 +1,14 @@
 {
-  "version": "2.1.2",
+  "version": "2.1.3",
   "date": "2026-12-26",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.2/wj5666619-2.1.2.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.2/wj5666619-2.1.2.exe",
-  "sha256": "f3c61a63b37923921966ea76a65aa6d0231e02daddcc3841ab9746e80c1661c9",
-  "size": 97936379,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.3/wj5666619-2.1.3.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.3/wj5666619-2.1.3.exe",
+  "sha256": "bae2b55d03bf45b9ab8d2b1a0d5410c01efe28f54259864f30be8b2634b1c28a",
+  "size": 97955108,
   "kind": "exe",
   "changelog": [
-    "GIF / 视频转 GIF：ffmpeg 组件缺失或输入文件被移动/删除时，日志给出可照着处理的中文原因；失败/取消项进度不再误显示 100%，回退为 0%",
-    "检查更新：清单源在 Release 资产缺失时回退 main 分支 raw 源；检查与下载链路统一走设置里的代理；TLS/SSL 握手失败时给出「代理或网络拦截了加密连接」的明确提示",
-    "关于页与右上角头像统一复用公共加载逻辑，资源缺失时正确回退占位，两处口径一致"
+    "作品管理：工坊工具产出物可直接挂到个人工坊展柜，自动选空槽或确认覆盖",
+    "浏览器上传/管理链路统一走设置代理，修复国内直连 Steam 社区超时堵塞"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

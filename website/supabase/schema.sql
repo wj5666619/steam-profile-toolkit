@@ -31,6 +31,7 @@ create table public.posts (
   title       text not null,
   cover       text,                          -- 封面图（Storage 公共 URL 或外链）
   body        text,                          -- 简介 / Markdown 正文
+  url         text,                          -- 视频 / 模板包 / 成品下载链接
   tags        text[] not null default '{}',
   downloads   int not null default 0,
   likes       int not null default 0,
@@ -78,6 +79,7 @@ create table public.comments (
   author_id  uuid not null references public.profiles(id) on delete cascade,
   body       text not null,
   parent_id  uuid references public.comments(id) on delete cascade,
+  mentions   uuid[] not null default '{}',   -- 本条评论 @ 到的用户
   created_at timestamptz not null default now()
 );
 
@@ -123,7 +125,7 @@ create table public.notifications (
   id          uuid primary key default gen_random_uuid(),
   recipient_id uuid not null references public.profiles(id) on delete cascade,
   actor_id    uuid not null references public.profiles(id) on delete cascade,
-  type        text not null check (type in ('like','fav','comment','follow')),
+  type        text not null check (type in ('like','fav','comment','follow','mention')),
   post_id     uuid references public.posts(id) on delete cascade,
   comment_id  uuid references public.comments(id) on delete cascade,
   body        text,                              -- 评论内容 / 通知摘要

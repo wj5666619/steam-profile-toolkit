@@ -329,6 +329,7 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .cover-pick img{max-height:120px;margin:0 auto 8px;border-radius:10px}
 .detail-cover{border-radius:16px;overflow:hidden;margin-bottom:16px;max-height:300px;background:var(--bg-1)}
 .detail-cover img{width:100%;object-fit:cover}
+.detail-video{width:100%;border-radius:16px;margin-bottom:16px;max-height:360px;background:#000}
 .detail-author{display:flex;align-items:center;gap:10px;margin:12px 0}
 .detail-author .avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft)}
 .detail-author .who{flex:1;min-width:0}
@@ -355,8 +356,13 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .comment .c-act.danger:hover{color:#f87171;background:var(--glass)}
 .act-btn.danger{color:#f87171;border-color:rgba(248,113,113,.35)}
 .act-btn.danger:hover{background:rgba(248,113,113,.12)}
-.comment-box{display:flex;gap:10px;margin-top:14px}
+.comment-box-wrap{position:relative;margin-top:14px}
+.comment-box{display:flex;gap:10px}
 .comment-box input{flex:1;background:var(--glass);border:1px solid var(--line-soft);border-radius:12px;padding:10px 13px;color:var(--text);outline:none;font-family:inherit}
+.mention-pop{position:absolute;bottom:calc(100% + 6px);left:0;right:0;z-index:20;background:var(--panel-bg,var(--glass));border:1px solid var(--line-soft);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.mention-item{display:block;width:100%;text-align:left;background:none;border:none;color:var(--text);padding:9px 13px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.mention-item:hover{background:var(--glass-2)}
+.c-text .mention{color:var(--acc-light);font-weight:600}
 .comments-empty{color:var(--muted);font-size:13px;padding:8px 0}
 .lightbox{position:fixed;inset:0;z-index:110;background:rgba(6,12,20,.88);display:none;align-items:center;justify-content:center;padding:28px}
 .lightbox.open{display:flex}
@@ -555,7 +561,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <a href="https://github.com/wj5666619/" target="_blank" rel="noopener">GitHub 主页 · github.com/wj5666619</a>
       </div>
       <div class="note">
-        站内注册登录、发布创作、点赞收藏、评论回复、关注与私信均已接入后端，可直接在广场浏览和分享美化成果；上传与作品管理需本机 Chrome / Edge，并在浏览器内登录 Steam。
+        站内注册登录、发布创作、点赞收藏、评论回复、@提及、关注、私信与通知均已接入后端，作品可挂视频链接在线预览或模板包下载；上传与作品管理需本机 Chrome / Edge，并在浏览器内登录 Steam。账号邮箱验证、后台封禁管理等需后续补充后端能力。
       </div>
     </div>
     <div class="panel">
@@ -864,7 +870,7 @@ async function loadFromSupabase(){
       tags: p.tags || [],
       desc: p.body || "",
       body: p.body || "",
-      url: "#",
+      url: p.url || "#",
       createdAt: p.created_at || "",
       source: "supabase"
     };
@@ -925,10 +931,19 @@ async function getSb(){
   return sbClient;
 }
 
+let pollTimer = null;
+let lastPostAt = 0, lastCommentAt = 0;
+const POST_INTERVAL = 10000, COMMENT_INTERVAL = 8000;
+function startPolling(){
+  stopPolling();
+  pollTimer = setInterval(function(){ if(sbUser){ refreshNotifBadge(); loadDmThreads(); } }, 30000);
+}
+function stopPolling(){ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
+
 /* 校验当前会话在 profiles 中有对应资料；资料缺失（用户被删/会话失效）时清掉脏会话 */
 async function sbEnsureProfile(){
   if(!sbClient){ return false; }
-  if(!sbUser){ sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; syncAuthBtn(); return false; }
+  if(!sbUser){ sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; syncAuthBtn(); stopPolling(); return false; }
   try{
     const { data, error } = await sbClient.from("profiles")
       .select("username,nickname,avatar,level,bio,status").eq("id", sbUser.id).maybeSingle();
@@ -943,6 +958,7 @@ async function sbEnsureProfile(){
     syncAuthBtn();
     refreshNotifBadge();
     loadDmThreads();
+    startPolling();
     return true;
   }catch(e){ return false; }
 }
@@ -1059,6 +1075,7 @@ function notifActionText(n){
     case "like": return "赞了你的作品";
     case "fav":  return "收藏了你的作品";
     case "comment": return n.body ? "回复了你" : "评论了你的作品";
+    case "mention": return "在评论中提到了你";
     case "follow": return "关注了你";
   }
   return "互动了你的作品";
@@ -1131,6 +1148,7 @@ async function sbSignIn(email, password){
 }
 async function sbSignOut(){
   const sb = await getSb();
+  stopPolling();
   await sb.auth.signOut();
 }
 
@@ -1173,11 +1191,11 @@ async function sbListComments(postId){
   if(error) throw error;
   return data || [];
 }
-async function sbAddComment(postId, body, parentId){
+async function sbAddComment(postId, body, parentId, mentions){
   const sb = await getSb();
   const pid = String(postId).replace(/^sb-/, "");
   const { data, error } = await sb.from("comments")
-    .insert({ post_id: pid, author_id: sbUser.id, body: body, parent_id: parentId || null })
+    .insert({ post_id: pid, author_id: sbUser.id, body: body, parent_id: parentId || null, mentions: mentions || [] })
     .select("id").single();
   if(error) throw error;
   return data && data.id;
@@ -1423,7 +1441,7 @@ async function sbPublishPost(payload, coverFile){
   }
   const { data, error } = await sb.from("posts").insert({
     author_id: sbUser.id, type: payload.type, title: payload.title,
-    cover: cover, body: payload.body, tags: payload.tags || [], status: "public"
+    cover: cover, body: payload.body, url: payload.url || null, tags: payload.tags || [], status: "public"
   }).select().single();
   if(error) throw error;
   return data;
@@ -1441,7 +1459,7 @@ async function sbUpdatePost(post, payload, coverFile){
   }
   const { error } = await sb.from("posts").update({
     type: payload.type, title: payload.title, body: payload.body,
-    tags: payload.tags || [], cover: cover
+    url: payload.url || null, tags: payload.tags || [], cover: cover
   }).eq("id", pid);
   if(error) throw error;
 }
@@ -1498,6 +1516,10 @@ function typeTag(type){
 function levelBadge(level){
   var lv = Math.max(0, Math.min(3, level|0));
   return '<span class="level-badge level-' + lv + ">" + LEVELS[lv] + "</span>";
+}
+function isVideoUrl(u){
+  if(!u || u === "#") return false;
+  return /\.(mp4|webm|ogg|mov|m4v|webm)(\?|#|$)/i.test(u);
 }
 function tagTagsHtml(p){
   if(!(p.tags && p.tags.length)) return "";
@@ -1835,6 +1857,7 @@ function renderPublish(preset, post){
     '<div class="form-row"><label>标题</label><input id="pub-title" maxlength="60" placeholder="给作品起个名字" value="' + escapeHtml(p.title || "") + '"></div>' +
     '<div class="form-row"><label>简介</label><textarea id="pub-body" maxlength="500" placeholder="介绍主页美化思路、素材来源与使用方式">' + escapeHtml(p.body || p.desc || "") + "</textarea></div>" +
     '<div class="form-row"><label>标签（逗号分隔）</label><input id="pub-tags" maxlength="120" placeholder="唱片, 蓝紫, 极简" value="' + escapeHtml((p.tags || []).join(", ")) + '"></div>' +
+    '<div class="form-row"><label>视频 / 下载链接（可选）</label><input id="pub-url" type="url" maxlength="300" placeholder="https://…（视频链接或模板包下载地址）" value="' + escapeHtml(p.url && p.url !== "#" ? p.url : "") + '"></div>' +
     '<div class="form-row"><label>封面图</label><div class="cover-pick" id="pub-cover-pick"><input id="pub-cover" type="file" accept="image/*" hidden><div id="pub-cover-preview">' + (p.cover ? '<img src="' + p.cover + '" alt="封面预览">' : "点击选择封面图（可选）") + "</div></div></div>" +
     '<div class="form-err" id="pub-err"></div>' +
     '<div class="form-actions"><button class="btn primary" id="pub-submit">' + (post ? "保存修改" : "发布") + '</button><button class="btn ghost" id="pub-cancel">取消</button></div>';
@@ -1854,16 +1877,20 @@ async function submitPublish(){
   var title = el("pub-title").value.trim();
   var body = el("pub-body").value.trim();
   var tagsRaw = el("pub-tags").value.trim();
+  var urlRaw = (el("pub-url").value || "").trim();
   var errEl = el("pub-err");
   if(!title){ errEl.textContent = "请填写标题"; return; }
   var tags = tagsRaw ? tagsRaw.split(/[,，、\s]+/).filter(Boolean).slice(0, 8) : [];
+  if(urlRaw && !/^https?:\/\//i.test(urlRaw)){ errEl.textContent = "链接需以 http:// 或 https:// 开头"; return; }
+  if(!editingPost && Date.now() - lastPostAt < POST_INTERVAL){ errEl.textContent = "发布太频繁，请 " + Math.ceil((POST_INTERVAL - (Date.now() - lastPostAt)) / 1000) + " 秒后再试"; return; }
   var coverFile = el("pub-cover").files[0] || null;
   var btn = el("pub-submit"); btn.disabled = true; btn.textContent = editingPost ? "保存中…" : "发布中…";
   try{
     if(editingPost){
-      await sbUpdatePost(editingPost, { type: type, title: title, body: body, tags: tags }, coverFile);
+      await sbUpdatePost(editingPost, { type: type, title: title, body: body, url: urlRaw, tags: tags }, coverFile);
     } else {
-      await sbPublishPost({ type: type, title: title, body: body, tags: tags, cover: "" }, coverFile);
+      await sbPublishPost({ type: type, title: title, body: body, url: urlRaw, tags: tags, cover: "" }, coverFile);
+      lastPostAt = Date.now();
     }
     closeMask("publish-mask");
     editingPost = null;
@@ -1893,6 +1920,7 @@ async function bumpViews(){
 function renderDetail(){
   var p = detailPost; if(!p) return;
   var cover = p.cover ? '<div class="detail-cover"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '"></div>' : "";
+  var video = isVideoUrl(p.url) ? '<video class="detail-video" controls preload="metadata" src="' + escapeHtml(p.url) + '"></video>' : "";
   var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
   var typeTag = TYPES[p.type] ? '<span class="type-tag" style="position:static;background:' + TYPES[p.type].color + '">' + TYPES[p.type].label + "</span>" : "";
   var canFollow = !!(sbUser && p.author_id && p.author_id !== sbUser.id && p.source === "supabase");
@@ -1903,10 +1931,11 @@ function renderDetail(){
       '<div class="who"><div class="a">' + levelBadge(p.level) + " · " + typeTag + "</div></div>"
     : avatar + '<div class="who"><div class="n">' + escapeHtml(p.author) + '</div><div class="a">' + levelBadge(p.level) + " · " + typeTag + "</div></div>";
   var shareBtn = p.source === "supabase" ? '<button class="act-btn" id="d-share">🔗 分享</button>' : "";
+  var dlBtn = (p.url && p.url !== "#") ? '<button class="act-btn" id="d-dl">⬇ 下载</button>' : "";
   var ownerBtns = isOwner
     ? '<button class="act-btn" id="d-edit">✏️ 编辑</button><button class="act-btn danger" id="d-del">🗑 删除</button>' : "";
   el("detail-body").innerHTML =
-    cover +
+    cover + video +
     '<div class="detail-author">' + authorBlock + followBtn + "</div>" +
     "<h3>" + escapeHtml(p.title) + "</h3>" +
     (p.desc ? '<p style="color:var(--muted);font-size:14.5px;margin-top:10px">' + escapeHtml(p.desc) + "</p>" : "") +
@@ -1917,13 +1946,14 @@ function renderDetail(){
       '<span class="act-btn">👁 <span class="cnt" id="d-views-cnt">' + (p.views || 0) + "</span></span>" +
       shareBtn +
       '<button class="act-btn" id="d-report">⚠ 举报</button>' +
-      '<button class="act-btn" id="d-dl">⬇ 下载</button>' +
+      dlBtn +
       ownerBtns +
     "</div>" +
     '<div class="comments" id="d-comments"></div>';
   el("d-like").addEventListener("click", onToggleLike);
   el("d-fav").addEventListener("click", onToggleFav);
-  el("d-dl").addEventListener("click", function(){ if(p.url && p.url !== "#") window.open(p.url, "_blank", "noopener"); });
+  var dl = el("d-dl");
+  if(dl) dl.addEventListener("click", function(){ if(p.url && p.url !== "#") window.open(p.url, "_blank", "noopener"); });
   var dr = el("d-report");
   if(dr) dr.addEventListener("click", function(){
     openReport({ postId: String(p.id).replace(/^sb-/, ""), commentId: null, label: "作品《" + p.title + "》" });
@@ -1977,6 +2007,7 @@ async function loadDetailState(){
 async function loadDetailComments(){
   var p = detailPost;
   if(!p || p.source !== "supabase"){ renderComments([]); return; }
+  mentionCandidates = p.author_id ? [{ id: p.author_id, name: p.author }] : [];
   try{
     var rows = await sbListComments(p.id);
     renderComments(rows);
@@ -1985,10 +2016,26 @@ async function loadDetailComments(){
   }
 }
 let replyingTo = null; // {id, name}
+let mentionCandidates = []; // {id, name} 可被 @ 的用户
+function parseMentions(text, candidates){
+  var out = [], seen = {}, re = /@([^\s@]+)/g, m;
+  while((m = re.exec(text))){
+    var name = m[1];
+    var hit = candidates.find(function(c){ return c.name === name || c.name.toLowerCase() === name.toLowerCase(); });
+    if(hit && !seen[hit.id]){ seen[hit.id] = 1; out.push(hit.id); }
+  }
+  return out;
+}
+function highlightMentions(text){
+  return escapeHtml(text).replace(/@([^\s@<]+)/g, '<span class="mention">@$1</span>');
+}
 function commentsBox(){
   if(!(SB_ENABLED && sbUser)) return '<div class="form-hint">登录后可发表评论。</div>';
-  var ph = replyingTo ? "回复 @" + replyingTo.name + "：" : "写下你的评论…";
-  return '<div class="comment-box"><input id="d-comment" placeholder="' + escapeHtml(ph) + '"><button class="btn primary sm" id="d-comment-send">发送</button></div>';
+  var ph = replyingTo ? "回复 @" + replyingTo.name + "：" : "写下你的评论…（@ 可提及作者）";
+  return '<div class="comment-box-wrap">' +
+    '<div class="mention-pop" id="mention-pop" hidden></div>' +
+    '<div class="comment-box"><input id="d-comment" placeholder="' + escapeHtml(ph) + '"><button class="btn primary sm" id="d-comment-send">发送</button></div>' +
+  '</div>';
 }
 function renderComments(rows){
   var box = el("d-comments");
@@ -2001,6 +2048,9 @@ function renderComments(rows){
     function node(c, depth){
       var pf = c.profiles || {};
       var nm = pf.nickname || pf.username || "guest";
+      if(c.author_id && !mentionCandidates.some(function(x){ return String(x.id) === String(c.author_id); })){
+        mentionCandidates.push({ id: c.author_id, name: nm });
+      }
       var av = pf.avatar ? '<img class="avatar" src="' + pf.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
       var mine = !!(sbUser && String(c.author_id) === String(sbUser.id));
       var acts = [];
@@ -2011,7 +2061,7 @@ function renderComments(rows){
       return '<div class="comment' + (depth ? " replied" : "") + '">' + av +
         '<div class="c-body"><div class="c-head">' + escapeHtml(nm) +
         '<span class="c-time">' + dmFmtTime(c.created_at) + "</span>" + acts.join("") + "</div>" +
-        '<div class="c-text">' + escapeHtml(c.body) + "</div>" +
+        '<div class="c-text">' + highlightMentions(c.body) + "</div>" +
         '<div class="c-kids">' + kids + "</div></div></div>";
     }
     var tops = children[null] || children[""] || rows.filter(function(c){ return !c.parent_id; });
@@ -2036,14 +2086,42 @@ function renderComments(rows){
   if(send) send.addEventListener("click", submitComment);
   var inp = el("d-comment");
   if(inp) inp.addEventListener("keydown", function(e){ if(e.key === "Enter") submitComment(); });
+  var pop = el("mention-pop");
+  if(inp && pop){
+    inp.addEventListener("input", function(){
+      var v = inp.value, idx = inp.selectionStart || v.length;
+      var before = v.slice(0, idx);
+      var at = before.lastIndexOf("@");
+      if(at < 0 || before.slice(at + 1).indexOf(" ") >= 0){ pop.hidden = true; return; }
+      var word = before.slice(at + 1);
+      var list = mentionCandidates.filter(function(c){ return !word || c.name.toLowerCase().indexOf(word.toLowerCase()) >= 0; });
+      if(!list.length){ pop.hidden = true; return; }
+      pop.innerHTML = list.map(function(c){
+        return '<button class="mention-item" data-name="' + escapeHtml(c.name) + '">' + escapeHtml(c.name) + "</button>";
+      }).join("");
+      pop.hidden = false;
+      pop.querySelectorAll(".mention-item").forEach(function(it){
+        it.addEventListener("click", function(){
+          inp.value = inp.value.slice(0, at) + "@" + it.dataset.name + " " + inp.value.slice(idx);
+          pop.hidden = true; inp.focus();
+        });
+      });
+    });
+  }
 }
 async function submitComment(){
   var inp = el("d-comment"); var text = inp.value.trim();
   if(!text) return;
+  if(Date.now() - lastCommentAt < COMMENT_INTERVAL){ alert("评论太快，请稍后再发"); return; }
   try{
     var parentId = replyingTo ? replyingTo.id : null;
-    var cid = await sbAddComment(detailPost.id, text, parentId);
+    var mentions = parseMentions(text, mentionCandidates);
+    var cid = await sbAddComment(detailPost.id, text, parentId, mentions);
+    lastCommentAt = Date.now();
     sbNotify(detailPost.author_id, "comment", detailPost.id, cid, text);
+    mentions.forEach(function(uid){
+      if(String(uid) !== String(detailPost.author_id)) sbNotify(uid, "mention", detailPost.id, cid, text);
+    });
     if(replyingTo && replyingTo.author_id && String(replyingTo.author_id) !== String(detailPost.author_id)){
       sbNotify(replyingTo.author_id, "comment", detailPost.id, cid, text);
     }

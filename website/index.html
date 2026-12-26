@@ -96,6 +96,38 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .follow-item .f-name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .follow-item .f-meta{font-size:12px;color:var(--muted);margin-top:2px}
 .follow-item .follow-btn{margin-left:0}
+
+/* 私信 */
+.dm-modal{width:min(760px,100%);height:min(500px,82vh);display:flex;flex-direction:column;overflow:hidden}
+.dm-body{flex:1;display:flex;min-height:0;gap:12px}
+.dm-list{width:210px;flex:none;display:flex;flex-direction:column;gap:4px;overflow:auto;border-right:1px solid var(--line-soft);padding-right:12px}
+.dm-pane{flex:1;min-width:0;display:flex;flex-direction:column}
+.dm-thread{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;cursor:pointer}
+.dm-thread:hover,.dm-thread.active{background:var(--glass-2)}
+.dm-thread .avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}
+.dm-thread .t-who{flex:1;min-width:0}
+.dm-thread .t-name{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-thread .t-last{font-size:12px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-thread .t-dot{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
+.dm-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dm-head[hidden],.dm-input[hidden]{display:none!important}
+.dm-head .dm-back{background:var(--glass);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:5px 10px;font-size:12.5px;cursor:pointer}
+.dm-head .dm-name{font-weight:600;font-size:15px}
+.dm-messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px}
+.dm-msg{display:flex;flex-direction:column;max-width:75%}
+.dm-msg.me{align-self:flex-end}
+.dm-msg .bubble{padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.5;word-break:break-word;background:var(--glass);border:1px solid var(--line-soft)}
+.dm-msg.me .bubble{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06202a;border:none}
+.dm-msg .time{font-size:11px;color:var(--muted);margin-top:3px}
+.dm-msg.me .time{text-align:right}
+.dm-input{display:flex;gap:10px;margin-top:12px}
+.dm-input textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--glass);color:var(--text);border-radius:12px;padding:10px 12px;font-size:13.5px;max-height:90px}
+.dm-empty{margin:auto;color:var(--muted);font-size:13.5px;text-align:center}
+@media (max-width:640px){
+  .dm-body{flex-direction:column}
+  .dm-list{width:100%;border-right:none;padding-right:0}
+  .dm-modal.in-thread .dm-list{display:none}
+}
 .profile-edit{margin-top:14px}
 .pw-divider{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--muted);font-size:12.5px}
 .pw-divider::before,.pw-divider::after{content:"";flex:1;height:1px;background:var(--line-soft)}
@@ -348,6 +380,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <button class="u-item" id="u-feed">🗂️ 关注动态</button>
         <button class="u-item" id="u-mine">🖼️ 我的作品</button>
         <button class="u-item" id="u-favs">★ 我的收藏</button>
+        <button class="u-item" id="u-messages">✉️ 私信</button>
         <button class="u-item danger" id="u-logout">⎋ 退出登录</button>
       </div>
     </div>
@@ -429,6 +462,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="ph-status" id="ph-status"></div>
       <div class="ph-bio" id="ph-bio"></div>
     </div>
+    <button class="follow-btn" id="ph-message" hidden>私信</button>
     <button class="follow-btn" id="ph-follow" hidden>关注</button>
   </div>
   <div class="plaza-bar">
@@ -581,6 +615,27 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <div class="form-row"><label>补充说明（可选）</label><textarea id="report-detail" maxlength="300" rows="3" placeholder="补充具体情况，便于处理"></textarea></div>
     <div class="form-err" id="report-err"></div>
     <div class="form-actions"><button class="btn" data-close="report-mask">取消</button><button class="btn primary" id="report-submit">提交举报</button></div>
+  </div>
+</div>
+
+<!-- ===================== 私信 ===================== -->
+<div class="modal-mask" id="dm-mask">
+  <div class="modal dm-modal" id="dm-modal">
+    <button class="modal-close" data-close="dm-mask">×</button>
+    <div class="dm-body">
+      <div class="dm-list" id="dm-list"></div>
+      <div class="dm-pane">
+        <div class="dm-head" id="dm-head" hidden>
+          <button class="dm-back" id="dm-back">← 返回</button>
+          <span class="dm-name" id="dm-name"></span>
+        </div>
+        <div class="dm-messages" id="dm-messages"></div>
+        <div class="dm-input" id="dm-input" hidden>
+          <textarea id="dm-text" rows="1" maxlength="500" placeholder="输入消息…"></textarea>
+          <button class="btn primary" id="dm-send">发送</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1033,6 +1088,146 @@ async function submitReport(){
   finally{ btn.disabled = false; btn.textContent = "提交举报"; }
 }
 
+/* ===================== 私信 ===================== */
+let dmPeers = [];        // [{peerId, name, avatar, last, unread}]
+let dmCurrent = null;    // 当前对话 peerId
+let dmProfiles = {};
+
+async function sbFetchThreads(){
+  const sb = await getSb(); const me = sbUser.id;
+  const { data } = await sb.from("messages")
+    .select("sender_id,recipient_id,body,read,created_at")
+    .or("sender_id.eq."+me+",recipient_id.eq."+me)
+    .order("created_at",{asc:false});
+  const rows = data || [];
+  const map = {};
+  rows.forEach(function(m){
+    const peer = String(m.sender_id)===String(me) ? m.recipient_id : m.sender_id;
+    if(!map[peer]) map[peer] = { peerId: peer, last: m, unread: 0 };
+    if(String(m.recipient_id)===String(me) && !m.read) map[peer].unread++;
+  });
+  const peerIds = Object.keys(map);
+  if(peerIds.length){
+    const { data: pf } = await sb.from("profiles")
+      .select("id,username,nickname,avatar").in("id", peerIds);
+    (pf||[]).forEach(function(p){ dmProfiles[String(p.id)] = p; });
+  }
+  dmPeers = peerIds.map(function(pid){
+    const p = dmProfiles[pid] || {};
+    const rec = map[pid];
+    return { peerId: pid, name: p.nickname || p.username || "用户", avatar: p.avatar || "", last: rec.last, unread: rec.unread };
+  });
+}
+
+async function sbFetchThread(peerId){
+  const sb = await getSb(); const me = sbUser.id;
+  const { data } = await sb.from("messages").select("*")
+    .or("and(sender_id.eq."+me+",recipient_id.eq."+peerId+"),and(sender_id.eq."+peerId+",recipient_id.eq."+me+")")
+    .order("created_at",{asc:true});
+  const rows = data || [];
+  const unread = rows.filter(function(m){ return String(m.recipient_id)===String(me) && !m.read; }).map(function(m){ return m.id; });
+  if(unread.length){ await sb.from("messages").update({read:true}).in("id",unread); }
+  return rows;
+}
+
+async function sbSendMessage(peerId, body){
+  const sb = await getSb();
+  const { error } = await sb.from("messages")
+    .insert({ sender_id: sbUser.id, recipient_id: peerId, body: body });
+  if(error) throw error;
+}
+
+function dmFmtTime(iso){
+  if(!iso) return "";
+  const d = new Date(iso); if(isNaN(d)) return "";
+  const now = new Date();
+  const sameDay = d.toDateString()===now.toDateString();
+  const hh = String(d.getHours()).padStart(2,"0"), mm = String(d.getMinutes()).padStart(2,"0");
+  if(sameDay) return hh+":"+mm;
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+hh+":"+mm;
+}
+
+function openDm(peerId, name, avatar){
+  if(!(SB_ENABLED && sbUser)){ openAuth("signin"); return; }
+  dmCurrent = peerId || null;
+  el("dm-mask").classList.add("open");
+  loadDmThreads();
+}
+
+async function loadDmThreads(){
+  try{ await sbFetchThreads(); }catch(e){ dmPeers = []; }
+  if(dmCurrent){ selectPeer(dmCurrent, true); } else { renderDmList(); showDmPane(false); }
+}
+
+function renderDmList(){
+  const box = el("dm-list");
+  if(!dmPeers.length){
+    box.innerHTML = '<div class="dm-empty">还没有私信<br>从作者主页发起对话吧</div>';
+    return;
+  }
+  box.innerHTML = "";
+  dmPeers.forEach(function(p){
+    const item = document.createElement("div");
+    item.className = "dm-thread" + (String(p.peerId)===String(dmCurrent)?" active":"");
+    const dot = p.unread ? '<span class="t-dot"></span>' : "";
+    item.innerHTML = '<img class="avatar" src="'+(p.avatar||"assets/logo.png")+'" alt="">'
+      + '<div class="t-who"><div class="t-name">'+escapeHtml(p.name)+'</div>'
+      + '<div class="t-last">'+escapeHtml(p.last? p.last.body : "")+'</div></div>'+dot;
+    item.onclick = function(){ selectPeer(p.peerId); };
+    box.appendChild(item);
+  });
+}
+
+function showDmPane(open){
+  el("dm-modal").classList.toggle("in-thread", open);
+  el("dm-head").hidden = !open;
+  el("dm-input").hidden = !open;
+  if(!open) el("dm-messages").innerHTML = "";
+}
+
+async function selectPeer(peerId){
+  dmCurrent = peerId;
+  const p = dmPeers.find(function(x){ return String(x.peerId)===String(peerId); }) || {};
+  el("dm-name").textContent = p.name || "对话";
+  renderDmList();
+  showDmPane(true);
+  const box = el("dm-messages");
+  box.innerHTML = '<div class="dm-empty">加载中…</div>';
+  let rows = [];
+  try{ rows = await sbFetchThread(peerId); }catch(e){ box.innerHTML = '<div class="dm-empty">加载失败：'+escapeHtml(friendlyErr(e))+'</div>'; return; }
+  if(!rows.length){ box.innerHTML = '<div class="dm-empty">开始你们的第一条对话吧</div>'; return; }
+  box.innerHTML = "";
+  rows.forEach(function(m){
+    const me = String(m.sender_id)===String(sbUser.id);
+    const msg = document.createElement("div");
+    msg.className = "dm-msg" + (me?" me":"");
+    msg.innerHTML = '<div class="bubble">'+escapeHtml(m.body)+'</div><div class="time">'+dmFmtTime(m.created_at)+'</div>';
+    box.appendChild(msg);
+  });
+  box.scrollTop = box.scrollHeight;
+  const peer = dmPeers.find(function(x){ return String(x.peerId)===String(peerId); });
+  if(peer) peer.unread = 0;
+}
+
+function backToList(){
+  dmCurrent = null;
+  renderDmList(); showDmPane(false);
+}
+
+async function sendDm(){
+  if(!dmCurrent) return;
+  const ta = el("dm-text"); const body = ta.value.trim();
+  if(!body) return;
+  const btn = el("dm-send"); btn.disabled = true;
+  try{
+    await sbSendMessage(dmCurrent, body);
+    ta.value = "";
+    await selectPeer(dmCurrent);
+    loadDmThreads();
+  }catch(e){ alert(friendlyErr(e)); }
+  finally{ btn.disabled = false; }
+}
+
 /* 发布：封面先上传到 post-images 桶，再写 posts 表 */
 async function sbPublishPost(payload, coverFile){
   const sb = await getSb();
@@ -1189,13 +1384,16 @@ function renderProfile(){
   if(st){ st.textContent = profileAuthor.status || ""; st.style.display = profileAuthor.status ? "" : "none"; }
   if(bio){ bio.textContent = profileAuthor.bio || ""; bio.style.display = profileAuthor.bio ? "" : "none"; }
   var me = !!(sbUser && profileUserId === sbUser.id);
+  var mb = el("ph-message");
   fb.hidden = me;
+  if(mb) mb.hidden = me;
   if(!me){
     var on = followIds.has(String(profileUserId));
     fb.classList.toggle("on", on);
     fb.textContent = on ? "已关注" : "+ 关注";
   }
   fb.onclick = function(){ sbToggleFollow(profileUserId); };
+  if(mb) mb.onclick = function(){ openDm(profileUserId, profileAuthor.name, profileAuthor.avatar); };
   renderPlaza("profile");
 }
 
@@ -1597,6 +1795,9 @@ el("u-mine").addEventListener("click", function(){
 el("u-favs").addEventListener("click", function(){
   viewScope = "favs"; closeUserDrop(); showView("works"); renderAll();
 });
+el("u-messages").addEventListener("click", function(){
+  closeUserDrop(); openDm();
+});
 el("u-edit").addEventListener("click", function(e){
   e.stopPropagation(); closeUserDrop(); openProfileEdit();
 });
@@ -1675,6 +1876,11 @@ async function saveProfile(){
 bindAvatarPick();
 el("pe-submit").addEventListener("click", saveProfile);
 el("report-submit").addEventListener("click", submitReport);
+el("dm-send").addEventListener("click", sendDm);
+el("dm-back").addEventListener("click", backToList);
+el("dm-text").addEventListener("keydown", function(e){
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendDm(); }
+});
 el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); });
 ["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
 

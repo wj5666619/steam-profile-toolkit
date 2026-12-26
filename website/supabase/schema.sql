@@ -15,6 +15,8 @@ create table public.profiles (
   bio         text,                            -- 个人简介（≤200 字）
   status      text,                            -- 个性签名 / 说说（≤60 字）
   level       smallint not null default 0,   -- 0 新人 / 1 青铜 / 2 白银 / 3 黄金创作者
+  is_admin    boolean not null default false, -- 后台管理员标记
+  banned      boolean not null default false, -- 封禁：禁止发帖 / 评论
   created_at  timestamptz not null default now()
 );
 
@@ -95,6 +97,8 @@ create table public.reports (
   reporter_id uuid not null references public.profiles(id) on delete cascade,
   reason      text not null,
   detail      text,
+  resolved    boolean not null default false,   -- 后台是否已处理
+  handled_at  timestamptz,
   created_at  timestamptz not null default now(),
   check (post_id is not null or comment_id is not null)
 );
@@ -149,17 +153,35 @@ alter table public.reports  enable row level security;
 alter table public.messages enable row level security;
 alter table public.notifications enable row level security;
 
+-- 管理员判定（security definer，供下方管理员策略复用）
+create or replace function public.is_admin()
+returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists(select 1 from public.profiles where id = auth.uid() and is_admin = true);
+$$;
+
 -- profiles：所有人可读，本人可改
 create policy "profiles: read public"   on public.profiles for select using (true);
 create policy "profiles: write own"     on public.profiles for update using (auth.uid() = id);
 create policy "profiles: insert own"    on public.profiles for insert with check (auth.uid() = id);
 
--- posts：公开作品可读；本人可增改删自己的作品
+-- posts：公开作品可读；本人可增改删自己的作品；管理员可跨主体读写
 create policy "posts: read public" on public.posts for select
   using (status = 'public' or author_id = auth.uid());
-create policy "posts: create own"   on public.posts for insert with check (auth.uid() = author_id);
+create policy "posts: create own"   on public.posts for insert
+  with check (auth.uid() = author_id
+    and not exists (select 1 from public.profiles where id = auth.uid() and banned));
 create policy "posts: update own"   on public.posts for update using (auth.uid() = author_id);
 create policy "posts: delete own"  on public.posts for delete using (auth.uid() = author_id);
+
+-- 管理员：读全部（含非公开）、增改删任意作品
+create policy "posts: admin read all"   on public.posts for select using (public.is_admin());
+create policy "posts: admin insert all" on public.posts for insert with check (public.is_admin());
+create policy "posts: admin update all" on public.posts for update using (public.is_admin());
+create policy "posts: admin delete all" on public.posts for delete using (public.is_admin());
+-- 管理员可改任意资料（含 is_admin / banned）
+create policy "profiles: admin write all" on public.profiles
+  for update using (public.is_admin()) with check (public.is_admin());
 
 -- likes / favorites：登录可插删；公开可见计数由 posts 冗余字段提供
 create policy "likes: read"   on public.likes for select using (true);
@@ -174,14 +196,20 @@ create policy "follows: read"  on public.follows for select using (true);
 create policy "follows: toggle" on public.follows for all using (auth.uid() = follower_id)
   with check (auth.uid() = follower_id);
 
--- comments：公开读；本人写/删自己的评论
+-- comments：公开读；本人写/删自己的评论；管理员可删任意评论
 create policy "comments: read"  on public.comments for select using (true);
-create policy "comments: create" on public.comments for insert with check (auth.uid() = author_id);
+create policy "comments: create" on public.comments for insert
+  with check (auth.uid() = author_id
+    and not exists (select 1 from public.profiles where id = auth.uid() and banned));
 create policy "comments: delete own" on public.comments for delete using (auth.uid() = author_id);
+create policy "comments: admin read all"   on public.comments for select using (public.is_admin());
+create policy "comments: admin delete all" on public.comments for delete using (public.is_admin());
 
--- reports：举报人可提交、可读自己提交的记录；处理与裁定在后台完成
+-- reports：举报人可提交、可读自己提交的记录；管理员可读全部并标记处理
 create policy "reports: insert own" on public.reports for insert with check (auth.uid() = reporter_id);
 create policy "reports: read own"   on public.reports for select using (auth.uid() = reporter_id);
+create policy "reports: admin read all"  on public.reports for select using (public.is_admin());
+create policy "reports: admin handle"   on public.reports for update using (public.is_admin());
 
 -- messages：收发双方可读；发送方可写；接收方可标记已读
 create policy "messages: read participant" on public.messages for select
@@ -211,7 +239,7 @@ grant select on public.profiles, posts, likes, favorites, follows, comments, rep
 grant select on public.notifications to authenticated;
 grant insert, update, delete on public.posts to authenticated;
 grant insert, update, delete on public.likes, favorites, follows, comments to authenticated;
-grant insert on public.reports to authenticated;
+grant insert, update on public.reports to authenticated;
 grant insert, update on public.messages to authenticated;
 grant insert, update on public.notifications to authenticated;
 grant insert, update on public.profiles to authenticated;

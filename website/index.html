@@ -386,6 +386,26 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   .plaza-grid{gap:14px}
   .panel{padding:20px}
 }
+.admin-count{color:var(--muted);font-size:13px;font-weight:400}
+.admin-table-wrap{overflow-x:auto}
+.admin-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.admin-table th,.admin-table td{padding:10px 12px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:middle;word-break:break-word}
+.admin-table th{color:var(--muted);font-weight:600;font-size:12.5px;white-space:nowrap}
+.admin-table td .thumb{width:64px;height:42px;border-radius:8px;object-fit:cover;background:var(--bg-1)}
+.admin-table .who{display:flex;flex-direction:column;gap:2px}
+.admin-table .who .sub{color:var(--muted);font-size:12px}
+.admin-table .sub{color:var(--muted);font-size:12px}
+.admin-table .row-actions{display:flex;gap:8px;flex-wrap:wrap;white-space:nowrap}
+.admin-table .mini-btn{background:var(--glass);border:1px solid var(--line-soft);color:var(--text);border-radius:9px;padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.admin-table .mini-btn:hover{background:var(--glass-2)}
+.admin-table .mini-btn.danger{color:#f87171}
+.admin-table .mini-btn.danger:hover{background:rgba(248,113,113,.12)}
+.status-pill{display:inline-flex;padding:3px 10px;border-radius:9px;font-size:12px}
+.status-pill.public{background:rgba(52,211,153,.16);color:#34d399}
+.status-pill.private{background:rgba(148,163,184,.18);color:#cbd5e1}
+.status-pill.banned{background:rgba(248,113,113,.16);color:#f87171}
+.status-pill.done{background:rgba(52,211,153,.16);color:#34d399}
+.status-pill.open{background:rgba(251,191,36,.16);color:#fcd34d}
 </style>
 </head>
 <body>
@@ -435,6 +455,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <button class="u-item" id="u-mine">🖼️ 我的作品</button>
         <button class="u-item" id="u-favs">★ 我的收藏</button>
         <button class="u-item" id="u-messages">✉️ 私信<span class="msg-badge" id="msg-badge" hidden>0</span></button>
+        <button class="u-item" id="u-admin" hidden>🛠️ 管理后台</button>
         <button class="u-item danger" id="u-logout">⎋ 退出登录</button>
       </div>
     </div>
@@ -585,6 +606,77 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <h2>更新日志</h2>
   <p class="lead">最近版本的功能与修复记录；完整演进历史见源码仓库 CHANGELOG。</p>
   <div class="grid" id="changelog-grid" style="margin-top:28px"></div>
+</section>
+
+<!-- ===================== 视图：管理后台（仅 is_admin） ===================== -->
+<section class="view" id="view-admin">
+  <span class="eyebrow">Admin</span>
+  <h2>管理后台</h2>
+  <p class="lead">作品与背景、评论、举报、用户的集中管理。</p>
+
+  <div class="c-empty" id="admin-guard" hidden>
+    <div class="big">🔒</div><div>该页面仅管理员可见。</div>
+  </div>
+
+  <div id="admin-body" hidden>
+    <!-- 录入公开作品 / 背景 -->
+    <div class="panel" style="margin-top:24px">
+      <h3 style="margin-top:0">后台录入公开作品</h3>
+      <div class="form-row"><label>标题</label><input id="ap-title" type="text" maxlength="80" placeholder="作品 / 背景标题"></div>
+      <div class="form-row"><label>类型</label>
+        <select id="ap-type">
+          <option value="background">Steam背景</option>
+          <option value="artwork">艺术展柜</option>
+          <option value="featured">精选展柜</option>
+          <option value="guide">指南展柜</option>
+          <option value="workshop">创意工坊</option>
+          <option value="custom">自定义</option>
+          <option value="template">模板包</option>
+        </select>
+      </div>
+      <div class="form-row"><label>封面图链接</label><input id="ap-cover" type="text" placeholder="封面图 URL（可留空）"></div>
+      <div class="form-row"><label>下载 / 成品链接</label><input id="ap-url" type="text" placeholder="图片 / 视频 / 模板包链接（可留空）"></div>
+      <div class="form-row"><label>标签</label><input id="ap-tags" type="text" placeholder="逗号分隔，如：星空, 极简"></div>
+      <div class="form-row"><label>简介</label><textarea id="ap-body" rows="3" placeholder="一句话简介"></textarea></div>
+      <div class="form-actions"><button class="btn primary" id="ap-submit">发布为公开作品</button><span class="form-err" id="ap-err"></span></div>
+    </div>
+
+    <!-- 作品与背景管理 -->
+    <div class="panel" style="margin-top:24px">
+      <h3 style="margin-top:0">作品与背景 <span class="admin-count" id="admin-posts-count"></span></h3>
+      <div class="admin-table-wrap"><table class="admin-table" id="admin-posts-table">
+        <thead><tr><th>封面</th><th>标题 / 作者</th><th>类型</th><th>状态</th><th>互动</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody id="admin-posts"></tbody>
+      </table></div>
+    </div>
+
+    <!-- 评论管理 -->
+    <div class="panel" style="margin-top:24px">
+      <h3 style="margin-top:0">评论管理 <span class="admin-count" id="admin-comments-count"></span></h3>
+      <div class="admin-table-wrap"><table class="admin-table" id="admin-comments-table">
+        <thead><tr><th>评论</th><th>作者</th><th>所属作品</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody id="admin-comments"></tbody>
+      </table></div>
+    </div>
+
+    <!-- 举报处理 -->
+    <div class="panel" style="margin-top:24px">
+      <h3 style="margin-top:0">举报处理 <span class="admin-count" id="admin-reports-count"></span></h3>
+      <div class="admin-table-wrap"><table class="admin-table" id="admin-reports-table">
+        <thead><tr><th>理由 / 详情</th><th>对象</th><th>举报人</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="admin-reports"></tbody>
+      </table></div>
+    </div>
+
+    <!-- 用户管理 -->
+    <div class="panel" style="margin-top:24px">
+      <h3 style="margin-top:0">用户管理 <span class="admin-count" id="admin-users-count"></span></h3>
+      <div class="admin-table-wrap"><table class="admin-table" id="admin-users-table">
+        <thead><tr><th>用户</th><th>等级</th><th>作品数</th><th>注册时间</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="admin-users"></tbody>
+      </table></div>
+    </div>
+  </div>
 </section>
 
 <footer>
@@ -751,20 +843,6 @@ const PLAZAS = {
               subfilters:[{id:"static",label:"静态背景"},{id:"animated",label:"动态背景"}] },
   profile:   { types: Object.keys(TYPES),                 filters:[] }
 };
-
-/* 内置演示背景：开放图源 AI 生成的精选壁纸，可在详情页查看 / 下载。
-   source=demo 仅在 Steam 背景广场展示；后续接入后端数据源后可由 Supabase 作品替换。 */
-const DEMO_BACKGROUNDS = [
-  { id:"demo-bg-starry",       type:"background", title:"星河夜路",   desc:"极简星空公路，银河横贯夜空，安静开阔。",   author:"SteamCanvas 精选", avatar:"assets/logo.png", level:0, cover:"assets/bg/bg-starry.jpg",       url:"assets/bg/bg-starry.jpg",       tags:["星空","极简"], likes:128, favs:36,  views:1024, downloads:210, createdAt:"", source:"demo" },
-  { id:"demo-bg-neon",         type:"background", title:"霓虹雨夜",   desc:"赛博朋克雨夜都市，霓虹倒映在湿润街道。",   author:"SteamCanvas 精选", avatar:"assets/logo.png", level:0, cover:"assets/bg/bg-neon-city.jpg",   url:"assets/bg/bg-neon-city.jpg",   tags:["赛博朋克","科幻"], likes:96,  favs:28,  views:860,  downloads:172, createdAt:"", source:"demo" },
-  { id:"demo-bg-forest",       type:"background", title:"幽光密林",   desc:"幽深奇幻森林，荧光光斑漂浮在薄雾之间。",   author:"SteamCanvas 精选", avatar:"assets/logo.png", level:0, cover:"assets/bg/bg-magic-forest.jpg", url:"assets/bg/bg-magic-forest.jpg", tags:["奇幻"],       likes:114, favs:41,  views:930,  downloads:188, createdAt:"", source:"demo" },
-  { id:"demo-bg-sunset",       type:"background", title:"海边黄昏",   desc:"暖紫晚霞铺在平缓海面，治愈开阔的黄昏。",   author:"SteamCanvas 精选", avatar:"assets/logo.png", level:0, cover:"assets/bg/bg-sunset-sea.jpg", url:"assets/bg/bg-sunset-sea.jpg", tags:["风景"],       likes:88,  favs:22,  views:740,  downloads:150, createdAt:"", source:"demo" },
-  { id:"demo-bg-snow",         type:"background", title:"雪岭云海",   desc:"冷峻雪山群峰藏在薄雾云海，冷调极简。",   author:"SteamCanvas 精选", avatar:"assets/logo.png", level:0, cover:"assets/bg/bg-snow-mist.jpg",   url:"assets/bg/bg-snow-mist.jpg",   tags:["风景","极简"], likes:76,  favs:19,  views:660,  downloads:132, createdAt:"", source:"demo" },
-  { id:"demo-bg-fluid",        type:"background", title:"紫蓝流体",   desc:"丝滑紫蓝流体波纹，现代极简抽象背景。",     author:"SteamCanvas 精选", avatar:"assets/logo.png", level:0, cover:"assets/bg/bg-fluid.jpg",       url:"assets/bg/bg-fluid.jpg",       tags:["极简","抽象"], likes:64,  favs:15,  views:520,  downloads:98,  createdAt:"", source:"demo" },
-  { id:"demo-bg-nebula",       type:"background", title:"深空星云",   desc:"浩瀚宇宙星云，紫红气体云团交织星海。",     author:"SteamCanvas 精选", avatar:"assets/logo.png", level:0, cover:"assets/bg/bg-nebula.jpg",       url:"assets/bg/bg-nebula.jpg",       tags:["科幻","星空"], likes:132, favs:44,  views:1100, downloads:226, createdAt:"", source:"demo" },
-  { id:"demo-bg-cherry",       type:"background", title:"樱下长街",   desc:"樱花飘落的安静街道，暖调晨光治愈氛围。",   author:"SteamCanvas 精选", avatar:"assets/logo.png", level:0, cover:"assets/bg/bg-cherry-street.jpg", url:"assets/bg/bg-cherry-street.jpg", tags:["二次元","风景"], likes:150, favs:52,  views:1180, downloads:248, createdAt:"", source:"demo" }
-];
-const DEMO_GENRES = ["二次元","赛博朋克","星空","奇幻","风景","极简","科幻","抽象"];
 
 /* ===================== 静态功能 / 素材数据 ===================== */
 const FEATURES = [
@@ -933,16 +1011,13 @@ async function loadFromSupabase(){
 }
 
 async function loadPosts(){
-  postsLoading = true;
-  var base = DEMO_BACKGROUNDS.slice();
-  posts = base;            // 内置演示背景先渲染，社区数据后台合并
-  renderAll();
+  postsLoading = true; renderAll();
   if(SB_ENABLED){
-    try { var sb = await loadFromSupabase(); posts = base.concat(sb); computeLevels(); window.__dataError = null; }
-    catch(e){ posts = base; window.__dataError = e; }
+    try { posts = await loadFromSupabase(); computeLevels(); window.__dataError = null; }
+    catch(e){ posts = []; window.__dataError = e; }
   } else {
-    try { var iss = await loadFromIssues(); posts = base.concat(iss); computeLevels(); window.__dataError = null; }
-    catch(e){ posts = base; window.__dataError = e; }
+    try { posts = await loadFromIssues(); computeLevels(); window.__dataError = null; }
+    catch(e){ posts = []; window.__dataError = e; }
   }
   postsLoading = false; renderAll();
 }
@@ -1001,13 +1076,15 @@ function startPolling(){
 }
 function stopPolling(){ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
 
+function isAdmin(){ return !!(sbProfile && sbProfile.is_admin); }
+
 /* 校验当前会话在 profiles 中有对应资料；资料缺失（用户被删/会话失效）时清掉脏会话 */
 async function sbEnsureProfile(){
   if(!sbClient){ return false; }
   if(!sbUser){ sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; syncAuthBtn(); stopPolling(); return false; }
   try{
     const { data, error } = await sbClient.from("profiles")
-      .select("username,nickname,avatar,level,bio,status").eq("id", sbUser.id).maybeSingle();
+      .select("username,nickname,avatar,level,bio,status,is_admin,banned").eq("id", sbUser.id).maybeSingle();
     if(error || !data){
       await sbClient.auth.signOut();
       sbUser = null; sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = "";
@@ -1557,7 +1634,7 @@ function sortPosts(list, sort){
 function plazaPosts(plaza){
   var st = plazaState[plaza];
   var cfg = PLAZAS[plaza];
-  var list = posts.filter(function(p){ return cfg.types.indexOf(p.type) >= 0 && !(p.source === "demo" && plaza !== "steam"); });
+  var list = posts.filter(function(p){ return cfg.types.indexOf(p.type) >= 0; });
   if(viewScope === "follow") list = posts.slice();
   if(viewScope === "mine") list = list.filter(function(p){ return p.author_id && sbUser && p.author_id === sbUser.id; });
   if(viewScope === "favs") list = list.filter(function(p){ return favPostIds.has(String(String(p.id).replace(/^sb-/, ""))); });
@@ -1615,6 +1692,7 @@ function cardHtml(p){
 
 function renderPlaza(plaza){
   var grid = el("grid-" + plaza);
+  if(plaza === "steam") refreshGenres();
   var st = plazaState[plaza];
   var list = plazaPosts(plaza);
   if(posts.length === 0){
@@ -1655,7 +1733,7 @@ function renderPlaza(plaza){
         openProfile(al.dataset.authorId, al.dataset.authorName, al.dataset.authorAvatar, Number(al.dataset.authorLevel));
         return;
       }
-      if(p.source === "supabase" || p.source === "demo"){ openDetail(p); }
+      if(p.source === "supabase"){ openDetail(p); }
       else if(p.cover){ openLightbox(p.cover, p.title); }
       else if(p.url && p.url !== "#"){ window.open(p.url, "_blank", "noopener"); }
     });
@@ -1738,18 +1816,33 @@ function buildSorts(plaza){
   sel.value = plazaState[plaza].sort;
   sel.addEventListener("change", function(){ plazaState[plaza].sort = sel.value; renderPlaza(plaza); });
 }
-function buildGenres(){
+function genreTags(){
+  var tags = {};
+  posts.forEach(function(p){
+    if(p.type !== "background") return;
+    (p.tags || []).forEach(function(t){ tags[t] = true; });
+  });
+  return Object.keys(tags).sort();
+}
+function bindGenres(){
   var sel = el("genre-steam");
   if(!sel) return;
-  sel.innerHTML = '<option value="">全部题材</option>' + DEMO_GENRES.map(function(g){ return '<option value="' + escapeHtml(g) + '">' + escapeHtml(g) + "</option>"; }).join("");
   sel.addEventListener("change", function(){
     tagFilter = sel.value;
     viewScope = "";
     renderPlaza("steam");
   });
 }
+function refreshGenres(){
+  var sel = el("genre-steam");
+  if(!sel) return;
+  var current = sel.value;
+  var opts = genreTags();
+  sel.innerHTML = '<option value="">全部题材</option>' + opts.map(function(g){ return '<option value="' + escapeHtml(g) + '">' + escapeHtml(g) + "</option>"; }).join("");
+  sel.value = opts.indexOf(current) >= 0 ? current : "";
+}
 Object.keys(PLAZAS).forEach(function(p){ buildFilters(p); buildSorts(p); });
-buildGenres();
+bindGenres();
 
 var searchInput = el("global-search");
 var searchClear = el("global-search-clear");
@@ -1868,8 +1961,10 @@ function syncAuthBtn(){
     var av = el("u-avatar"); if(av) av.src = sbProfile.avatar || "assets/logo.png";
     var un = el("u-name"); if(un) un.textContent = name;
     var us = el("u-sub"); if(us) us.innerHTML = levelBadge(sbProfile.level || 0);
+    var adm = el("u-admin"); if(adm) adm.hidden = !isAdmin();
   } else {
     btn.textContent = "登录 / 注册";
+    var adm0 = el("u-admin"); if(adm0) adm0.hidden = true;
     closeUserDrop();
   }
   syncFollowStats();
@@ -2080,7 +2175,7 @@ function renderDetail(){
   if(p.source === "supabase"){
     el("d-comments").innerHTML = '<div class="comments-empty">评论加载中…</div>';
   } else {
-    el("d-comments").innerHTML = '<div class="comments-empty">演示背景暂不支持评论。</div>';
+    el("d-comments").innerHTML = '<div class="comments-empty">该作品暂不支持评论。</div>';
   }
 }
 function renderFollowBtn(){
@@ -2370,9 +2465,10 @@ el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter")
 ["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
 
 /* ===================== 路由 ===================== */
-var views = ["home","templates","works","steam","profile","features","download","changelog"];
+var views = ["home","templates","works","steam","profile","features","download","changelog","admin"];
 var pendingPostId = null;
 function showView(name){
+  if(name === "admin" && !isAdmin()) name = "home";
   if(views.indexOf(name) < 0) name = "home";
   tagFilter = "";
   var gSel = el("genre-steam"); if(gSel) gSel.value = "";
@@ -2380,6 +2476,7 @@ function showView(name){
   document.querySelectorAll(".nav-links a").forEach(function(a){
     a.classList.toggle("active", a.dataset.view === name);
   });
+  if(name === "admin") adminLoad();
 }
 function route(){
   var raw = location.hash.replace("#","");
@@ -2396,6 +2493,184 @@ function route(){
 }
 window.addEventListener("hashchange", route);
 route();
+
+/* ===================== 管理后台 ===================== */
+let adminData = { posts: [], comments: [], reports: [], profiles: [] };
+function admName(pr){ return pr ? (pr.nickname || pr.username || "—") : "—"; }
+function adminEmptyRow(span){ return '<tr><td colspan="'+span+'" class="c-empty" style="padding:24px">暂无数据</td></tr>'; }
+
+async function adminLoad(){
+  const guard = el("admin-guard"), body = el("admin-body");
+  if(!isAdmin()){ if(guard) guard.hidden = false; if(body) body.hidden = true; return; }
+  if(guard) guard.hidden = true;
+  if(body) body.hidden = false;
+  try{
+    const sb = await getSb();
+    const [postsR, commentsR, reportsR, profilesR] = await Promise.all([
+      sb.from("posts").select("id,author_id,type,title,cover,body,url,tags,status,likes,favs,downloads,views,created_at,profiles!author_id(username,nickname,avatar,level,banned)").order("created_at",{ascending:false}),
+      sb.from("comments").select("id,post_id,author_id,body,created_at,profiles!author_id(username,nickname,avatar),posts(title)").order("created_at",{ascending:false}).limit(200),
+      sb.from("reports").select("id,post_id,comment_id,reporter_id,reason,detail,resolved,handled_at,created_at,profiles!reporter_id(username,nickname),posts(title),comments(body)").order("created_at",{ascending:false}).limit(200),
+      sb.from("profiles").select("id,username,nickname,avatar,level,created_at,is_admin,banned").order("created_at",{ascending:false})
+    ]);
+    adminData = {
+      posts: postsR.data || [], comments: commentsR.data || [],
+      reports: reportsR.data || [], profiles: profilesR.data || []
+    };
+    renderAdminPosts(); renderAdminComments(); renderAdminReports(); renderAdminUsers();
+  }catch(e){
+    var tb = el("admin-posts");
+    if(tb) tb.innerHTML = '<tr><td colspan="6" class="c-empty" style="padding:24px">加载失败：' + escapeHtml(friendlyErr(e)) + "</td></tr>";
+  }
+}
+
+function renderAdminPosts(){
+  var tb = el("admin-posts"); if(!tb) return;
+  var list = adminData.posts;
+  el("admin-posts-count").textContent = "（" + list.length + "）";
+  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
+  tb.innerHTML = list.map(function(p){
+    var pr = p.profiles || {};
+    var type = TYPES[p.type] || {label:p.type,color:"#94a3b8"};
+    var statusPill = p.status === "public"
+      ? '<span class="status-pill public">公开</span>' : '<span class="status-pill private">隐藏</span>';
+    var cover = p.cover
+      ? '<img class="thumb" src="'+escapeHtml(p.cover)+'">'
+      : '<span class="thumb" style="display:inline-flex;align-items:center;justify-content:center;color:var(--muted)">无图</span>';
+    var acts = p.status === "public"
+      ? '<button class="mini-btn" data-act="admin-post-hide" data-id="'+p.id+'">隐藏</button>'
+      : '<button class="mini-btn" data-act="admin-post-public" data-id="'+p.id+'">设为公开</button>';
+    acts += '<button class="mini-btn danger" data-act="admin-post-delete" data-id="'+p.id+'">删除</button>';
+    return '<tr>'
+      + '<td>'+cover+'</td>'
+      + '<td><div class="who"><div>'+escapeHtml(p.title||"")+'</div><div class="sub">'+escapeHtml(admName(pr))+'</div></div></td>'
+      + '<td><span class="type-tag" style="background:'+type.color+'">'+type.label+'</span></td>'
+      + '<td>'+statusPill+'</td>'
+      + '<td class="sub">赞 '+(p.likes||0)+' · 藏 '+(p.favs||0)+' · 下 '+(p.downloads||0)+'</td>'
+      + '<td>'+dmFmtTime(p.created_at)+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+function renderAdminComments(){
+  var tb = el("admin-comments"); if(!tb) return;
+  var list = adminData.comments;
+  el("admin-comments-count").textContent = "（" + list.length + "）";
+  if(!list.length){ tb.innerHTML = adminEmptyRow(5); return; }
+  tb.innerHTML = list.map(function(c){
+    var pr = c.profiles || {};
+    var postTitle = (c.posts && c.posts.title) || "—";
+    var acts = '<button class="mini-btn danger" data-act="admin-comment-delete" data-id="'+c.id+'">删除</button>';
+    return '<tr><td>'+escapeHtml(c.body||"")+'</td>'
+      + '<td><div class="who"><div>'+escapeHtml(admName(pr))+'</div></div></td>'
+      + '<td>'+escapeHtml(postTitle)+'</td>'
+      + '<td>'+dmFmtTime(c.created_at)+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+function renderAdminReports(){
+  var tb = el("admin-reports"); if(!tb) return;
+  var list = adminData.reports;
+  el("admin-reports-count").textContent = "（" + list.length + "）";
+  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
+  tb.innerHTML = list.map(function(r){
+    var pr = r.profiles || {};
+    var target = r.posts ? "作品：" + (r.posts.title || "—")
+      : (r.comments ? "评论：" + (r.comments.body || "—") : "—");
+    var st = r.resolved ? '<span class="status-pill done">已处理</span>' : '<span class="status-pill open">待处理</span>';
+    var acts = r.resolved ? "" : '<button class="mini-btn" data-act="admin-report-resolve" data-id="'+r.id+'">标记已处理</button>';
+    return '<tr><td><div class="who"><div>'+escapeHtml(r.reason||"")+'</div><div class="sub">'+escapeHtml(r.detail||"")+'</div></div></td>'
+      + '<td>'+escapeHtml(target)+'</td>'
+      + '<td>'+escapeHtml(admName(pr))+'</td>'
+      + '<td>'+dmFmtTime(r.created_at)+'</td>'
+      + '<td>'+st+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+function renderAdminUsers(){
+  var tb = el("admin-users"); if(!tb) return;
+  var list = adminData.profiles;
+  el("admin-users-count").textContent = "（" + list.length + "）";
+  var postCount = {};
+  adminData.posts.forEach(function(p){ postCount[p.author_id] = (postCount[p.author_id]||0)+1; });
+  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
+  var me = sbUser && sbUser.id;
+  tb.innerHTML = list.map(function(u){
+    var isMe = u.id === me;
+    var st = u.banned ? '<span class="status-pill banned">已封禁</span>' : '<span class="status-pill public">正常</span>';
+    var acts;
+    if(u.is_admin && !isMe){ acts = '<span class="sub">管理员</span>'; }
+    else if(isMe){ acts = '<span class="sub">当前账号</span>'; }
+    else {
+      acts = u.banned
+        ? '<button class="mini-btn" data-act="admin-user-unban" data-id="'+u.id+'">解禁</button>'
+        : '<button class="mini-btn danger" data-act="admin-user-ban" data-id="'+u.id+'">封禁</button>';
+    }
+    return '<tr><td><div class="who"><div>'+escapeHtml(u.nickname||u.username||"—")+'</div><div class="sub">@'+escapeHtml(u.username||"")+'</div></div></td>'
+      + '<td>'+levelBadge(u.level||0)+'</td>'
+      + '<td>'+(postCount[u.id]||0)+'</td>'
+      + '<td>'+dmFmtTime(u.created_at)+'</td>'
+      + '<td>'+st+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+async function adminRefresh(){ await adminLoad(); loadPosts().then(renderAll); }
+
+document.addEventListener("click", async function(e){
+  var btn = e.target.closest("[data-act^='admin-']");
+  if(!btn) return;
+  e.stopPropagation();
+  const act = btn.dataset.act, id = btn.dataset.id;
+  const sb = await getSb();
+  try{
+    if(act === "admin-post-hide"){
+      await sb.from("posts").update({ status:"private" }).eq("id", id);
+    } else if(act === "admin-post-public"){
+      await sb.from("posts").update({ status:"public" }).eq("id", id);
+    } else if(act === "admin-post-delete"){
+      if(!confirm("确定删除该作品？此操作不可恢复。")) return;
+      await sb.from("posts").delete().eq("id", id);
+    } else if(act === "admin-comment-delete"){
+      if(!confirm("确定删除该评论？")) return;
+      await sb.from("comments").delete().eq("id", id);
+    } else if(act === "admin-report-resolve"){
+      await sb.from("reports").update({ resolved:true, handled_at:new Date().toISOString() }).eq("id", id);
+    } else if(act === "admin-user-ban"){
+      if(!confirm("确定封禁该用户？封禁后其无法发帖或评论。")) return;
+      await sb.from("profiles").update({ banned:true }).eq("id", id);
+    } else if(act === "admin-user-unban"){
+      await sb.from("profiles").update({ banned:false }).eq("id", id);
+    }
+    adminRefresh();
+  }catch(err){ alert("操作失败：" + friendlyErr(err)); }
+});
+
+async function adminPublish(){
+  if(!isAdmin()) return;
+  const sb = await getSb();
+  const errEl = el("ap-err"); errEl.textContent = "";
+  const title = el("ap-title").value.trim();
+  if(!title){ errEl.textContent = "请填写标题"; return; }
+  const tags = el("ap-tags").value.split(/[,，]/).map(function(s){ return s.trim(); }).filter(Boolean);
+  const btn = el("ap-submit"); btn.disabled = true; btn.textContent = "发布中…";
+  try{
+    const { error } = await sb.from("posts").insert({
+      author_id: sbUser.id, type: el("ap-type").value, title: title,
+      cover: el("ap-cover").value.trim() || null,
+      body: el("ap-body").value.trim(), url: el("ap-url").value.trim() || null,
+      tags: tags, status: "public"
+    });
+    if(error) throw error;
+    el("ap-title").value = ""; el("ap-cover").value = ""; el("ap-url").value = "";
+    el("ap-tags").value = ""; el("ap-body").value = "";
+    adminRefresh();
+  }catch(err){ errEl.textContent = friendlyErr(err); }
+  finally{ btn.disabled = false; btn.textContent = "发布为公开作品"; }
+}
+el("ap-submit").addEventListener("click", adminPublish);
+el("u-admin").addEventListener("click", function(){ closeUserDrop(); showView("admin"); });
 
 /* ===================== 启动 ===================== */
 if(SB_ENABLED){

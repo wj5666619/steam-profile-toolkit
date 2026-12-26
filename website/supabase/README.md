@@ -10,7 +10,9 @@
 
 ## 2. 执行数据库结构
 
-进入项目 → SQL Editor → 新建查询，把 `schema.sql` 全文粘进去执行。完成后应出现 `profiles / posts / likes / favorites / follows / comments` 六张表，且 RLS 已开启、注册建档触发器已挂上。
+进入项目 → SQL Editor → 新建查询，把 `schema.sql` 全文粘进去执行。新库一次执行即可，已包含后台所需的 `is_admin / banned` 字段、管理员 RLS 策略与举报处理状态。
+
+若库是在后台功能上线前建好的，无需重跑 `schema.sql`，只需追加执行增量脚本 `admin.sql`（可重复执行，缺列补列、缺策略补策略）。
 
 ## 3. 建存储桶
 
@@ -40,4 +42,22 @@ Project Settings → API，复制两项到官网前端配置占位：
 - 免费档：项目连续不活动会暂停；数据库、存储、带宽有额度上限，小规模社区够用。
 - 节点在海外，国内访问速度需自行实测；若直连不稳，可后续在 Cloudflare Workers 加一层轻量反代。
 - 创作者等级（新人/青铜/白银/黄金）规则由后端按作品数/下载数计算后写入 `profiles.level`，前端只负责展示。
-- 管理员（封禁/禁言/审核/数据概览）不在纯静态前端内，需要时在 Supabase 后台直接管理，或后续加站长面板。
+
+## 7. 管理员后台
+
+官网内置了一个仅管理员可见的后台页（用户菜单里的「🛠️ 管理后台」，普通用户看不到入口、直接访问 `#admin` 会被拦回首页）。
+
+提权步骤：
+
+1. 确认 `admin.sql`（或最新 `schema.sql`）已在控制台执行，`profiles` 表存在 `is_admin`、`banned` 两列。
+2. SQL Editor 执行：把自己的账号提权（把邮箱换成登录邮箱）：
+
+   ```sql
+   update public.profiles set is_admin = true
+   where id = (select id from auth.users where email = '你@邮箱.com');
+   ```
+
+3. 前端重新登录，用户菜单即出现「管理后台」。后台可：查看全部作品/背景并隐藏、公开、删除；删除违规评论；查看举报并标记已处理；查看用户列表并封禁/解禁（封禁后该用户无法发帖或评论）。
+
+> 管理员判定与跨主体读写全部由数据库 RLS 兜底；前端仍只持有公开的 `anon key`，`service_role` 密钥不进前端。除自己外的管理员账号不可被后台封禁。
+

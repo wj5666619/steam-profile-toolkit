@@ -215,8 +215,11 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
   border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.18)}
 .hero-badge img{width:100%;height:100%;border-radius:22px}
 .hero h1{font-size:clamp(32px,5.5vw,52px);font-weight:900;line-height:1.12;letter-spacing:-.01em;text-shadow:0 2px 24px rgba(6,12,20,.55)}
-.hero h1 .grad{background:linear-gradient(120deg,var(--acc-light),var(--acc) 45%,var(--acc-2));
+.hero h1 .grad,.hero-topbar h1 .grad{background:linear-gradient(120deg,var(--acc-light),var(--acc) 45%,var(--acc-2));
   -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px 22px;flex-wrap:wrap;margin-bottom:22px}
+.hero-topbar h1{font-size:clamp(26px,4vw,38px);font-weight:900;line-height:1.15;letter-spacing:-.01em;text-shadow:0 2px 24px rgba(6,12,20,.55)}
+.hero-topbar .btn{margin-left:auto}
 .hero p{margin:18px 0 28px;max-width:620px;color:var(--muted);font-size:17px;text-shadow:0 1px 12px rgba(6,12,20,.7)}
 .hero-actions{display:flex;gap:14px;flex-wrap:wrap}
 .hero-stats{display:flex;gap:clamp(24px,5vw,48px);margin-top:44px;flex-wrap:wrap}
@@ -460,14 +463,14 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 
 <!-- ===================== 视图：首页 ===================== -->
 <section class="view active" id="view-home">
+  <div class="hero-topbar">
+    <h1>打造你的 <span class="grad">Steam 主页</span></h1>
+    <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">下载客户端</a>
+  </div>
   <div class="hero">
     <div class="hero-badge"><img src="assets/logo.png" alt="Logo"></div>
     <span class="eyebrow">Steam Profile Studio</span>
-    <h1>打造你的 <span class="grad">Steam 主页</span></h1>
     <p>发现精美展柜模板，创作并分享你的个性化作品。背景切割、GIF 压缩、五等分展柜、AI 智能抠图、指南唱片动画、主页截图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。</p>
-    <div class="hero-actions">
-      <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">下载客户端</a>
-    </div>
     <div class="hero-stats">
       <div class="stat"><b>8</b><span>核心功能工具</span></div>
       <div class="stat"><b>7</b><span>可切换主题配色</span></div>

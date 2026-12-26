@@ -33,21 +33,30 @@ $$;
 -- 3. 管理员 RLS：跨主体读写（与既有“本人”策略叠加，RLS 策略之间为 OR）
 -- ----------------------------------------------------------------------------
 -- profiles：管理员可改任意资料（含 is_admin / banned）
+drop policy if exists "profiles: admin write all" on public.profiles;
 create policy "profiles: admin write all" on public.profiles
   for update using (public.is_admin()) with check (public.is_admin());
 
 -- posts：管理员可读全部（含非公开）、可任意增改删
+drop policy if exists "posts: admin read all"   on public.posts;
 create policy "posts: admin read all"   on public.posts for select using (public.is_admin());
+drop policy if exists "posts: admin insert all" on public.posts;
 create policy "posts: admin insert all" on public.posts for insert with check (public.is_admin());
+drop policy if exists "posts: admin update all" on public.posts;
 create policy "posts: admin update all" on public.posts for update using (public.is_admin());
+drop policy if exists "posts: admin delete all" on public.posts;
 create policy "posts: admin delete all" on public.posts for delete using (public.is_admin());
 
 -- comments：管理员可读全部、可删任意评论
+drop policy if exists "comments: admin read all"   on public.comments;
 create policy "comments: admin read all"   on public.comments for select using (public.is_admin());
+drop policy if exists "comments: admin delete all" on public.comments;
 create policy "comments: admin delete all" on public.comments for delete using (public.is_admin());
 
 -- reports：管理员可读全部举报、可标记处理
+drop policy if exists "reports: admin read all"  on public.reports;
 create policy "reports: admin read all"  on public.reports for select using (public.is_admin());
+drop policy if exists "reports: admin handle"     on public.reports;
 create policy "reports: admin handle"     on public.reports for update using (public.is_admin());
 
 -- ----------------------------------------------------------------------------

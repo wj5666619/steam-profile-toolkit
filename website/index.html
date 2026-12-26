@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SteamCanvas · Steam 主页美化社区</title>
-<meta name="description" content="SteamCanvas 是 Steam 个人主页美化工具箱与互动社区：背景切割、GIF 压缩、五等分展柜、AI 抠图、批量获取背景与一键上传，分享展柜模板与成品作品。">
+<meta name="description" content="SteamCanvas 是 Steam 个人主页美化工具箱与互动社区：背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，分享展柜模板与成品作品。">
 <meta name="theme-color" content="#0e1622">
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="apple-touch-icon" href="assets/logo.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SteamCanvas">
 <meta property="og:title" content="SteamCanvas · Steam 主页美化社区">
-<meta property="og:description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。">
+<meta property="og:description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。">
 <meta property="og:url" content="https://wj5666619.github.io/steam-profile-toolkit/">
 <meta property="og:image" content="https://wj5666619.github.io/steam-profile-toolkit/assets/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -282,6 +282,10 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .card h3{font-size:17px;margin-bottom:8px}
 .card p{color:var(--muted);font-size:14px}
 .card .more{margin-top:14px;color:var(--acc);font-size:13px;font-weight:600}
+.cl-date{color:var(--muted);font-size:12px;font-weight:400;margin-left:6px}
+code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7px;padding:1px 6px;font-size:12.5px;color:var(--acc-light);font-family:ui-monospace,Consolas,monospace}
+.cl-items{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.7}
+.cl-items li{margin-bottom:6px}
 
 /* ===================== 空态 / 加载 / 失败 ===================== */
 .c-empty{grid-column:1/-1;text-align:center;padding:54px 20px;color:var(--muted);border:1px dashed var(--line-soft);border-radius:18px;background:var(--glass)}
@@ -414,6 +418,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <a href="#works" data-view="works">作品广场</a>
     <a href="#steam" data-view="steam">Steam背景</a>
     <a href="#features" data-view="features">功能</a>
+    <a href="#download" data-view="download">下载</a>
+    <a href="#changelog" data-view="changelog">更新日志</a>
   </div>
   <button class="nav-menu-btn" id="nav-menu-btn" aria-label="菜单">☰</button>
   <div class="nav-tools">
@@ -452,12 +458,12 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <div class="hero-badge"><img src="assets/logo.png" alt="Logo"></div>
     <span class="eyebrow">Steam Profile Studio</span>
     <h1>打造你的 <span class="grad">Steam 主页</span></h1>
-    <p>发现精美展柜模板，创作并分享你的个性化作品。背景切割、GIF 压缩、五等分展柜、AI 智能抠图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。</p>
+    <p>发现精美展柜模板，创作并分享你的个性化作品。背景切割、GIF 压缩、五等分展柜、AI 智能抠图、指南唱片动画、主页截图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。</p>
     <div class="hero-actions">
       <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">下载客户端</a>
     </div>
     <div class="hero-stats">
-      <div class="stat"><b>6</b><span>核心功能模块</span></div>
+      <div class="stat"><b>8</b><span>核心功能工具</span></div>
       <div class="stat"><b>7</b><span>可切换主题配色</span></div>
       <div class="stat"><b>AI</b><span>主体分割抠图</span></div>
       <div class="stat"><b>1</b><span>单文件桌面程序</span></div>
@@ -533,9 +539,71 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <!-- ===================== 视图：功能 ===================== -->
 <section class="view" id="view-features">
   <span class="eyebrow">Features</span>
-  <h2>六大功能，覆盖美化全流程</h2>
+  <h2>八项工具，覆盖美化全流程</h2>
   <p class="lead">每张卡片点击可查看详细说明；从素材获取到成品上传，全部在本地完成。</p>
   <div class="grid" id="feature-grid"></div>
+</section>
+
+<!-- ===================== 视图：下载安装 ===================== -->
+<section class="view" id="view-download">
+  <span class="eyebrow">Download</span>
+  <h2>下载与安装</h2>
+  <p class="lead">单文件桌面程序，免安装；提供自动更新下载物与手动便携包两种形态，外置资源随包分发。</p>
+  <div class="grid" style="margin-top:28px">
+    <div class="panel">
+      <h3>🟦 自动更新版（裸 exe）</h3>
+      <p>程序内「检查更新」下载并自动替换主程序；更新只换 exe，本地主题、模板与偏好保留不动。适合日常使用。</p>
+      <div class="tag-row"><span class="tag">自动更新</span><span class="tag">只换 exe</span><span class="tag">保留本地数据</span></div>
+    </div>
+    <div class="panel">
+      <h3>📦 便携包（zip）</h3>
+      <p>解压即用，内含主程序与外置 <code>data/</code> 资源（ffmpeg、gifsicle、抠图模型、模板）。拷到任意目录双击即可运行，适合离线环境或手动留存。</p>
+      <div class="tag-row"><span class="tag">解压即用</span><span class="tag">含外置资源</span><span class="tag">手动留存</span></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <h3>运行要求</h3>
+    <div class="stack">
+      <span class="tag">Windows 64 位</span>
+      <span class="tag">上传 / 管理功能需 Chrome 或 Edge</span>
+      <span class="tag">浏览器内已登录 Steam</span>
+    </div>
+    <p style="color:var(--muted);font-size:13.5px;margin-top:12px">切割、抠图、GIF 处理、五等分等本地功能不依赖浏览器；作品 / 工坊 / 指南上传与主页截图需要调用本机浏览器。</p>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <h3>安装步骤</h3>
+    <div class="note" style="margin-top:6px">
+      1. 在 Releases 下载便携包（zip）或裸 exe；<br>
+      2. 解压到任意目录，保持 exe 与 <code>data/</code> 同级；<br>
+      3. 双击 <code>SteamCanvas.exe</code> 启动，首次加载抠图模型需稍候；<br>
+      4. 首次使用上传功能时，按提示在专用浏览器窗口登录一次 Steam，登录态会留在本机。
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <h3>常见问题</h3>
+    <div class="note" style="margin-top:6px">
+      <b>网络超时 / 连接被拒：</b>在设置里配置代理，上传、获取背景与检查更新统一走该代理；国内直连 Steam 社区可能超时。<br><br>
+      <b>找不到 Chrome / Edge：</b>安装其中之一，或在设置里切换已安装的浏览器。<br><br>
+      <b>模型或 ffmpeg 缺失：</b>核对便携包 <code>data/</code> 目录是否完整解压；裸 exe 需与外置 <code>data/</code> 同级运行。<br><br>
+      <b>首次启动偏慢：</b>单文件程序首次解包并加载抠图模型，属正常现象，后续启动明显变快。
+    </div>
+  </div>
+
+  <div class="hero-actions" style="margin-top:28px">
+    <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">前往 Releases 下载</a>
+    <a class="btn ghost" href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">查看源码仓库</a>
+  </div>
+</section>
+
+<!-- ===================== 视图：更新日志 ===================== -->
+<section class="view" id="view-changelog">
+  <span class="eyebrow">Changelog</span>
+  <h2>更新日志</h2>
+  <p class="lead">最近版本的功能与修复记录；完整演进历史见源码仓库 CHANGELOG。</p>
+  <div class="grid" id="changelog-grid" style="margin-top:28px"></div>
 </section>
 
 <footer>
@@ -714,7 +782,7 @@ const FEATURES = [
    tags:["四种切片","官方几何","静态/动态","预览等于输出"]},
   {icon:"🖼️", title:"GIF 压缩转换",
    brief:"保持原始尺寸，按帧率 + 颜色数压缩，可转 GIF。",
-   detail:"在不改动画幅的前提下，通过帧率与颜色数下调压缩 GIF 体积，处理透明底与 Steam 末字节规范；支持视频转 GIF 与格式转换。",
+   detail:"在不改动画幅的前提下，通过帧率与颜色数下调压缩 GIF 体积，处理透明底与 Steam 末字节规范；支持视频转 GIF 与格式转换，gifsicle 无损二次优化。",
    tags:["保尺寸","颜色数压缩","透明底","视频转 GIF"]},
   {icon:"🖐️", title:"五等分",
    brief:"770×449 画布一次切 5 段展柜 GIF。",
@@ -724,10 +792,45 @@ const FEATURES = [
    brief:"CDN / steam.design / 网易云 / QQ 音乐封面批量抓取。",
    detail:"粘贴素材链接即可识别并批量下载封面背景；支持 CDN、steam.design、网易云音乐与 QQ 音乐封面解析，自动去重与命名。",
    tags:["多源识别","批量下载","封面解析","自动命名"]},
+  {icon:"💿", title:"指南唱片 / CD 动画",
+   brief:"封面与唱片两种对象，可调速度、缩放、透明底。",
+   detail:"为指南展柜创作封面与旋转唱片动画：选择素材后拖动定位、滚轮缩放、滑块微调；支持旋转速度、画面缩放、中心轴孔与透明底，导出 160×160 GIF 并直接发布指南。",
+   tags:["唱片动画","CD 旋转","透明底","160×160 GIF"]},
+  {icon:"📸", title:"主页截图",
+   brief:"浏览器打开个人主页，出静态长图或循环 GIF。",
+   detail:"在本机浏览器中打开 Steam 个人主页，截取整页静态长图，或录制循环 GIF；成品可直接作为背景或作品素材保存到输出目录。",
+   tags:["整页长图","循环 GIF","自动录制","本地保存"]},
   {icon:"🚀", title:"上传与管理",
-   brief:"Selenium 上传作品 / 工坊 / 指南，批量预览删除。",
-   detail:"通过浏览器自动化完成艺术作品、创意工坊与指南上传；可在管理器中批量预览自己的三类作品并删除。需本机 Chrome / Edge 并登录 Steam。",
-   tags:["Selenium","作品/工坊/指南","批量预览","批量删除"]}
+   brief:"作品 / 工坊 / 指南上传，可挂展柜，登录态留存本机。",
+   detail:"通过浏览器自动化完成艺术作品、创意工坊与指南上传；作品可直接挂到个人工坊展柜，自动选空槽或确认覆盖。登录态与凭证留在本机专用目录，下次免重复扫码；管理器内可批量预览、删除并上展柜。",
+   tags:["Selenium","作品/工坊/指南","挂展柜","持久 profile"]}
+];
+
+/* ===================== 静态更新日志 ===================== */
+const CHANGELOGS = [
+  {version:"v2.1.3", date:"2026-12-26", tags:["功能","修复"], items:[
+    "作品管理：工坊工具产出物可直接挂到个人工坊展柜，自动选空槽或确认覆盖。",
+    "浏览器上传 / 管理链路统一走设置代理，修复国内直连 Steam 社区超时堵塞。",
+    "GIF 压缩接入 gifsicle 无损二次优化；崩溃日志按大小轮转；配置与文字模板改为原子写。",
+    "上传浏览器接入持久 profile，下次免重复扫码；主窗口与产物名统一为 SteamCanvas。"
+  ]},
+  {version:"v2.1.2", date:"", tags:["修复"], items:[
+    "GIF / 视频转 GIF：组件缺失或文件被移动/删除时给出可照着处理的中文原因；失败/取消进度不再误显示 100%。",
+    "检查更新：清单源在 Release 资产缺失时回退 main 分支 raw 源；更新与下载统一走设置代理；SSL 握手失败给出明确提示。",
+    "关于页与头像统一复用公共加载逻辑，资源缺失正确回退占位。"
+  ]},
+  {version:"v2.1.1", date:"", tags:["增强","自检"], items:[
+    "基于上游 SteamNeko v2.1 本地复刻与增强：环境自检纳入抠图模型、onnxruntime、本机浏览器（Chrome / Edge）到位检查。",
+    "抠图缺模型或缺运行库时给出可照着处理的中文提示并禁用入口；启动检查更新默认关闭，可在设置里打开并持久化偏好。",
+    "依赖拆分为运行 / 打包两份，补充源码运行与打包文档。"
+  ]},
+  {version:"v2.0", date:"", tags:["新功能"], items:[
+    "网站上线；新增作图坊。"
+  ]},
+  {version:"v1.5", date:"", tags:["编辑增强"], items:[
+    "图层双缩略图、图片与蒙版解除关联、模板撤销重做、文字描边与抠图按住对比。",
+    "图层蒙版支持自由套索、形状组合、画笔修边与羽化。"
+  ]}
 ];
 
 /* ===================== 状态 ===================== */
@@ -1636,6 +1739,18 @@ FEATURES.forEach(function(f, i){
   featureGrid.appendChild(c);
 });
 
+/* 更新日志卡片 */
+var changelogGrid = el("changelog-grid");
+CHANGELOGS.forEach(function(v){
+  var c = document.createElement("div");
+  c.className = "card";
+  var tags = v.tags.map(function(t){ return '<span class="tag">' + escapeHtml(t) + "</span>"; }).join("");
+  var date = v.date ? '<span class="cl-date">' + escapeHtml(v.date) + "</span>" : "";
+  var items = v.items.map(function(it){ return "<li>" + escapeHtml(it) + "</li>"; }).join("");
+  c.innerHTML = '<h3>' + escapeHtml(v.version) + " " + date + '</h3><div class="tag-row">' + tags + '</div><ul class="cl-items">' + items + "</ul>";
+  changelogGrid.appendChild(c);
+});
+
 var modalMask = el("modal-mask");
 function openModal(i){
   var f = FEATURES[i];
@@ -2213,7 +2328,7 @@ el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter")
 ["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
 
 /* ===================== 路由 ===================== */
-var views = ["home","templates","works","steam","profile","features"];
+var views = ["home","templates","works","steam","profile","features","download","changelog"];
 var pendingPostId = null;
 function showView(name){
   if(views.indexOf(name) < 0) name = "home";

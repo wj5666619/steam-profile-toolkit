@@ -54,7 +54,8 @@ function Invoke-GitHub {
 
 # --- 收集站点文件 ---
 $files = Get-ChildItem -LiteralPath $Source -Recurse -File | Where-Object {
-    $_.Extension.ToLower() -notin @(".pyc", ".log")
+    $rel = $_.FullName.Substring($Source.Length + 1)
+    $_.Extension.ToLower() -notin @(".pyc", ".log") -and -not $rel.StartsWith("supabase\")
 } | Sort-Object FullName
 
 Write-Host ("site files: " + $files.Count)

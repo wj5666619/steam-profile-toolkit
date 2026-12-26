@@ -7,13 +7,13 @@ import re
 
 
 # 对外显示名与版本号。
-APP_TITLE = "SteamCanvas · Steam 主页美化工具箱  v2.1.3"
+APP_TITLE = "SteamCanvas · Steam 主页美化工具箱  v2.1.4"
 
 
 # ---------------------------------------------------------------- 更新配置 ----
 # 对外发布版本（设置页与检查更新显示）。version.json 里 version 字段
 # 比它大就提醒用户更新。发版时只改这里一个数字即可。
-APP_VERSION = "2.1.3"
+APP_VERSION = "2.1.4"
 
 # 对外可执行产物文件名（不含扩展名）。注意：这只是打包后 exe 的文件名，
 # 内部 Python 包目录、协议 scheme、import 名、扩展目录名仍是 wj5666619，不要混。

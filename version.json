@@ -1,14 +1,15 @@
 {
-  "version": "2.1.3",
+  "version": "2.1.4",
   "date": "2026-12-26",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.3/wj5666619-2.1.3.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.3/wj5666619-2.1.3.exe",
-  "sha256": "bae2b55d03bf45b9ab8d2b1a0d5410c01efe28f54259864f30be8b2634b1c28a",
-  "size": 97955108,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.4/SteamCanvas-2.1.4.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.4/SteamCanvas-2.1.4.exe",
+  "sha256": "cb013fc86a2b1fa50f0eb29abc2ce1edb8e936c385386e281cd61e53688e133a",
+  "size": 65744699,
   "kind": "exe",
   "changelog": [
-    "作品管理：工坊工具产出物可直接挂到个人工坊展柜，自动选空槽或确认覆盖",
-    "浏览器上传/管理链路统一走设置代理，修复国内直连 Steam 社区超时堵塞"
+    "桌面端设置→账号页登录官网社区账号，同步官网头像到关于页与右上角，启动静默刷新。",
+    "官网新增隐藏管理员后台：作品隐藏/公开/删除、评论删除、举报处理、用户封禁解禁。",
+    "移除内置演示背景；桌面端裁剪冗余模块并量化模型，便携包瘦身。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

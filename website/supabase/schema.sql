@@ -12,6 +12,8 @@ create table public.profiles (
   username    text unique not null,
   nickname    text,
   avatar      text,
+  bio         text,                            -- 个人简介（≤200 字）
+  status      text,                            -- 个性签名 / 说说（≤60 字）
   level       smallint not null default 0,   -- 0 新人 / 1 青铜 / 2 白银 / 3 黄金创作者
   created_at  timestamptz not null default now()
 );
@@ -33,6 +35,7 @@ create table public.posts (
   downloads   int not null default 0,
   likes       int not null default 0,
   favs        int not null default 0,
+  views       int not null default 0,       -- 浏览量
   status      text not null default 'public' check (status in ('public','private','draft')),
   created_at  timestamptz not null default now()
 );
@@ -80,6 +83,38 @@ create table public.comments (
 
 create index comments_post_idx on public.comments (post_id, created_at asc);
 
+-- ----------------------------------------------------------------------------
+-- 5. 举报表：作品或评论二选一被举报，记录举报人 / 理由 / 补充说明
+-- ----------------------------------------------------------------------------
+create table public.reports (
+  id          uuid primary key default gen_random_uuid(),
+  post_id     uuid references public.posts(id) on delete cascade,
+  comment_id  uuid references public.comments(id) on delete cascade,
+  reporter_id uuid not null references public.profiles(id) on delete cascade,
+  reason      text not null,
+  detail      text,
+  created_at  timestamptz not null default now(),
+  check (post_id is not null or comment_id is not null)
+);
+
+create index reports_post_idx    on public.reports (post_id);
+create index reports_comment_idx on public.reports (comment_id);
+
+-- ----------------------------------------------------------------------------
+-- 6. 私信表：收发双方成对；read 由接收方标记
+-- ----------------------------------------------------------------------------
+create table public.messages (
+  id            uuid primary key default gen_random_uuid(),
+  sender_id     uuid not null references public.profiles(id) on delete cascade,
+  recipient_id  uuid not null references public.profiles(id) on delete cascade,
+  body          text not null,
+  read          boolean not null default false,
+  created_at    timestamptz not null default now(),
+  check (sender_id <> recipient_id)
+);
+
+create index messages_thread_idx on public.messages (sender_id, recipient_id, created_at desc);
+
 -- ============================================================================
 -- RLS：公开可读公开作品；本人可写自己的资料 / 作品 / 互动；评论公开读、本人写
 -- ============================================================================
@@ -89,6 +124,8 @@ alter table public.likes    enable row level security;
 alter table public.favorites enable row level security;
 alter table public.follows  enable row level security;
 alter table public.comments enable row level security;
+alter table public.reports  enable row level security;
+alter table public.messages enable row level security;
 
 -- profiles：所有人可读，本人可改
 create policy "profiles: read public"   on public.profiles for select using (true);
@@ -120,30 +157,46 @@ create policy "comments: read"  on public.comments for select using (true);
 create policy "comments: create" on public.comments for insert with check (auth.uid() = author_id);
 create policy "comments: delete own" on public.comments for delete using (auth.uid() = author_id);
 
+-- reports：举报人可提交、可读自己提交的记录；处理与裁定在后台完成
+create policy "reports: insert own" on public.reports for insert with check (auth.uid() = reporter_id);
+create policy "reports: read own"   on public.reports for select using (auth.uid() = reporter_id);
+
+-- messages：收发双方可读；发送方可写；接收方可标记已读
+create policy "messages: read participant" on public.messages for select
+  using (auth.uid() = sender_id or auth.uid() = recipient_id);
+create policy "messages: insert own"  on public.messages for insert
+  with check (auth.uid() = sender_id);
+create policy "messages: read mark"    on public.messages for update
+  using (auth.uid() = recipient_id) with check (auth.uid() = recipient_id);
+
 -- ----------------------------------------------------------------------------
 -- 基础角色授权：anon 公开读，authenticated 写；上方 RLS 策略再限定本人
 -- （新建表不会自动继承默认 GRANT，需手动授予 anon / authenticated）
 -- ----------------------------------------------------------------------------
 grant usage on schema public to anon, authenticated;
-grant select on public.profiles, posts, likes, favorites, follows, comments to anon, authenticated;
+grant select on public.profiles, posts, likes, favorites, follows, comments, reports, messages to anon, authenticated;
 grant insert, update, delete on public.posts to authenticated;
 grant insert, update, delete on public.likes, favorites, follows, comments to authenticated;
+grant insert on public.reports to authenticated;
+grant insert, update on public.messages to authenticated;
 grant insert, update on public.profiles to authenticated;
 
 -- ============================================================================
 -- 触发器：新用户注册自动建 profile；点赞/收藏/评论变动同步冗余计数
 -- ============================================================================
 
--- 注册建档：从 auth.users 的 raw_user_meta_data 取 username/nickname/avatar
+-- 注册建档：从 auth.users 的 raw_user_meta_data 取 username/nickname/avatar/bio/status
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, username, nickname, avatar)
+  insert into public.profiles (id, username, nickname, avatar, bio, status)
   values (
     new.id,
     coalesce(new.raw_user_meta_data->>'username', split_part(new.email, '@', 1)),
     new.raw_user_meta_data->>'nickname',
-    new.raw_user_meta_data->>'avatar'
+    new.raw_user_meta_data->>'avatar',
+    new.raw_user_meta_data->>'bio',
+    new.raw_user_meta_data->>'status'
   )
   on conflict (id) do nothing;
   return new;

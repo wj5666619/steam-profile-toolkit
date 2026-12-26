@@ -177,6 +177,8 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .profile-head .ph-who{flex:1;min-width:0}
 .profile-head .ph-name{font-size:20px;font-weight:800}
 .profile-head .ph-meta{color:var(--muted);font-size:13px;margin-top:4px;display:flex;gap:8px;align-items:center}
+.profile-head .ph-status{color:var(--acc-light);font-size:13.5px;margin-top:5px}
+.profile-head .ph-bio{color:var(--muted);font-size:13.5px;margin-top:5px;line-height:1.6;max-width:560px;white-space:pre-wrap;word-break:break-word}
 .level-badge{display:inline-flex;padding:2px 9px;border-radius:8px;font-size:11px;font-weight:600}
 .level-0{background:rgba(148,163,184,.18);color:#cbd5e1}
 .level-1{background:rgba(196,157,107,.2);color:#e6c89a}
@@ -274,6 +276,8 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .comment .c-body{flex:1;min-width:0}
 .comment .c-head{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
 .comment .c-text{font-size:14px;margin-top:3px;word-break:break-word}
+.comment .report-link{margin-left:auto;background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;padding:2px 6px;border-radius:8px}
+.comment .report-link:hover{color:#f87171;background:var(--glass)}
 .comment-box{display:flex;gap:10px;margin-top:14px}
 .comment-box input{flex:1;background:var(--glass);border:1px solid var(--line-soft);border-radius:12px;padding:10px 13px;color:var(--text);outline:none;font-family:inherit}
 .comments-empty{color:var(--muted);font-size:13px;padding:8px 0}
@@ -422,6 +426,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <div class="ph-who">
       <div class="ph-name" id="ph-name">—</div>
       <div class="ph-meta" id="ph-meta"></div>
+      <div class="ph-status" id="ph-status"></div>
+      <div class="ph-bio" id="ph-bio"></div>
     </div>
     <button class="follow-btn" id="ph-follow" hidden>关注</button>
   </div>
@@ -545,6 +551,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       </button>
       <input type="file" id="pe-avatar-file" accept="image/png,image/jpeg,image/webp" hidden>
       <div class="form-row"><label>昵称（展示用）</label><input id="pe-nickname" type="text" maxlength="24" placeholder="展示昵称"></div>
+      <div class="form-row"><label>个性签名（说说）</label><input id="pe-status" type="text" maxlength="60" placeholder="一句话展示当前状态"></div>
+      <div class="form-row"><label>个人简介</label><textarea id="pe-bio" maxlength="200" rows="3" placeholder="介绍一下自己，展示在公开主页"></textarea></div>
       <div class="pw-divider">修改密码（留空则不更改）</div>
       <div class="form-row"><label>新密码</label><input id="pe-password" type="password" autocomplete="new-password" maxlength="72" placeholder="至少 6 位，留空不修改"></div>
       <div class="form-row"><label>确认新密码</label><input id="pe-password2" type="password" autocomplete="new-password" maxlength="72" placeholder="再次输入新密码"></div>
@@ -552,6 +560,27 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="form-actions"><button class="btn primary" id="pe-submit">保存</button></div>
       <div class="form-hint">头像上传至公开图床，建议方形 PNG；昵称可随时修改，用户名不可更改。</div>
     </div>
+  </div>
+</div>
+
+<!-- ===================== 举报 ===================== -->
+<div class="modal-mask" id="report-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="report-mask">×</button>
+    <h3>举报</h3>
+    <div class="form-row"><label>举报对象</label><div id="report-label" class="form-hint" style="margin:0"></div></div>
+    <div class="form-row"><label>理由</label>
+      <select id="report-reason">
+        <option>垃圾广告 / 引流</option>
+        <option>违规不适内容</option>
+        <option>抄袭 / 侵权</option>
+        <option>骚扰 / 辱骂人身攻击</option>
+        <option>其他</option>
+      </select>
+    </div>
+    <div class="form-row"><label>补充说明（可选）</label><textarea id="report-detail" maxlength="300" rows="3" placeholder="补充具体情况，便于处理"></textarea></div>
+    <div class="form-err" id="report-err"></div>
+    <div class="form-actions"><button class="btn" data-close="report-mask">取消</button><button class="btn primary" id="report-submit">提交举报</button></div>
   </div>
 </div>
 
@@ -680,7 +709,8 @@ function normalizeIssue(it){
     author: (it.user && it.user.login) || "guest",
     avatar: it.user && it.user.avatar_url,
     level: 0,
-    likes: 0, downloads: 0, favs: 0,
+    likes: 0, downloads: 0, favs: 0, views: 0,
+    bio: "", status: "",
     tags: [],
     desc: plainText(it.body).slice(0, 100),
     url: it.html_url,
@@ -701,7 +731,7 @@ async function loadFromSupabase(){
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const { data, error } = await sb
     .from("posts")
-    .select("*, profiles!author_id(username,nickname,avatar,level)")
+    .select("*, profiles!author_id(username,nickname,avatar,level,bio,status)")
     .eq("status", "public")
     .order("created_at", { desc: true });
   if(error) throw new Error(error.message);
@@ -716,7 +746,10 @@ async function loadFromSupabase(){
       author: pf.nickname || pf.username || "guest",
       avatar: pf.avatar,
       level: pf.level || 0,
+      bio: pf.bio || "",
+      status: pf.status || "",
       likes: p.likes || 0, downloads: p.downloads || 0, favs: p.favs || 0,
+      views: p.views || 0,
       tags: p.tags || [],
       desc: p.body || "",
       url: "#",
@@ -785,7 +818,7 @@ async function sbEnsureProfile(){
   if(!sbUser){ sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; syncAuthBtn(); return false; }
   try{
     const { data, error } = await sbClient.from("profiles")
-      .select("username,nickname,avatar,level").eq("id", sbUser.id).maybeSingle();
+      .select("username,nickname,avatar,level,bio,status").eq("id", sbUser.id).maybeSingle();
     if(error || !data){
       await sbClient.auth.signOut();
       sbUser = null; sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = "";
@@ -797,6 +830,16 @@ async function sbEnsureProfile(){
     syncAuthBtn();
     return true;
   }catch(e){ return false; }
+}
+
+async function sbFetchProfile(authorId){
+  if(!SB_ENABLED || !authorId) return null;
+  try{
+    const sb = await getSb();
+    const { data } = await sb.from("profiles")
+      .select("username,nickname,avatar,level,bio,status").eq("id", authorId).maybeSingle();
+    return data || null;
+  }catch(e){ return null; }
 }
 
 async function sbLoadFavorites(){
@@ -958,6 +1001,38 @@ async function sbAddComment(postId, body, parentId){
   if(error) throw error;
 }
 
+/* 举报：作品或评论二选一，记录举报人 / 理由 / 补充说明 */
+let reportTarget = null;
+async function sbReport(postId, commentId, reason, detail){
+  const sb = await getSb();
+  const row = { reporter_id: sbUser.id, reason: reason, detail: detail || null };
+  if(postId) row.post_id = postId;
+  if(commentId) row.comment_id = commentId;
+  const { error } = await sb.from("reports").insert(row);
+  if(error) throw error;
+}
+function openReport(target){
+  if(!(SB_ENABLED && sbUser)){ openAuth("signin"); return; }
+  reportTarget = target;
+  el("report-label").textContent = target.label || "";
+  el("report-detail").value = "";
+  el("report-err").textContent = "";
+  el("report-reason").selectedIndex = 0;
+  el("report-mask").classList.add("open");
+}
+async function submitReport(){
+  if(!reportTarget) return;
+  const reason = el("report-reason").value;
+  const detail = el("report-detail").value.trim();
+  const btn = el("report-submit"); btn.disabled = true; btn.textContent = "提交中…";
+  try{
+    await sbReport(reportTarget.postId, reportTarget.commentId, reason, detail);
+    closeMask("report-mask");
+    alert("已提交举报，感谢反馈");
+  }catch(e){ el("report-err").textContent = friendlyErr(e); }
+  finally{ btn.disabled = false; btn.textContent = "提交举报"; }
+}
+
 /* 发布：封面先上传到 post-images 桶，再写 posts 表 */
 async function sbPublishPost(payload, coverFile){
   const sb = await getSb();
@@ -1025,7 +1100,7 @@ function cardHtml(p){
       '<span class="like-tag">♥ ' + p.likes + "</span></div>";
   var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="">' : "";
   var desc = p.desc ? '<div class="desc">' + escapeHtml(p.desc) + "</div>" : "";
-  var stats = '<div class="p-stats"><span>⬇ <b>' + p.downloads + "</b></span><span>★ <b>" + p.favs + "</b></span></div>";
+  var stats = '<div class="p-stats"><span>⬇ <b>' + p.downloads + "</b></span><span>★ <b>" + p.favs + "</b></span><span>👁 <b>" + (p.views || 0) + "</b></span></div>";
   var authorLink = p.author_id
     ? '<button class="author-link" data-author-id="' + p.author_id + '" data-author-name="' + escapeHtml(p.author) + '" data-author-avatar="' + escapeHtml(p.avatar || "") + '" data-author-level="' + p.level + '">' + avatar + '<span>' + escapeHtml(p.author) + "</span></button>"
     : avatar + '<span class="author">' + escapeHtml(p.author) + "</span>";
@@ -1082,18 +1157,37 @@ function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); syncFollowStats(
 function openProfile(authorId, name, avatar, level){
   if(!authorId) return;
   profileUserId = authorId;
-  profileAuthor = { name: name || "guest", avatar: avatar || "", level: level || 0 };
+  var seed = posts.find(function(p){ return String(p.author_id) === String(authorId); });
+  profileAuthor = {
+    name: name || (seed && seed.author) || "guest",
+    avatar: avatar || (seed && seed.avatar) || "",
+    level: level || (seed && seed.level) || 0,
+    bio: (seed && seed.bio) || "",
+    status: (seed && seed.status) || ""
+  };
   viewScope = "author";
   renderProfile();
   showView("profile");
+  sbFetchProfile(authorId).then(function(d){
+    if(!d) return;
+    profileAuthor.bio = d.bio || "";
+    profileAuthor.status = d.status || "";
+    if(d.nickname || d.username) profileAuthor.name = d.nickname || d.username;
+    if(d.avatar) profileAuthor.avatar = d.avatar;
+    if(typeof d.level === "number") profileAuthor.level = d.level;
+    renderProfile();
+  });
 }
 function renderProfile(){
   if(!profileUserId) return;
   var n = el("ph-name"), m = el("ph-meta"), av = el("ph-avatar"), fb = el("ph-follow");
+  var st = el("ph-status"), bio = el("ph-bio");
   n.textContent = profileAuthor.name || "guest";
   av.src = profileAuthor.avatar || "assets/logo.png";
   var count = posts.filter(function(p){ return p.author_id === profileUserId; }).length;
   m.innerHTML = levelBadge(profileAuthor.level) + " · 作品 " + count;
+  if(st){ st.textContent = profileAuthor.status || ""; st.style.display = profileAuthor.status ? "" : "none"; }
+  if(bio){ bio.textContent = profileAuthor.bio || ""; bio.style.display = profileAuthor.bio ? "" : "none"; }
   var me = !!(sbUser && profileUserId === sbUser.id);
   fb.hidden = me;
   if(!me){
@@ -1340,7 +1434,18 @@ function openDetail(p){
   detailPost = p;
   renderDetail();
   el("detail-mask").classList.add("open");
-  if(p.source === "supabase"){ loadDetailComments(); loadDetailState(); }
+  if(p.source === "supabase"){ loadDetailComments(); loadDetailState(); bumpViews(); }
+}
+async function bumpViews(){
+  var p = detailPost; if(!p || p.source !== "supabase") return;
+  try{
+    const sb = await getSb();
+    const pid = String(p.id).replace(/^sb-/, "");
+    const nv = (p.views || 0) + 1;
+    await sb.from("posts").update({ views: nv }).eq("id", pid);
+    p.views = nv;
+    const v = el("d-views-cnt"); if(v) v.textContent = nv;
+  }catch(e){ /* 浏览量失败静默，不影响浏览 */ }
 }
 function renderDetail(){
   var p = detailPost; if(!p) return;
@@ -1361,12 +1466,18 @@ function renderDetail(){
     '<div class="detail-actions">' +
       '<button class="act-btn" id="d-like">♥ <span class="cnt" id="d-like-cnt">' + p.likes + "</span></button>" +
       '<button class="act-btn" id="d-fav">★ <span class="cnt" id="d-fav-cnt">' + p.favs + "</span></button>" +
+      '<span class="act-btn">👁 <span class="cnt" id="d-views-cnt">' + (p.views || 0) + "</span></span>" +
+      '<button class="act-btn" id="d-report">⚠ 举报</button>' +
       '<button class="act-btn" id="d-dl">⬇ 下载</button>' +
     "</div>" +
     '<div class="comments" id="d-comments"></div>';
   el("d-like").addEventListener("click", onToggleLike);
   el("d-fav").addEventListener("click", onToggleFav);
   el("d-dl").addEventListener("click", function(){ if(p.url && p.url !== "#") window.open(p.url, "_blank", "noopener"); });
+  var dr = el("d-report");
+  if(dr) dr.addEventListener("click", function(){
+    openReport({ postId: String(p.id).replace(/^sb-/, ""), commentId: null, label: "作品《" + p.title + "》" });
+  });
   var fb = el("d-follow");
   if(fb) fb.addEventListener("click", function(){ sbToggleFollow(p.author_id); });
   var dl = el("detail-body").querySelector(".author-link");
@@ -1423,10 +1534,16 @@ function renderComments(rows){
       var pf = c.profiles || {};
       var nm = pf.nickname || pf.username || "guest";
       var av = pf.avatar ? '<img class="avatar" src="' + pf.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
-      return '<div class="comment">' + av + '<div class="c-body"><div class="c-head">' + escapeHtml(nm) + '</div><div class="c-text">' + escapeHtml(c.body) + "</div></div></div>";
+      var reportBtn = c.id ? '<button class="report-link" data-comment-id="' + c.id + '">举报</button>' : "";
+      return '<div class="comment">' + av + '<div class="c-body"><div class="c-head">' + escapeHtml(nm) + reportBtn + '</div><div class="c-text">' + escapeHtml(c.body) + "</div></div></div>";
     }).join("");
     box.innerHTML = html + commentsBox();
   }
+  box.querySelectorAll(".report-link[data-comment-id]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      openReport({ postId: String(detailPost.id).replace(/^sb-/, ""), commentId: btn.dataset.commentId, label: "该评论" });
+    });
+  });
   var send = el("d-comment-send");
   if(send) send.addEventListener("click", submitComment);
   var inp = el("d-comment");
@@ -1500,6 +1617,8 @@ function openProfileEdit(){
   if(!SB_ENABLED || !sbUser || !sbProfile){ openAuth("signin"); return; }
   peAvatarFile = null;
   el("pe-nickname").value = sbProfile.nickname || sbProfile.username || "";
+  el("pe-status").value = sbProfile.status || "";
+  el("pe-bio").value = sbProfile.bio || "";
   el("pe-avatar").src = sbProfile.avatar || "assets/logo.png";
   el("pe-password").value = ""; el("pe-password2").value = "";
   el("pe-err").textContent = "";
@@ -1520,6 +1639,8 @@ async function saveProfile(){
   const sb = await getSb();
   const errEl = el("pe-err");
   const nickname = el("pe-nickname").value.trim();
+  const status = el("pe-status").value.trim();
+  const bio = el("pe-bio").value.trim();
   if(!nickname){ errEl.textContent = "请填写昵称"; return; }
   const pwd1 = el("pe-password").value, pwd2 = el("pe-password2").value;
   if(pwd1 || pwd2){
@@ -1537,13 +1658,14 @@ async function saveProfile(){
       avatar = sb.storage.from("post-images").getPublicUrl(path).data.publicUrl;
     }
     const { error } = await sb.from("profiles")
-      .update({ nickname: nickname, avatar: avatar }).eq("id", sbUser.id);
+      .update({ nickname: nickname, avatar: avatar, status: status, bio: bio }).eq("id", sbUser.id);
     if(error) throw error;
     if(pwd1){
       const pw = await sb.auth.updateUser({ password: pwd1 });
       if(pw.error) throw pw.error;
     }
     sbProfile.nickname = nickname; sbProfile.avatar = avatar;
+    sbProfile.status = status; sbProfile.bio = bio;
     closeMask("profile-mask");
     syncAuthBtn();
     loadPosts().then(renderAll);
@@ -1552,6 +1674,7 @@ async function saveProfile(){
 }
 bindAvatarPick();
 el("pe-submit").addEventListener("click", saveProfile);
+el("report-submit").addEventListener("click", submitReport);
 el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); });
 ["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
 

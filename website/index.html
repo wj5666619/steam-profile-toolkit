@@ -335,6 +335,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
           <div><b id="u-posts">0</b><span>动态</span></div>
         </div>
         <button class="u-item" id="u-edit">✏️ 编辑资料</button>
+        <button class="u-item" id="u-feed">🗂️ 关注动态</button>
         <button class="u-item" id="u-mine">🖼️ 我的作品</button>
         <button class="u-item" id="u-favs">★ 我的收藏</button>
         <button class="u-item danger" id="u-logout">⎋ 退出登录</button>
@@ -991,8 +992,10 @@ function plazaPosts(plaza){
   var st = plazaState[plaza];
   var cfg = PLAZAS[plaza];
   var list = posts.filter(function(p){ return cfg.types.indexOf(p.type) >= 0; });
+  if(viewScope === "follow") list = posts.slice();
   if(viewScope === "mine") list = list.filter(function(p){ return p.author_id && sbUser && p.author_id === sbUser.id; });
   if(viewScope === "favs") list = list.filter(function(p){ return favPostIds.has(String(String(p.id).replace(/^sb-/, ""))); });
+  if(viewScope === "follow") list = list.filter(function(p){ return p.author_id && followIds.has(String(p.author_id)); });
   if(viewScope === "author") list = list.filter(function(p){ return p.author_id && p.author_id === profileUserId; });
   if(st.filter !== "all") list = list.filter(function(p){ return p.type === st.filter; });
   list = list.filter(function(p){ return matchQuery(p, st.q); });
@@ -1040,7 +1043,12 @@ function renderPlaza(plaza){
     return;
   }
   if(list.length === 0){
-    grid.innerHTML = '<div class="c-empty"><div class="big">🎨</div><div>该分类下暂无内容。</div></div>';
+    var emptyText = "该分类下暂无内容。";
+    if(viewScope === "follow") emptyText = "还没有关注的创作者，去广场逛逛吧。";
+    else if(viewScope === "mine") emptyText = "你还没有发布作品。";
+    else if(viewScope === "favs") emptyText = "还没有收藏的作品。";
+    else if(viewScope === "author") emptyText = "该作者暂无作品。";
+    grid.innerHTML = '<div class="c-empty"><div class="big">🎨</div><div>' + emptyText + "</div></div>";
     return;
   }
   grid.innerHTML = "";
@@ -1457,6 +1465,9 @@ el("nav-auth").addEventListener("click", function(e){
 });
 document.addEventListener("click", function(){ closeUserDrop(); });
 
+el("u-feed").addEventListener("click", function(){
+  viewScope = "follow"; closeUserDrop(); showView("works"); renderAll();
+});
 el("u-mine").addEventListener("click", function(){
   viewScope = "mine"; closeUserDrop(); showView("works"); renderAll();
 });

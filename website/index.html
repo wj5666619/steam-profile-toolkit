@@ -96,6 +96,8 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .follow-item .f-meta{font-size:12px;color:var(--muted);margin-top:2px}
 .follow-item .follow-btn{margin-left:0}
 .profile-edit{margin-top:14px}
+.pw-divider{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--muted);font-size:12.5px}
+.pw-divider::before,.pw-divider::after{content:"";flex:1;height:1px;background:var(--line-soft)}
 .avatar-pick{display:block;margin:0 auto 16px;width:72px;height:72px;border-radius:50%;border:1px dashed var(--line-soft);background:var(--glass-2);padding:0;cursor:pointer;overflow:hidden;transition:.15s}
 .avatar-pick:hover{border-color:var(--acc)}
 .avatar-pick img{width:100%;height:100%;object-fit:cover}
@@ -536,6 +538,9 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       </button>
       <input type="file" id="pe-avatar-file" accept="image/png,image/jpeg,image/webp" hidden>
       <div class="form-row"><label>昵称（展示用）</label><input id="pe-nickname" type="text" maxlength="24" placeholder="展示昵称"></div>
+      <div class="pw-divider">修改密码（留空则不更改）</div>
+      <div class="form-row"><label>新密码</label><input id="pe-password" type="password" autocomplete="new-password" maxlength="72" placeholder="至少 6 位，留空不修改"></div>
+      <div class="form-row"><label>确认新密码</label><input id="pe-password2" type="password" autocomplete="new-password" maxlength="72" placeholder="再次输入新密码"></div>
       <div class="form-err" id="pe-err"></div>
       <div class="form-actions"><button class="btn primary" id="pe-submit">保存</button></div>
       <div class="form-hint">头像上传至公开图床，建议方形 PNG；昵称可随时修改，用户名不可更改。</div>
@@ -571,6 +576,7 @@ const SORTS = [
   { id:"recommend", label:"综合推荐" },
   { id:"new",      label:"最新发布" },
   { id:"likes",    label:"最多点赞" },
+  { id:"favs",     label:"最多收藏" },
   { id:"downloads",label:"最多下载" }
 ];
 
@@ -975,6 +981,7 @@ function sortPosts(list, sort){
   switch(sort){
     case "new":       arr.sort(function(a,b){ return (b.createdAt||"").localeCompare(a.createdAt||""); }); break;
     case "likes":     arr.sort(function(a,b){ return b.likes - a.likes; }); break;
+    case "favs":      arr.sort(function(a,b){ return b.favs - a.favs; }); break;
     case "downloads": arr.sort(function(a,b){ return b.downloads - a.downloads; }); break;
     default:          arr.sort(function(a,b){ return (b.likes + b.favs) - (a.likes + a.favs); });
   }
@@ -1477,6 +1484,7 @@ function openProfileEdit(){
   peAvatarFile = null;
   el("pe-nickname").value = sbProfile.nickname || sbProfile.username || "";
   el("pe-avatar").src = sbProfile.avatar || "assets/logo.png";
+  el("pe-password").value = ""; el("pe-password2").value = "";
   el("pe-err").textContent = "";
   el("profile-mask").classList.add("open");
 }
@@ -1496,6 +1504,11 @@ async function saveProfile(){
   const errEl = el("pe-err");
   const nickname = el("pe-nickname").value.trim();
   if(!nickname){ errEl.textContent = "请填写昵称"; return; }
+  const pwd1 = el("pe-password").value, pwd2 = el("pe-password2").value;
+  if(pwd1 || pwd2){
+    if(pwd1.length < 6){ errEl.textContent = "新密码至少 6 位"; return; }
+    if(pwd1 !== pwd2){ errEl.textContent = "两次输入的新密码不一致"; return; }
+  }
   const btn = el("pe-submit"); btn.disabled = true; btn.textContent = "保存中…";
   try{
     let avatar = sbProfile.avatar || "";
@@ -1509,6 +1522,10 @@ async function saveProfile(){
     const { error } = await sb.from("profiles")
       .update({ nickname: nickname, avatar: avatar }).eq("id", sbUser.id);
     if(error) throw error;
+    if(pwd1){
+      const pw = await sb.auth.updateUser({ password: pwd1 });
+      if(pw.error) throw pw.error;
+    }
     sbProfile.nickname = nickname; sbProfile.avatar = avatar;
     closeMask("profile-mask");
     syncAuthBtn();
@@ -1519,6 +1536,7 @@ async function saveProfile(){
 bindAvatarPick();
 el("pe-submit").addEventListener("click", saveProfile);
 el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); });
+["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
 
 /* ===================== 路由 ===================== */
 var views = ["home","templates","works","steam","profile","features","gallery","about"];

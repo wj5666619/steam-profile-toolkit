@@ -1,0 +1,2732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SteamCanvas · Steam 主页美化社区</title>
+<meta name="description" content="SteamCanvas 是 Steam 个人主页美化工具箱与互动社区：背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，分享展柜模板与成品作品。">
+<meta name="theme-color" content="#0e1622">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="apple-touch-icon" href="assets/logo.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SteamCanvas">
+<meta property="og:title" content="SteamCanvas · Steam 主页美化社区">
+<meta property="og:description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。">
+<meta property="og:url" content="https://wj5666619.github.io/steam-profile-toolkit/">
+<meta property="og:image" content="https://wj5666619.github.io/steam-profile-toolkit/assets/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SteamCanvas · Steam 主页美化社区">
+<meta name="twitter:description" content="Steam 个人主页美化工具箱与互动社区。">
+<meta name="twitter:image" content="https://wj5666619.github.io/steam-profile-toolkit/assets/hero.jpg">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+/* ===================== 基础与变量 ===================== */
+:root{
+  --bg-0:#0e1622; --bg-1:#152233; --bg-2:#1b2c40;
+  --text:#e8f1f8; --muted:#b4cde0;
+  --acc:#4fd1e6; --acc-2:#a78bfa; --acc-light:#9beaff;
+  --line:rgba(150,200,224,.16); --line-soft:rgba(150,200,224,.09);
+  --glass:rgba(255,255,255,.06); --glass-2:rgba(255,255,255,.10);
+  --panel-bg:linear-gradient(160deg, rgba(30,48,68,.66), rgba(19,31,47,.80));
+  --radius:20px; --shadow:0 24px 60px rgba(0,0,0,.45);
+  --lift-shadow:0 18px 44px rgba(0,0,0,.42), 0 2px 10px rgba(0,0,0,.28);
+  --hi:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0));
+  --ring:rgba(79,209,230,.32);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--text); background:var(--bg-0); min-height:100vh; overflow-x:hidden;
+  line-height:1.6; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+::selection{background:rgba(79,209,230,.28);color:#eaf7ff}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(150,200,224,.18);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(150,200,224,.30);background-clip:padding-box}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:10px}
+
+/* ===================== 琉璃背景光斑 ===================== */
+.aurora{position:fixed;inset:0;z-index:-2;overflow:hidden;
+  background:linear-gradient(160deg,var(--bg-0) 0%,var(--bg-1) 55%,var(--bg-2) 100%)}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55;will-change:transform;animation:drift 18s ease-in-out infinite alternate}
+.blob.b1{width:520px;height:520px;background:#2b6f86;top:-140px;left:-120px}
+.blob.b2{width:460px;height:460px;background:#5b45a0;bottom:-160px;right:-120px;animation-delay:-6s}
+.blob.b3{width:360px;height:360px;background:#1f6f86;top:38%;left:55%;animation-delay:-12s;opacity:.35}
+@keyframes drift{
+  0%{transform:translate(0,0) scale(1)}
+  100%{transform:translate(40px,-30px) scale(1.12)}
+}
+.grain{position:fixed;inset:0;z-index:-1;opacity:.05;pointer-events:none;
+  background-image:radial-gradient(rgba(255,255,255,.6) 1px,transparent 1px);background-size:26px 26px}
+
+/* ===================== 导航 ===================== */
+nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
+  padding:14px clamp(18px,5vw,56px);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  background:linear-gradient(180deg,rgba(16,26,39,.72),rgba(14,22,34,.55));border-bottom:1px solid var(--line-soft)}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:17px}
+.brand img{width:38px;height:38px;border-radius:12px;box-shadow:0 6px 18px rgba(79,209,230,.3)}
+.brand small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.nav-links{display:flex;gap:6px;align-items:center}
+.nav-links a{position:relative;padding:8px 13px;border-radius:11px;color:var(--muted);font-size:14px;transition:color .2s,background .2s}
+.nav-links a:hover{color:var(--text);background:var(--glass)}
+.nav-links a.active{color:var(--acc-light);background:var(--glass-2)}
+.nav-links a.active::after{content:"";position:absolute;left:13px;right:13px;bottom:3px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--acc),var(--acc-2))}
+.nav-menu-btn{display:none;background:var(--glass);border:1px solid var(--line);color:var(--text);
+  width:38px;height:38px;border-radius:11px;font-size:17px;align-items:center;justify-content:center}
+.nav-menu-btn:hover{background:var(--glass-2)}
+.nav-tools{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.search-box{position:relative}
+.search-box input{background:var(--glass);border:1px solid var(--line-soft);border-radius:12px;
+  padding:9px 30px 9px 36px;color:var(--text);font-size:13.5px;width:210px;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+.search-box input::placeholder{color:var(--muted)}
+.search-box input:focus{border-color:var(--acc);background:var(--glass-2);box-shadow:0 0 0 3px var(--ring)}
+.search-box .s-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.6;font-size:13px}
+.search-box .s-clear{position:absolute;right:9px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:11px;padding:4px 7px;border-radius:8px;line-height:1}
+.search-box .s-clear:hover{color:var(--text);background:var(--glass-2)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);
+  background:var(--glass);color:var(--text);border-radius:13px;padding:10px 16px;font-size:14px;
+  transition:transform .2s,background .2s,box-shadow .2s,border-color .2s;backdrop-filter:blur(10px)}
+.btn:hover{background:var(--glass-2);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;color:#06202a;font-weight:700;
+  box-shadow:0 10px 26px rgba(79,209,230,.26), inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.primary:hover{filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 14px 32px rgba(79,209,230,.34), inset 0 1px 0 rgba(255,255,255,.3)}
+.btn.ghost{background:var(--glass)}
+.btn.sm{padding:8px 13px;font-size:13px;border-radius:11px}
+
+/* ===================== 用户下拉菜单 ===================== */
+.user-menu{position:relative}
+.user-drop{position:absolute;right:0;top:calc(100% + 10px);width:230px;background:var(--bg-1);
+  border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:10px;z-index:60;
+  backdrop-filter:blur(18px)}
+.u-head{display:flex;align-items:center;gap:11px;padding:6px 8px 12px;border-bottom:1px solid var(--line-soft);margin-bottom:8px}
+.u-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft)}
+.u-who{min-width:0}
+.u-name{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u-sub{color:var(--muted);font-size:12px;margin-top:2px}
+.u-stats{display:flex;margin:2px 0 10px;padding:10px 4px;border-bottom:1px solid var(--line-soft)}
+.u-stats div{flex:1;text-align:center}
+.u-stats b{display:block;font-size:15px;font-weight:700}
+.u-stats span{color:var(--muted);font-size:11.5px}
+.stat-link{cursor:pointer;border-radius:8px;padding:2px 0}
+.stat-link:hover b{color:var(--acc-light)}
+.follow-btn{margin-left:auto;border:1px solid var(--line);background:var(--glass);color:var(--text);
+  border-radius:10px;padding:6px 13px;font-size:12.5px;transition:.15s}
+.follow-btn.on{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06202a;border:none;font-weight:700}
+.follow-list{margin-top:14px;display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto}
+.follow-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px}
+.follow-item:hover{background:var(--glass-2)}
+.follow-item .avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft);flex:none}
+.follow-item .f-who{flex:1;min-width:0}
+.follow-item .f-name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.follow-item .f-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.follow-item .follow-btn{margin-left:0}
+.notif-item{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:12px;cursor:pointer;position:relative}
+.notif-item:hover{background:var(--glass-2)}
+.notif-item.unread{background:var(--glass)}
+.notif-item .avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft);flex:none}
+.notif-item .n-main{flex:1;min-width:0}
+.notif-item .n-line{font-size:13.5px;color:var(--text)}
+.notif-item .n-body{font-size:13px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notif-item .n-time{font-size:12px;color:var(--muted);margin-top:3px}
+.notif-item .n-obj{color:var(--acc-light)}
+.notif-item .t-dot{position:absolute;right:10px;top:14px}
+
+/* 私信 */
+.dm-modal{width:min(760px,100%);height:min(500px,82vh);display:flex;flex-direction:column;overflow:hidden}
+.dm-body{flex:1;display:flex;min-height:0;gap:12px}
+.dm-list{width:210px;flex:none;display:flex;flex-direction:column;gap:4px;overflow:auto;border-right:1px solid var(--line-soft);padding-right:12px}
+.dm-pane{flex:1;min-width:0;display:flex;flex-direction:column}
+.dm-thread{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;cursor:pointer}
+.dm-thread:hover,.dm-thread.active{background:var(--glass-2)}
+.dm-thread .avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}
+.dm-thread .t-who{flex:1;min-width:0}
+.dm-thread .t-name{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-thread .t-last{font-size:12px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-thread .t-dot{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
+.dm-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dm-head[hidden],.dm-input[hidden]{display:none!important}
+.dm-head .dm-back{background:var(--glass);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:5px 10px;font-size:12.5px;cursor:pointer}
+.dm-head .dm-name{font-weight:600;font-size:15px}
+.dm-messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px}
+.dm-msg{display:flex;flex-direction:column;max-width:75%}
+.dm-msg.me{align-self:flex-end}
+.dm-msg .bubble{padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.5;word-break:break-word;background:var(--glass);border:1px solid var(--line-soft)}
+.dm-msg.me .bubble{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06202a;border:none}
+.dm-msg .time{font-size:11px;color:var(--muted);margin-top:3px}
+.dm-msg.me .time{text-align:right}
+.dm-msg .bubble.recalled{background:transparent;color:var(--muted);border:1px dashed var(--line-soft);font-size:12.5px}
+.dm-msg.me .bubble.recalled{color:var(--muted)}
+.recall-btn{align-self:flex-end;background:transparent;border:none;color:var(--muted);font-size:11px;cursor:pointer;margin:3px 2px 0;padding:0 4px}
+.recall-btn:hover{color:#f87171}
+.dm-msg.me .recall-btn{align-self:flex-end}
+.receipt{margin-left:6px;font-size:11px}
+.receipt.read{color:var(--acc-light)}
+.dm-msg.me .receipt{color:var(--acc-light)}
+.dm-input{display:flex;gap:10px;margin-top:12px}
+.dm-input textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--glass);color:var(--text);border-radius:12px;padding:10px 12px;font-size:13.5px;max-height:90px}
+.dm-empty{margin:auto;color:var(--muted);font-size:13.5px;text-align:center}
+@media (max-width:640px){
+  .dm-body{flex-direction:column}
+  .dm-list{width:100%;border-right:none;padding-right:0}
+  .dm-modal.in-thread .dm-list{display:none}
+}
+.profile-edit{margin-top:14px}
+.pw-divider{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--muted);font-size:12.5px}
+.pw-divider::before,.pw-divider::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.avatar-pick{display:block;margin:0 auto 16px;width:72px;height:72px;border-radius:50%;border:1px dashed var(--line-soft);background:var(--glass-2);padding:0;cursor:pointer;overflow:hidden;transition:.15s}
+.avatar-pick:hover{border-color:var(--acc)}
+.avatar-pick img{width:100%;height:100%;object-fit:cover}
+.u-item{display:flex;width:100%;align-items:center;gap:9px;padding:10px;border-radius:11px;
+  background:transparent;border:none;color:var(--text);font-size:13.5px;transition:.15s;text-align:left}
+.u-item:hover{background:var(--glass-2)}
+.u-item.danger{color:#f87171}
+.msg-badge{margin-left:auto;min-width:19px;height:19px;padding:0 6px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.msg-badge[hidden]{display:none}
+
+/* ===================== 布局与板块 ===================== */
+section{padding:clamp(48px,8vw,96px) clamp(18px,5vw,56px);max-width:1180px;margin:0 auto}
+.view{display:none;animation:fade .4s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.eyebrow{color:var(--acc);font-size:13px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}
+h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height:1.2}
+.lead{color:var(--muted);max-width:640px;font-size:16px}
+
+/* ===================== 首页 Hero ===================== */
+.hero-topbar h1 .grad{background:linear-gradient(120deg,var(--acc-light),var(--acc) 45%,var(--acc-2));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px 22px;flex-wrap:wrap;margin-bottom:22px}
+.hero-topbar h1{font-size:clamp(26px,4vw,38px);font-weight:900;line-height:1.15;letter-spacing:-.01em;text-shadow:0 2px 24px rgba(6,12,20,.55)}
+.hero-topbar .btn{margin-left:auto}
+.hero-actions{display:flex;gap:14px;flex-wrap:wrap}
+
+/* ===================== 广场工具栏 ===================== */
+.plaza-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;justify-content:space-between}
+.plaza-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:22px 0 26px}
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap}
+.filter-btn{padding:8px 14px;border-radius:12px;border:1px solid var(--line-soft);background:var(--glass);
+  color:var(--muted);font-size:13.5px;transition:.2s}
+.filter-btn:hover{background:var(--glass-2);color:var(--text)}
+.filter-btn.active{color:#06202a;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;font-weight:700}
+.sort-select{margin-left:auto;background:var(--glass);border:1px solid var(--line-soft);border-radius:12px;
+  color:var(--text);padding:8px 12px;font-size:13.5px;outline:none}
+.sort-select option{background:var(--bg-1)}
+.bar-right{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap}
+.bar-right .sort-select{margin-left:0}
+
+/* ===================== 作品卡片网格 ===================== */
+.plaza-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:20px}
+.p-item{border:1px solid var(--line-soft);border-radius:18px;overflow:hidden;background:var(--panel-bg);
+  backdrop-filter:blur(18px);transition:transform .25s,box-shadow .25s,border-color .25s,background .25s;cursor:pointer;display:flex;flex-direction:column}
+.p-item:hover{transform:translateY(-4px);border-color:var(--line);background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));box-shadow:var(--lift-shadow)}
+.p-item .frame{aspect-ratio:16/10;overflow:hidden;background:var(--bg-1);position:relative;display:grid;place-items:center}
+.p-item .frame img{width:100%;height:100%;object-fit:cover;transition:.4s}
+.p-item:hover .frame img{transform:scale(1.05)}
+.p-item .frame .ph{font-size:38px;opacity:.35}
+.type-tag{position:absolute;top:12px;left:12px;display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:9px;font-size:11.5px;font-weight:600;color:#06202a;backdrop-filter:blur(6px)}
+.like-tag{position:absolute;top:12px;right:12px;display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:9px;font-size:12px;font-weight:600;color:#fff;background:rgba(6,12,20,.55);backdrop-filter:blur(6px)}
+.p-item .body{padding:15px 16px 16px;display:flex;flex-direction:column;gap:9px}
+.p-item h3{font-size:15.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.p-item .desc{color:var(--muted);font-size:13px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.p-meta{display:flex;align-items:center;gap:9px;margin-top:auto}
+.p-meta .avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft)}
+.p-meta .author{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.author-link{display:inline-flex;align-items:center;gap:7px;background:transparent;border:none;padding:0;cursor:pointer;min-width:0;max-width:100%}
+.author-link span{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.author-link:hover span{color:var(--acc-light)}
+.profile-head{display:flex;align-items:center;gap:16px;margin:8px 0 28px}
+.profile-head .avatar.lg{width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+.profile-head .ph-who{flex:1;min-width:0}
+.profile-head .ph-name{font-size:20px;font-weight:800}
+.profile-head .ph-meta{color:var(--muted);font-size:13px;margin-top:4px;display:flex;gap:8px;align-items:center}
+.profile-head .ph-status{color:var(--acc-light);font-size:13.5px;margin-top:5px}
+.profile-head .ph-bio{color:var(--muted);font-size:13.5px;margin-top:5px;line-height:1.6;max-width:560px;white-space:pre-wrap;word-break:break-word}
+.level-badge{display:inline-flex;padding:2px 9px;border-radius:8px;font-size:11px;font-weight:600}
+.level-0{background:rgba(148,163,184,.18);color:#cbd5e1}
+.level-1{background:rgba(196,157,107,.2);color:#e6c89a}
+.level-2{background:rgba(203,213,225,.22);color:#e2e8f0}
+.level-3{background:rgba(251,191,36,.2);color:#fcd34d}
+.p-stats{display:flex;gap:14px;color:var(--muted);font-size:12.5px}
+.p-stats b{color:var(--text);font-weight:600}
+
+/* ===================== 功能卡片 ===================== */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:34px}
+.card{position:relative;border:1px solid var(--line-soft);border-radius:var(--radius);
+  background:var(--panel-bg);backdrop-filter:blur(18px);padding:24px;transition:transform .25s,box-shadow .25s,border-color .25s,background .25s;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
+.card:hover{transform:translateY(-4px);background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));border-color:var(--line);box-shadow:var(--lift-shadow)}
+.card .icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;
+  background:linear-gradient(135deg,rgba(79,209,230,.18),rgba(167,139,250,.18));border:1px solid var(--line-soft);margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.card h3{font-size:17px;margin-bottom:8px}
+.card p{color:var(--muted);font-size:14px}
+.card .more{margin-top:14px;color:var(--acc);font-size:13px;font-weight:600}
+.cl-date{color:var(--muted);font-size:12px;font-weight:400;margin-left:6px}
+code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7px;padding:1px 6px;font-size:12.5px;color:var(--acc-light);font-family:ui-monospace,Consolas,monospace}
+.cl-items{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.7}
+.cl-items li{margin-bottom:6px}
+
+/* ===================== 空态 / 加载 / 失败 ===================== */
+.c-empty{grid-column:1/-1;text-align:center;padding:54px 20px;color:var(--muted);border:1px dashed var(--line-soft);border-radius:18px;background:var(--glass)}
+.c-empty .big{font-size:34px;margin-bottom:10px;opacity:.5}
+.c-empty .retry{margin-top:14px}
+
+/* ===================== 关于 ===================== */
+.panel{border:1px solid var(--line-soft);border-radius:var(--radius);background:var(--panel-bg);backdrop-filter:blur(18px);padding:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.panel h3{margin-bottom:14px;font-size:17px}
+.stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tag{padding:6px 12px;border-radius:10px;background:var(--glass-2);border:1px solid var(--line-soft);font-size:13px;color:var(--acc-light)}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag-chip{padding:4px 10px;border-radius:9px;background:var(--glass);border:1px solid var(--line-soft);font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s}
+.tag-chip:hover{color:var(--acc-light);border-color:var(--acc)}
+.note{margin-top:20px;padding:16px 18px;border-radius:14px;background:var(--glass-2);border:1px solid var(--line-soft);color:var(--muted);font-size:13.5px}
+
+/* ===================== 模态 / 灯箱 ===================== */
+.modal-mask{position:fixed;inset:0;z-index:100;background:rgba(6,12,20,.7);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;padding:22px}
+.modal-mask.open{display:flex}
+.modal{width:min(560px,100%);max-height:82vh;overflow:auto;border-radius:22px;
+  background:linear-gradient(160deg,var(--bg-2),var(--bg-1));border:1px solid var(--line);
+  box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.08);padding:28px;animation:fade .25s ease}
+.modal h3{font-size:20px;margin-bottom:12px}
+.modal p{color:var(--muted);font-size:14.5px;margin-bottom:10px}
+.modal .tag{margin-top:6px;margin-right:6px}
+.modal-close{float:right;background:var(--glass);border:1px solid var(--line);color:var(--muted);
+  width:32px;height:32px;border-radius:10px;font-size:16px}
+
+/* ===================== 表单 / 详情 / 评论 ===================== */
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.form-row input,.form-row textarea,.form-row select{
+  width:100%;background:var(--glass);border:1px solid var(--line-soft);border-radius:12px;
+  padding:10px 13px;color:var(--text);font-size:14px;outline:none;font-family:inherit;transition:border-color .2s,box-shadow .2s,background .2s}
+.form-row input:focus,.form-row textarea:focus,.form-row select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--ring);background:var(--glass-2)}
+.form-row textarea{resize:vertical;min-height:84px}
+select option{background:var(--bg-1);color:var(--text)}
+select option:checked,select option:hover{background:var(--bg-2);color:var(--acc-light)}
+.form-row input::placeholder,.form-row textarea::placeholder{color:var(--muted);opacity:.75}
+.form-err{color:#f87171;font-size:13px;margin:8px 0;min-height:18px}
+.admin-code-box{display:flex;gap:10px;justify-content:center;max-width:420px;margin:16px auto 0}
+.admin-code-box input{flex:1}
+.admin-code-box .btn{white-space:nowrap}
+.form-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.form-hint{color:var(--muted);font-size:12.5px;margin-top:10px;line-height:1.6}
+.switch-row{font-size:13px;color:var(--muted);margin-top:14px}
+.switch-row a{color:var(--acc);cursor:pointer}
+.cover-pick{border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);cursor:pointer;transition:.2s}
+.cover-pick:hover{background:var(--glass-2)}
+.cover-pick img{max-height:120px;margin:0 auto 8px;border-radius:10px}
+.detail-cover{border-radius:16px;overflow:hidden;margin-bottom:16px;max-height:300px;background:var(--bg-1)}
+.detail-cover img{width:100%;object-fit:cover}
+.detail-video{width:100%;border-radius:16px;margin-bottom:16px;max-height:360px;background:#000}
+.detail-author{display:flex;align-items:center;gap:10px;margin:12px 0}
+.detail-author .avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft)}
+.detail-author .who{flex:1;min-width:0}
+.detail-author .who .n{font-size:14px;font-weight:600}
+.detail-author .who .a{font-size:12px;color:var(--muted)}
+.detail-actions{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}
+.act-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid var(--line-soft);background:var(--glass);color:var(--text);font-size:13.5px}
+.act-btn.on{color:#06202a;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;font-weight:700}
+.act-btn .cnt{font-weight:700}
+.comments{margin-top:18px;border-top:1px solid var(--line-soft);padding-top:16px}
+.comment{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.comment:last-child{border-bottom:none}
+.comment .avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+.comment .c-body{flex:1;min-width:0}
+.comment .c-head{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+.comment .c-text{font-size:14px;margin-top:3px;word-break:break-word}
+.comment .report-link{margin-left:auto;background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;padding:2px 6px;border-radius:8px}
+.comment .report-link:hover{color:#f87171;background:var(--glass)}
+.comment.replied{padding-left:18px;border-bottom:none}
+.comment .c-kids{display:flex;flex-direction:column}
+.comment .c-time{color:var(--line);font-size:11.5px}
+.comment .c-act{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;padding:2px 6px;border-radius:8px}
+.comment .c-act:hover{color:var(--acc-light);background:var(--glass)}
+.comment .c-act.danger:hover{color:#f87171;background:var(--glass)}
+.act-btn.danger{color:#f87171;border-color:rgba(248,113,113,.35)}
+.act-btn.danger:hover{background:rgba(248,113,113,.12)}
+.comment-box-wrap{position:relative;margin-top:14px}
+.comment-box{display:flex;gap:10px}
+.comment-box input{flex:1;background:var(--glass);border:1px solid var(--line-soft);border-radius:12px;padding:10px 13px;color:var(--text);outline:none;font-family:inherit}
+.mention-pop{position:absolute;bottom:calc(100% + 6px);left:0;right:0;z-index:20;background:var(--panel-bg,var(--glass));border:1px solid var(--line-soft);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.mention-item{display:block;width:100%;text-align:left;background:none;border:none;color:var(--text);padding:9px 13px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.mention-item:hover{background:var(--glass-2)}
+.c-text .mention{color:var(--acc-light);font-weight:600}
+.comments-empty{color:var(--muted);font-size:13px;padding:8px 0}
+.lightbox{position:fixed;inset:0;z-index:110;background:rgba(6,12,20,.88);display:none;align-items:center;justify-content:center;padding:28px}
+.lightbox.open{display:flex}
+.lightbox img{max-width:min(90vw,900px);max-height:86vh;border-radius:16px;box-shadow:var(--shadow)}
+.lb-close{position:absolute;top:22px;right:26px;background:var(--glass);border:1px solid var(--line);color:#fff;width:38px;height:38px;border-radius:12px;font-size:18px}
+
+footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--line-soft)}
+
+/* ===================== 响应式 ===================== */
+@media (max-width:960px){
+  .nav-menu-btn{display:inline-flex}
+  .nav-links{position:absolute;top:calc(100% + 10px);right:clamp(18px,5vw,56px);flex-direction:column;align-items:stretch;
+    gap:4px;min-width:200px;background:var(--bg-1);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);padding:10px;backdrop-filter:blur(18px);display:none;z-index:60}
+  .nav-links.open{display:flex}
+  .nav-links a{display:block;padding:10px 13px}
+  .nav-links a.active::after{display:none}
+  .search-box input{width:140px}
+}
+@media (max-width:680px){
+  section{padding:34px 18px}
+  .nav-tools{margin-left:0}
+  .search-box{display:none}
+  .plaza-bar{gap:10px}
+  .plaza-grid{gap:14px}
+  .panel{padding:20px}
+}
+.admin-count{color:var(--muted);font-size:13px;font-weight:400}
+.admin-table-wrap{overflow-x:auto}
+.admin-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.admin-table th,.admin-table td{padding:10px 12px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:middle;word-break:break-word}
+.admin-table th{color:var(--muted);font-weight:600;font-size:12.5px;white-space:nowrap}
+.admin-table td .thumb{width:64px;height:42px;border-radius:8px;object-fit:cover;background:var(--bg-1)}
+.admin-table .who{display:flex;flex-direction:column;gap:2px}
+.admin-table .who .sub{color:var(--muted);font-size:12px}
+.admin-table .sub{color:var(--muted);font-size:12px}
+.admin-table .row-actions{display:flex;gap:8px;flex-wrap:wrap;white-space:nowrap}
+.admin-table .mini-btn{background:var(--glass);border:1px solid var(--line-soft);color:var(--text);border-radius:9px;padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.admin-table .mini-btn:hover{background:var(--glass-2)}
+.admin-table .mini-btn.danger{color:#f87171}
+.admin-table .mini-btn.danger:hover{background:rgba(248,113,113,.12)}
+.status-pill{display:inline-flex;padding:3px 10px;border-radius:9px;font-size:12px}
+.status-pill.public{background:rgba(52,211,153,.16);color:#34d399}
+.status-pill.private{background:rgba(148,163,184,.18);color:#cbd5e1}
+.status-pill.banned{background:rgba(248,113,113,.16);color:#f87171}
+.status-pill.done{background:rgba(52,211,153,.16);color:#34d399}
+.status-pill.open{background:rgba(251,191,36,.16);color:#fcd34d}
+</style>
+</head>
+<body>
+<div class="aurora">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+</div>
+<div class="grain"></div>
+
+<!-- ===================== 导航 ===================== -->
+<nav>
+  <a class="brand" href="#home">
+    <img src="assets/logo.png" alt="SteamCanvas">
+    <span>SteamCanvas<small>Steam 主页美化社区 v2.1.5</small></span>
+  </a>
+  <div class="nav-links" id="nav-links">
+    <a href="#home" data-view="home">首页</a>
+    <a href="#templates" data-view="templates">模板广场</a>
+    <a href="#works" data-view="works">作品广场</a>
+    <a href="#steam" data-view="steam">Steam背景</a>
+    <a href="#features" data-view="features">功能</a>
+    <a href="#download" data-view="download">下载</a>
+    <a href="#changelog" data-view="changelog">更新日志</a>
+  </div>
+  <button class="nav-menu-btn" id="nav-menu-btn" aria-label="菜单">☰</button>
+  <div class="nav-tools">
+    <div class="search-box">
+      <span class="s-ic">🔍</span>
+      <input id="global-search" type="text" placeholder="搜索作品、模板、背景或作者" autocomplete="off">
+      <button class="s-clear" id="global-search-clear" type="button" hidden aria-label="清除搜索">✕</button>
+    </div>
+    <button class="btn primary sm" id="nav-publish">发布创作</button>
+    <div class="user-menu" id="user-menu">
+      <button class="btn ghost sm" id="nav-auth">登录 / 注册</button>
+      <div class="user-drop" id="user-drop" hidden>
+        <div class="u-head">
+          <img class="u-avatar" id="u-avatar" src="assets/logo.png" alt="">
+          <div class="u-who"><div class="u-name" id="u-name">—</div><div class="u-sub" id="u-sub"></div></div>
+        </div>
+        <div class="u-stats">
+          <div class="stat-link" id="u-following-box"><b id="u-following">0</b><span>关注</span></div>
+          <div class="stat-link" id="u-followers-box"><b id="u-followers">0</b><span>粉丝</span></div>
+          <div><b id="u-posts">0</b><span>动态</span></div>
+        </div>
+        <button class="u-item" id="u-edit">✏️ 编辑资料</button>
+        <button class="u-item" id="u-feed">🗂️ 关注动态</button>
+        <button class="u-item" id="u-notif">🔔 通知<span class="msg-badge" id="notif-badge" hidden>0</span></button>
+        <button class="u-item" id="u-mine">🖼️ 我的作品</button>
+        <button class="u-item" id="u-favs">★ 我的收藏</button>
+        <button class="u-item" id="u-messages">✉️ 私信<span class="msg-badge" id="msg-badge" hidden>0</span></button>
+        <button class="u-item" id="u-admin" hidden>🛠️ 管理后台</button>
+        <button class="u-item danger" id="u-logout">⎋ 退出登录</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================== 视图：首页 ===================== -->
+<section class="view active" id="view-home">
+  <div class="hero-topbar">
+    <h1>打造你的 <span class="grad">Steam 主页</span></h1>
+    <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">下载客户端</a>
+  </div>
+
+  <div class="plaza-head" style="margin-top:56px">
+    <div><span class="eyebrow">Popular</span><h2>热门</h2></div>
+  </div>
+  <div class="plaza-bar">
+    <div class="filter-bar" id="filter-home"></div>
+    <select class="sort-select" data-plaza="home"></select>
+  </div>
+  <div class="plaza-grid" id="grid-home"></div>
+</section>
+
+<!-- ===================== 视图：模板广场 ===================== -->
+<section class="view" id="view-templates">
+  <span class="eyebrow">Templates</span>
+  <h2>模板广场</h2>
+  <p class="lead">可直接套用的展柜模板与 .neko 模板包，选中即可在客户端内二次创作。</p>
+  <div class="plaza-bar">
+    <div class="filter-bar" id="filter-templates"></div>
+    <select class="sort-select" data-plaza="templates"></select>
+  </div>
+  <div class="plaza-grid" id="grid-templates"></div>
+</section>
+
+<!-- ===================== 视图：作品广场 ===================== -->
+<section class="view" id="view-works">
+  <span class="eyebrow">Works</span>
+  <h2>作品广场</h2>
+  <p class="lead">大家分享的主页成品：艺术展柜、精选展柜、指南展柜与创意工坊展柜。</p>
+  <div class="plaza-bar">
+    <div class="filter-bar" id="filter-works"></div>
+    <select class="sort-select" data-plaza="works"></select>
+  </div>
+  <div class="plaza-grid" id="grid-works"></div>
+</section>
+
+<!-- ===================== 视图：Steam 背景 ===================== -->
+<section class="view" id="view-steam">
+  <span class="eyebrow">Backgrounds</span>
+  <h2>Steam 背景</h2>
+  <p class="lead">静态与动态 Steam 个人资料背景，按风格与用途浏览。</p>
+  <div class="plaza-bar">
+    <div class="filter-bar" id="filter-steam"></div>
+    <div class="bar-right">
+      <select class="sort-select" id="genre-steam" aria-label="题材"></select>
+      <select class="sort-select" data-plaza="steam"></select>
+    </div>
+  </div>
+  <div class="plaza-grid" id="grid-steam"></div>
+</section>
+
+<!-- ===================== 视图：作者主页 ===================== -->
+<section class="view" id="view-profile">
+  <div class="profile-head">
+    <img class="avatar lg" id="ph-avatar" src="assets/logo.png" alt="">
+    <div class="ph-who">
+      <div class="ph-name" id="ph-name">—</div>
+      <div class="ph-meta" id="ph-meta"></div>
+      <div class="ph-status" id="ph-status"></div>
+      <div class="ph-bio" id="ph-bio"></div>
+    </div>
+    <button class="follow-btn" id="ph-message" hidden>私信</button>
+    <button class="follow-btn" id="ph-follow" hidden>关注</button>
+  </div>
+  <div class="plaza-bar">
+    <div class="filter-bar" id="filter-profile"></div>
+    <select class="sort-select" data-plaza="profile"></select>
+  </div>
+  <div class="plaza-grid" id="grid-profile"></div>
+</section>
+
+<!-- ===================== 视图：功能 ===================== -->
+<section class="view" id="view-features">
+  <span class="eyebrow">Features</span>
+  <h2>八项工具，覆盖美化全流程</h2>
+  <p class="lead">每张卡片点击可查看详细说明；从素材获取到成品上传，全部在本地完成。</p>
+  <div class="grid" id="feature-grid"></div>
+</section>
+
+<!-- ===================== 视图：下载安装 ===================== -->
+<section class="view" id="view-download">
+  <span class="eyebrow">Download</span>
+  <h2>下载与安装</h2>
+  <p class="lead">单文件桌面程序，免安装；提供自动更新下载物与手动便携包两种形态，外置资源随包分发。</p>
+  <div class="grid" style="margin-top:28px">
+    <div class="panel">
+      <h3>🟦 自动更新版（裸 exe）</h3>
+      <p>程序内「检查更新」下载并自动替换主程序；更新只换 exe，本地主题、模板与偏好保留不动。适合日常使用。</p>
+      <div class="tag-row"><span class="tag">自动更新</span><span class="tag">只换 exe</span><span class="tag">保留本地数据</span></div>
+    </div>
+    <div class="panel">
+      <h3>📦 便携包（zip）</h3>
+      <p>解压即用，内含主程序与外置 <code>data/</code> 资源（ffmpeg、gifsicle、抠图模型、模板）。拷到任意目录双击即可运行，适合离线环境或手动留存。</p>
+      <div class="tag-row"><span class="tag">解压即用</span><span class="tag">含外置资源</span><span class="tag">手动留存</span></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <h3>运行要求</h3>
+    <div class="stack">
+      <span class="tag">Windows 64 位</span>
+      <span class="tag">上传 / 管理功能需 Chrome 或 Edge</span>
+      <span class="tag">浏览器内已登录 Steam</span>
+    </div>
+    <p style="color:var(--muted);font-size:13.5px;margin-top:12px">切割、抠图、GIF 处理、五等分等本地功能不依赖浏览器；作品 / 工坊 / 指南上传与主页截图需要调用本机浏览器。</p>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <h3>安装步骤</h3>
+    <div class="note" style="margin-top:6px">
+      1. 在 Releases 下载便携包（zip）或裸 exe；<br>
+      2. 解压到任意目录，保持 exe 与 <code>data/</code> 同级；<br>
+      3. 双击 <code>SteamCanvas.exe</code> 启动，首次加载抠图模型需稍候；<br>
+      4. 首次使用上传功能时，按提示在专用浏览器窗口登录一次 Steam，登录态会留在本机。
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <h3>常见问题</h3>
+    <div class="note" style="margin-top:6px">
+      <b>网络超时 / 连接被拒：</b>在设置里配置代理，上传、获取背景与检查更新统一走该代理；国内直连 Steam 社区可能超时。<br><br>
+      <b>找不到 Chrome / Edge：</b>安装其中之一，或在设置里切换已安装的浏览器。<br><br>
+      <b>模型或 ffmpeg 缺失：</b>核对便携包 <code>data/</code> 目录是否完整解压；裸 exe 需与外置 <code>data/</code> 同级运行。<br><br>
+      <b>首次启动偏慢：</b>单文件程序首次解包并加载抠图模型，属正常现象，后续启动明显变快。
+    </div>
+  </div>
+
+  <div class="hero-actions" style="margin-top:28px">
+    <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">前往 Releases 下载</a>
+    <a class="btn ghost" href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">查看源码仓库</a>
+  </div>
+</section>
+
+<!-- ===================== 视图：更新日志 ===================== -->
+<section class="view" id="view-changelog">
+  <span class="eyebrow">Changelog</span>
+  <h2>更新日志</h2>
+  <p class="lead">最近版本的功能与修复记录；完整演进历史见源码仓库 CHANGELOG。</p>
+  <div class="grid" id="changelog-grid" style="margin-top:28px"></div>
+</section>
+
+<!-- ===================== 视图：管理后台（仅 is_admin） ===================== -->
+<section class="view" id="view-admin">
+  <span class="eyebrow">Admin</span>
+  <h2>管理后台</h2>
+  <p class="lead">作品与背景、评论、举报、用户的集中管理。</p>
+
+  <div class="c-empty" id="admin-guard" hidden>
+    <div class="big">🔒</div>
+    <div>管理员后台，请输入访问码进入</div>
+    <div class="admin-code-box">
+      <input id="admin-code" type="password" maxlength="40" autocomplete="off" placeholder="访问码">
+      <button class="btn primary" id="admin-unlock">进入后台</button>
+    </div>
+    <div class="form-err" id="admin-code-err"></div>
+  </div>
+
+  <div id="admin-body" hidden>
+    <!-- 录入公开作品 / 背景 -->
+    <div class="panel" style="margin-top:24px">
+      <h3 style="margin-top:0">后台录入公开作品</h3>
+      <div class="form-row"><label>标题</label><input id="ap-title" type="text" maxlength="80" placeholder="作品 / 背景标题"></div>
+      <div class="form-row"><label>类型</label>
+        <select id="ap-type">
+          <option value="background">Steam背景</option>
+          <option value="artwork">艺术展柜</option>
+          <option value="featured">精选展柜</option>
+          <option value="guide">指南展柜</option>
+          <option value="workshop">创意工坊</option>
+          <option value="custom">自定义</option>
+          <option value="template">模板包</option>
+        </select>
+      </div>
+      <div class="form-row"><label>封面图链接</label><input id="ap-cover" type="text" placeholder="封面图 URL（可留空）"></div>
+      <div class="form-row"><label>下载 / 成品链接</label><input id="ap-url" type="text" placeholder="图片 / 视频 / 模板包链接（可留空）"></div>
+      <div class="form-row"><label>标签</label><input id="ap-tags" type="text" placeholder="逗号分隔，如：星空, 极简"></div>
+      <div class="form-row"><label>简介</label><textarea id="ap-body" rows="3" placeholder="一句话简介"></textarea></div>
+      <div class="form-actions"><button class="btn primary" id="ap-submit">发布为公开作品</button><span class="form-err" id="ap-err"></span></div>
+    </div>
+
+    <!-- 作品与背景管理 -->
+    <div class="panel" style="margin-top:24px">
+      <h3 style="margin-top:0">作品与背景 <span class="admin-count" id="admin-posts-count"></span></h3>
+      <div class="admin-table-wrap"><table class="admin-table" id="admin-posts-table">
+        <thead><tr><th>封面</th><th>标题 / 作者</th><th>类型</th><th>状态</th><th>互动</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody id="admin-posts"></tbody>
+      </table></div>
+    </div>
+
+    <!-- 评论管理 -->
+    <div class="panel" style="margin-top:24px">
+      <h3 style="margin-top:0">评论管理 <span class="admin-count" id="admin-comments-count"></span></h3>
+      <div class="admin-table-wrap"><table class="admin-table" id="admin-comments-table">
+        <thead><tr><th>评论</th><th>作者</th><th>所属作品</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody id="admin-comments"></tbody>
+      </table></div>
+    </div>
+
+    <!-- 举报处理 -->
+    <div class="panel" style="margin-top:24px">
+      <h3 style="margin-top:0">举报处理 <span class="admin-count" id="admin-reports-count"></span></h3>
+      <div class="admin-table-wrap"><table class="admin-table" id="admin-reports-table">
+        <thead><tr><th>理由 / 详情</th><th>对象</th><th>举报人</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="admin-reports"></tbody>
+      </table></div>
+    </div>
+
+    <!-- 用户管理 -->
+    <div class="panel" style="margin-top:24px">
+      <h3 style="margin-top:0">用户管理 <span class="admin-count" id="admin-users-count"></span></h3>
+      <div class="admin-table-wrap"><table class="admin-table" id="admin-users-table">
+        <thead><tr><th>用户</th><th>等级</th><th>作品数</th><th>注册时间</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="admin-users"></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  SteamCanvas · Steam 主页美化社区 · <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">源码仓库</a>
+</footer>
+
+<!-- ===================== 功能详情模态 ===================== -->
+<div class="modal-mask" id="modal-mask">
+  <div class="modal">
+    <button class="modal-close" id="modal-close">×</button>
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ===================== 登录 / 注册模态 ===================== -->
+<div class="modal-mask" id="auth-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="auth-mask">×</button>
+    <h3 id="auth-title">登录 / 注册</h3>
+    <div id="auth-body"></div>
+  </div>
+</div>
+
+<!-- ===================== 发布创作模态 ===================== -->
+<div class="modal-mask" id="publish-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="publish-mask">×</button>
+    <h3 id="publish-title">发布创作</h3>
+    <div id="publish-body"></div>
+  </div>
+</div>
+
+<!-- ===================== 作品详情 / 评论模态 ===================== -->
+<div class="modal-mask" id="detail-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="detail-mask">×</button>
+    <div id="detail-body"></div>
+  </div>
+</div>
+
+<!-- ===================== 关注 / 粉丝列表 ===================== -->
+<div class="modal-mask" id="follow-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="follow-mask">×</button>
+    <h3 id="follow-title">关注</h3>
+    <div class="follow-list" id="follow-list"></div>
+  </div>
+</div>
+
+<!-- ===================== 通知中心 ===================== -->
+<div class="modal-mask" id="notif-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="notif-mask">×</button>
+    <h3>通知</h3>
+    <div class="follow-list" id="notif-list"></div>
+  </div>
+</div>
+
+<!-- ===================== 编辑资料 ===================== -->
+<div class="modal-mask" id="profile-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="profile-mask">×</button>
+    <h3>编辑资料</h3>
+    <div class="profile-edit">
+      <button class="avatar-pick" id="pe-avatar-btn" type="button">
+        <img id="pe-avatar" src="assets/logo.png" alt="头像">
+      </button>
+      <input type="file" id="pe-avatar-file" accept="image/png,image/jpeg,image/webp" hidden>
+      <div class="form-row"><label>昵称（展示用）</label><input id="pe-nickname" type="text" maxlength="24" placeholder="展示昵称"></div>
+      <div class="form-row"><label>个性签名（说说）</label><input id="pe-status" type="text" maxlength="60" placeholder="一句话展示当前状态"></div>
+      <div class="form-row"><label>个人简介</label><textarea id="pe-bio" maxlength="200" rows="3" placeholder="介绍一下自己，展示在公开主页"></textarea></div>
+      <div class="pw-divider">修改密码（留空则不更改）</div>
+      <div class="form-row"><label>新密码</label><input id="pe-password" type="password" autocomplete="new-password" maxlength="72" placeholder="至少 6 位，留空不修改"></div>
+      <div class="form-row"><label>确认新密码</label><input id="pe-password2" type="password" autocomplete="new-password" maxlength="72" placeholder="再次输入新密码"></div>
+      <div class="form-err" id="pe-err"></div>
+      <div class="form-actions"><button class="btn primary" id="pe-submit">保存</button></div>
+      <div class="form-hint">头像上传至公开图床，建议方形 PNG；昵称可随时修改，用户名不可更改。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 举报 ===================== -->
+<div class="modal-mask" id="report-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="report-mask">×</button>
+    <h3>举报</h3>
+    <div class="form-row"><label>举报对象</label><div id="report-label" class="form-hint" style="margin:0"></div></div>
+    <div class="form-row"><label>理由</label>
+      <select id="report-reason">
+        <option>垃圾广告 / 引流</option>
+        <option>违规不适内容</option>
+        <option>抄袭 / 侵权</option>
+        <option>骚扰 / 辱骂人身攻击</option>
+        <option>其他</option>
+      </select>
+    </div>
+    <div class="form-row"><label>补充说明（可选）</label><textarea id="report-detail" maxlength="300" rows="3" placeholder="补充具体情况，便于处理"></textarea></div>
+    <div class="form-err" id="report-err"></div>
+    <div class="form-actions"><button class="btn" data-close="report-mask">取消</button><button class="btn primary" id="report-submit">提交举报</button></div>
+  </div>
+</div>
+
+<!-- ===================== 私信 ===================== -->
+<div class="modal-mask" id="dm-mask">
+  <div class="modal dm-modal" id="dm-modal">
+    <button class="modal-close" data-close="dm-mask">×</button>
+    <div class="dm-body">
+      <div class="dm-list" id="dm-list"></div>
+      <div class="dm-pane">
+        <div class="dm-head" id="dm-head" hidden>
+          <button class="dm-back" id="dm-back">← 返回</button>
+          <span class="dm-name" id="dm-name"></span>
+        </div>
+        <div class="dm-messages" id="dm-messages"></div>
+        <div class="dm-input" id="dm-input" hidden>
+          <textarea id="dm-text" rows="1" maxlength="500" placeholder="输入消息…"></textarea>
+          <button class="btn primary" id="dm-send">发送</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 灯箱 ===================== -->
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" id="lb-close">×</button>
+  <img id="lb-img" src="assets/logo.png" alt="预览">
+</div>
+
+<script>
+/* ===================== 后端配置（占位，开通 Supabase 后填入） ===================== */
+const SUPABASE_URL = "https://ujdfmmzvjppxigxspiou.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVqZGZtbXp2anBweGlneHNwaW91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMDA2MzMsImV4cCI6MjExMzc3NjYzM30.zYpM4rQxgUlnwrgtrYlSklglTcqiXuHv9sykM22EDRM";
+const SB_ENABLED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+const SB_ESM = "https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+/* ===================== 枚举 ===================== */
+const TYPES = {
+  artwork:    { label:"艺术展柜",       color:"#4fd1e6" },
+  featured:   { label:"精选艺术展柜",   color:"#a78bfa" },
+  guide:      { label:"指南展柜",       color:"#5b9dff" },
+  workshop:   { label:"创意工坊展柜",    color:"#f472b6" },
+  background: { label:"Steam背景",      color:"#34d399" },
+  custom:     { label:"自定义",         color:"#94a3b8" },
+  template:   { label:"模板包 .neko",   color:"#fbbf24" }
+};
+const LEVELS = ["新人", "青铜创作者", "白银创作者", "黄金创作者"];
+const SORTS = [
+  { id:"recommend", label:"综合推荐" },
+  { id:"new",      label:"最新发布" },
+  { id:"likes",    label:"最多点赞" },
+  { id:"favs",     label:"最多收藏" },
+  { id:"views",    label:"最多浏览" },
+  { id:"downloads",label:"最多下载" }
+];
+
+/* 广场 → 收录类型 */
+const PLAZAS = {
+  home:      { types: Object.keys(TYPES),                 filters:["artwork","featured","guide","workshop","background"] },
+  templates: { types: ["template"],                      filters:["template"] },
+  works:     { types: ["artwork","featured","guide","workshop","custom"], filters:["artwork","featured","guide","workshop","custom"] },
+  steam:     { types: ["background"],                     filters:["background"],
+              subfilters:[{id:"static",label:"静态背景"},{id:"animated",label:"动态背景"}] },
+  profile:   { types: Object.keys(TYPES),                 filters:[] }
+};
+
+/* ===================== 静态功能 / 素材数据 ===================== */
+const FEATURES = [
+  {icon:"🎨", title:"作图坊 · 智能抠图",
+   brief:"AI 主体分割 + 唱片/CD 动画模板，图层蒙版修边。",
+   detail:"基于 BiRefNet 轻量模型做主体分割，自动生成透明遮罩；内置唱片、CD 等动画模板，支持图层、蒙版、贴图、橡皮擦与恢复笔修边，可导出透明 PNG。",
+   tags:["BiRefNet ONNX","图层蒙版","透明 PNG","动画模板"]},
+  {icon:"✂️", title:"背景切割",
+   brief:"对齐 steam.design 四种切片，静态 Pillow / 动态 FFmpeg。",
+   detail:"按官方 cropBox 几何与四种切片规格，把背景图或视频切成 Steam 展柜可用的分段素材；静态走 Pillow，动态走 FFmpeg，预览与输出保持一致。",
+   tags:["四种切片","官方几何","静态/动态","预览等于输出"]},
+  {icon:"🖼️", title:"GIF 压缩转换",
+   brief:"保持原始尺寸，按帧率 + 颜色数压缩，可转 GIF。",
+   detail:"在不改动画幅的前提下，通过帧率与颜色数下调压缩 GIF 体积，处理透明底与 Steam 末字节规范；支持视频转 GIF 与格式转换，gifsicle 无损二次优化。",
+   tags:["保尺寸","颜色数压缩","透明底","视频转 GIF"]},
+  {icon:"🖐️", title:"五等分",
+   brief:"770×449 画布一次切 5 段展柜 GIF。",
+   detail:"一张素材按 770×449 舞台贴成五段展柜图；FFmpeg 一次编码切五路，filter 层 trim 保证各段帧数一致，最高画质输出。",
+   tags:["五段展柜","一次编码","帧数一致","高清"]},
+  {icon:"🔎", title:"获取 Steam 背景",
+   brief:"CDN / steam.design / 网易云 / QQ 音乐封面批量抓取。",
+   detail:"粘贴素材链接即可识别并批量下载封面背景；支持 CDN、steam.design、网易云音乐与 QQ 音乐封面解析，自动去重与命名。",
+   tags:["多源识别","批量下载","封面解析","自动命名"]},
+  {icon:"💿", title:"指南唱片 / CD 动画",
+   brief:"封面与唱片两种对象，可调速度、缩放、透明底。",
+   detail:"为指南展柜创作封面与旋转唱片动画：选择素材后拖动定位、滚轮缩放、滑块微调；支持旋转速度、画面缩放、中心轴孔与透明底，导出 160×160 GIF 并直接发布指南。",
+   tags:["唱片动画","CD 旋转","透明底","160×160 GIF"]},
+  {icon:"📸", title:"主页截图",
+   brief:"浏览器打开个人主页，出静态长图或循环 GIF。",
+   detail:"在本机浏览器中打开 Steam 个人主页，截取整页静态长图，或录制循环 GIF；成品可直接作为背景或作品素材保存到输出目录。",
+   tags:["整页长图","循环 GIF","自动录制","本地保存"]},
+  {icon:"🚀", title:"上传与管理",
+   brief:"作品 / 工坊 / 指南上传，可挂展柜，登录态留存本机。",
+   detail:"通过浏览器自动化完成艺术作品、创意工坊与指南上传；作品可直接挂到个人工坊展柜，自动选空槽或确认覆盖。登录态与凭证留在本机专用目录，下次免重复扫码；管理器内可批量预览、删除并上展柜。",
+   tags:["Selenium","作品/工坊/指南","挂展柜","持久 profile"]}
+];
+
+/* ===================== 静态更新日志 ===================== */
+const CHANGELOGS = [
+  {version:"v2.1.5", date:"2026-12-26", tags:["修复"], items:[
+    "社区账号登录：账号或密码不正确时明确提示「邮箱或密码不正确」，不再只显示裸 HTTP 400；其它服务端错误回传后端可读原因。"
+  ]},
+  {version:"v2.1.4", date:"2026-12-26", tags:["功能","后台"], items:[
+    "桌面端设置 → 账号页登录官网社区账号，同步官网头像到关于页与右上角，启动静默刷新。",
+    "官网新增隐藏管理员后台：作品隐藏 / 公开 / 删除、评论删除、举报处理、用户封禁解禁。",
+    "移除内置演示背景，背景广场仅展示社区作品；桌面端裁剪冗余模块并量化模型，便携包瘦身。"
+  ]},
+  {version:"v2.1.3", date:"2026-12-26", tags:["功能","修复"], items:[
+    "作品管理：工坊工具产出物可直接挂到个人工坊展柜，自动选空槽或确认覆盖。",
+    "浏览器上传 / 管理链路统一走设置代理，修复国内直连 Steam 社区超时堵塞。",
+    "GIF 压缩接入 gifsicle 无损二次优化；崩溃日志按大小轮转；配置与文字模板改为原子写。",
+    "上传浏览器接入持久 profile，下次免重复扫码；主窗口与产物名统一为 SteamCanvas。"
+  ]},
+  {version:"v2.1.2", date:"", tags:["修复"], items:[
+    "GIF / 视频转 GIF：组件缺失或文件被移动/删除时给出可照着处理的中文原因；失败/取消进度不再误显示 100%。",
+    "检查更新：清单源在 Release 资产缺失时回退 main 分支 raw 源；更新与下载统一走设置代理；SSL 握手失败给出明确提示。",
+    "关于页与头像统一复用公共加载逻辑，资源缺失正确回退占位。"
+  ]},
+  {version:"v2.1.1", date:"", tags:["增强","自检"], items:[
+    "基于上游 SteamNeko v2.1 本地复刻与增强：环境自检纳入抠图模型、onnxruntime、本机浏览器（Chrome / Edge）到位检查。",
+    "抠图缺模型或缺运行库时给出可照着处理的中文提示并禁用入口；启动检查更新默认关闭，可在设置里打开并持久化偏好。",
+    "依赖拆分为运行 / 打包两份，补充源码运行与打包文档。"
+  ]},
+  {version:"v2.0", date:"", tags:["新功能"], items:[
+    "网站上线；新增作图坊。"
+  ]},
+  {version:"v1.5", date:"", tags:["编辑增强"], items:[
+    "图层双缩略图、图片与蒙版解除关联、模板撤销重做、文字描边与抠图按住对比。",
+    "图层蒙版支持自由套索、形状组合、画笔修边与羽化。"
+  ]}
+];
+
+/* ===================== 状态 ===================== */
+let posts = [];
+let postsLoading = true;
+const plazaState = {};
+Object.keys(PLAZAS).forEach(function(p){ plazaState[p] = { filter:"all", sort:"recommend", q:"" }; });
+let profileUserId = null;       // 作者主页正在查看的 author_id
+let profileAuthor = { name:"", avatar:"", level:0 };
+
+/* ===================== 工具 ===================== */
+function escapeHtml(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function el(id){ return document.getElementById(id); }
+
+/* ===================== 数据层：Supabase 优先，未配置回退 Issues ===================== */
+const REPO = "wj5666619/steam-profile-toolkit";
+const ISSUE_API = "https://api.github.com/repos/" + REPO + "/issues?state=open&labels=gallery&per_page=30&sort=created&direction=desc";
+const IMG_MD = /!\[[^\]]*\]\((https?:[^)\s]+)\)/g;
+const IMG_RAW = /https?:\S+?\.(?:png|jpe?g|gif|webp)(?:\?\S*)?/gi;
+
+function extractImages(body){
+  if(!body) return [];
+  var out = [], m;
+  IMG_MD.lastIndex = 0;
+  while((m = IMG_MD.exec(body))) out.push(m[1]);
+  IMG_RAW.lastIndex = 0;
+  while((m = IMG_RAW.exec(body))) { if(out.indexOf(m[0]) < 0) out.push(m[0]); }
+  return out.filter(function(u){ return !/\.(?:svg|ico)$/i.test(u); });
+}
+function plainText(body){
+  if(!body) return "";
+  var t = body.replace(IMG_MD, "").replace(IMG_RAW, "");
+  t = t.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+  t = t.replace(/^#+\s*/gm, "").replace(/[*_`>-]/g, " ").replace(/\s+/g, " ").trim();
+  return t;
+}
+
+function normalizeIssue(it){
+  var imgs = extractImages(it.body);
+  var labels = (it.labels || []).map(function(l){ return l.name; });
+  var type = labels.indexOf("gallery:template") >= 0 ? "template" : "artwork";
+  return {
+    id: "issue-" + it.number,
+    type: type,
+    title: it.title || "未命名作品",
+    cover: imgs[0] || "",
+    author: (it.user && it.user.login) || "guest",
+    avatar: it.user && it.user.avatar_url,
+    level: 0,
+    likes: 0, downloads: 0, favs: 0, views: 0,
+    bio: "", status: "",
+    tags: [],
+    desc: plainText(it.body).slice(0, 100),
+    body: it.body || "",
+    url: it.html_url,
+    createdAt: it.created_at || "",
+    source: "issues"
+  };
+}
+
+async function loadFromIssues(){
+  var r = await fetch(ISSUE_API, { headers: { "Accept": "application/vnd.github+json" } });
+  if(!r.ok) throw new Error("HTTP " + r.status);
+  var data = await r.json();
+  return (data || []).filter(function(it){ return !it.pull_request; }).map(normalizeIssue);
+}
+
+async function loadFromSupabase(){
+  const { createClient } = await import(SB_ESM);
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const { data, error } = await sb
+    .from("posts")
+    .select("*, profiles!author_id(username,nickname,avatar,level,bio,status)")
+    .eq("status", "public")
+    .order("created_at", { desc: true });
+  if(error) throw new Error(error.message);
+  return (data || []).map(function(p){
+    const pf = p.profiles || {};
+    return {
+      id: "sb-" + p.id,
+      type: p.type,
+      title: p.title,
+      cover: p.cover || "",
+      author_id: p.author_id,
+      author: pf.nickname || pf.username || "guest",
+      avatar: pf.avatar,
+      level: pf.level || 0,
+      bio: pf.bio || "",
+      status: pf.status || "",
+      likes: p.likes || 0, downloads: p.downloads || 0, favs: p.favs || 0,
+      views: p.views || 0,
+      tags: p.tags || [],
+      desc: p.body || "",
+      body: p.body || "",
+      url: p.url || "#",
+      createdAt: p.created_at || "",
+      source: "supabase"
+    };
+  });
+}
+
+async function loadPosts(){
+  postsLoading = true; renderAll();
+  if(SB_ENABLED){
+    try { posts = await loadFromSupabase(); computeLevels(); window.__dataError = null; }
+    catch(e){ posts = []; window.__dataError = e; }
+  } else {
+    try { posts = await loadFromIssues(); computeLevels(); window.__dataError = null; }
+    catch(e){ posts = []; window.__dataError = e; }
+  }
+  postsLoading = false; renderAll();
+}
+
+/* 创作者等级：按作品数 / 累计下载聚合（0 新人 1 青铜 2 白银 3 黄金） */
+function levelOf(count, dl){
+  count = count || 0; dl = dl || 0;
+  if(count >= 5 || dl >= 100) return 3;
+  if(count >= 3 || dl >= 20) return 2;
+  if(count >= 1) return 1;
+  return 0;
+}
+function computeLevels(){
+  var agg = {};
+  posts.forEach(function(p){
+    if(!p.author_id) return;
+    var a = agg[p.author_id] || (agg[p.author_id] = { count:0, dl:0 });
+    a.count++; a.dl += p.downloads || 0;
+  });
+  posts.forEach(function(p){
+    if(!p.author_id) return;
+    p.level = levelOf(agg[p.author_id].count, agg[p.author_id].dl);
+  });
+  if(sbProfile && agg[sbUser && sbUser.id]){
+    sbProfile.level = levelOf(agg[sbUser.id].count, agg[sbUser.id].dl);
+  }
+}
+
+/* ===================== Supabase 适配层（key 留空时整段不执行） ===================== */
+let sbClient = null;
+let sbUser = null;
+let sbProfile = null;      // 当前用户在 profiles 表的记录（username/nickname/avatar/level）
+let favPostIds = new Set(); // 当前用户收藏的作品 post_id 集合
+let followIds = new Set();  // 当前用户关注的 following_id 集合
+let followCount = { following:0, followers:0 };
+let viewScope = "";        // "" | "mine" | "favs"
+let tagFilter = "";        // 点击标签后的标签过滤
+
+async function getSb(){
+  if(sbClient) return sbClient;
+  const { createClient } = await import(SB_ESM);
+  sbClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sbClient.auth.onAuthStateChange(function(_evt, session){
+    sbUser = session ? session.user : null;
+    sbEnsureProfile();
+  });
+  return sbClient;
+}
+
+let pollTimer = null;
+let lastPostAt = 0, lastCommentAt = 0;
+const POST_INTERVAL = 10000, COMMENT_INTERVAL = 8000;
+function startPolling(){
+  stopPolling();
+  pollTimer = setInterval(function(){ if(sbUser){ refreshNotifBadge(); loadDmThreads(); } }, 30000);
+}
+function stopPolling(){ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
+
+function isAdmin(){ return !!(sbProfile && sbProfile.is_admin); }
+
+/* 校验当前会话在 profiles 中有对应资料；资料缺失（用户被删/会话失效）时清掉脏会话 */
+async function sbEnsureProfile(){
+  if(!sbClient){ return false; }
+  if(!sbUser){ sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; syncAuthBtn(); stopPolling(); return false; }
+  try{
+    const { data, error } = await sbClient.from("profiles")
+      .select("username,nickname,avatar,level,bio,status,is_admin,banned").eq("id", sbUser.id).maybeSingle();
+    if(error || !data){
+      await sbClient.auth.signOut();
+      sbUser = null; sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = "";
+      syncAuthBtn(); return false;
+    }
+    sbProfile = data;
+    await sbLoadFavorites();
+    await sbLoadFollows();
+    syncAuthBtn();
+    refreshNotifBadge();
+    loadDmThreads();
+    startPolling();
+    return true;
+  }catch(e){ return false; }
+}
+
+async function sbFetchProfile(authorId){
+  if(!SB_ENABLED || !authorId) return null;
+  try{
+    const sb = await getSb();
+    const { data } = await sb.from("profiles")
+      .select("username,nickname,avatar,level,bio,status").eq("id", authorId).maybeSingle();
+    return data || null;
+  }catch(e){ return null; }
+}
+
+async function sbLoadFavorites(){
+  favPostIds = new Set();
+  if(!sbUser || !sbClient) return;
+  const { data } = await sbClient.from("favorites").select("post_id").eq("user_id", sbUser.id);
+  (data || []).forEach(function(r){ favPostIds.add(String(r.post_id)); });
+}
+
+/* 拉取关注关系与关注/粉丝计数 */
+async function sbLoadFollows(){
+  followIds = new Set(); followCount = { following:0, followers:0 };
+  if(!sbUser || !sbClient) return;
+  const { data: f } = await sbClient.from("follows").select("following_id").eq("follower_id", sbUser.id);
+  (f || []).forEach(function(r){ followIds.add(String(r.following_id)); });
+  followCount.following = followIds.size;
+  const { data: fl } = await sbClient.from("follows").select("follower_id").eq("following_id", sbUser.id);
+  followCount.followers = (fl || []).length;
+  syncFollowStats();
+}
+
+function syncFollowStats(){
+  var f = el("u-following"), fl = el("u-followers"), p = el("u-posts");
+  if(!sbUser){
+    if(f) f.textContent = 0; if(fl) fl.textContent = 0; if(p) p.textContent = 0; return;
+  }
+  if(f) f.textContent = followCount.following;
+  if(fl) fl.textContent = followCount.followers;
+  if(p) p.textContent = posts.filter(function(x){ return x.author_id === sbUser.id; }).length;
+}
+
+/* 切换关注；作者本人不可被自己关注 */
+async function sbToggleFollow(authorId){
+  if(!sbUser || !authorId || authorId === sbUser.id) return;
+  const sb = await getSb();
+  const key = String(authorId);
+  if(followIds.has(key)){
+    await sb.from("follows").delete().eq("follower_id", sbUser.id).eq("following_id", authorId);
+    followIds.delete(key); followCount.following = Math.max(0, followCount.following - 1);
+  } else {
+    await sb.from("follows").insert({ follower_id: sbUser.id, following_id: authorId });
+    followIds.add(key); followCount.following += 1;
+    sbNotify(authorId, "follow", null, null, null);
+  }
+  syncFollowStats();
+  renderFollowBtn();
+}
+
+/* ===================== 关注 / 粉丝列表 ===================== */
+let followKind = "following";
+async function sbListFollows(kind){
+  const sb = await getSb();
+  const col = kind === "following" ? "following_id" : "follower_id";
+  const eqCol = kind === "following" ? "follower_id" : "following_id";
+  const { data, error } = await sb.from("follows")
+    .select("profiles!" + col + "(id,username,nickname,avatar,level)").eq(eqCol, sbUser.id);
+  if(error) throw new Error(error.message);
+  return (data || []).map(function(r){ return r["profiles!" + col] || r.profiles || null; }).filter(Boolean);
+}
+function followItemHtml(pr){
+  var id = pr.id;
+  var name = pr.nickname || pr.username || "guest";
+  var isMe = sbUser && sbUser.id === id;
+  var on = followIds.has(String(id));
+  var btn = isMe ? "" : '<button class="follow-btn' + (on ? " on" : "") + '" data-fid="' + id + '">' + (on ? "已关注" : "+ 关注") + "</button>";
+  return '<img class="avatar" src="' + (pr.avatar || "assets/logo.png") + '" alt="">' +
+    '<div class="f-who"><div class="f-name">' + escapeHtml(name) + '</div><div class="f-meta">' + levelBadge(pr.level || 0) + "</div></div>" + btn;
+}
+async function renderFollowList(){
+  var list = el("follow-list");
+  list.innerHTML = '<div class="comments-empty">加载中…</div>';
+  let rows = [];
+  try { rows = await sbListFollows(followKind); }
+  catch(e){ list.innerHTML = '<div class="comments-empty">加载失败，请稍后再试</div>'; return; }
+  if(!rows.length){ list.innerHTML = '<div class="comments-empty">暂无' + (followKind === "following" ? "关注" : "粉丝") + "</div>"; return; }
+  list.innerHTML = "";
+  rows.forEach(function(pr){
+    var id = pr.id; var name = pr.nickname || pr.username || "guest";
+    var item = document.createElement("div");
+    item.className = "follow-item";
+    item.innerHTML = followItemHtml(pr);
+    item.querySelector(".avatar").addEventListener("click", function(){
+      closeMask("follow-mask"); openProfile(id, name, pr.avatar, pr.level || 0);
+    });
+    var fb = item.querySelector(".follow-btn");
+    if(fb) fb.addEventListener("click", function(){ sbToggleFollow(id).then(function(){ renderFollowList(); }); });
+    list.appendChild(item);
+  });
+}
+function openFollowList(kind){
+  if(!sbUser){ openAuth("signin"); return; }
+  followKind = kind;
+  el("follow-title").textContent = kind === "following" ? "我关注的" : "我的粉丝";
+  el("follow-mask").classList.add("open");
+  renderFollowList();
+}
+
+/* ===================== 通知中心 ===================== */
+let notifRows = [];
+function notifActionText(n){
+  switch(n.type){
+    case "like": return "赞了你的作品";
+    case "fav":  return "收藏了你的作品";
+    case "comment": return n.body ? "回复了你" : "评论了你的作品";
+    case "mention": return "在评论中提到了你";
+    case "follow": return "关注了你";
+  }
+  return "互动了你的作品";
+}
+async function openNotif(){
+  if(!sbUser){ openAuth("signin"); return; }
+  closeUserDrop();
+  el("notif-mask").classList.add("open");
+  await renderNotif();
+}
+async function renderNotif(){
+  var list = el("notif-list");
+  list.innerHTML = '<div class="comments-empty">加载中…</div>';
+  try{ notifRows = await sbFetchNotifications(); }
+  catch(e){ list.innerHTML = '<div class="comments-empty">加载失败，请稍后再试</div>'; return; }
+  if(!notifRows.length){ list.innerHTML = '<div class="comments-empty">暂无通知</div>'; updateNotifBadge(); return; }
+  list.innerHTML = "";
+  notifRows.forEach(function(n){
+    var actor = n["profiles!actor_id"] || {};
+    var name = actor.nickname || actor.username || "用户";
+    var av = actor.avatar || "assets/logo.png";
+    var obj = n.posts || {};
+    var unread = !n.read;
+    var item = document.createElement("div");
+    item.className = "notif-item" + (unread ? " unread" : "");
+    var objTitle = obj.title ? '<span class="n-obj">《' + escapeHtml(obj.title) + '》</span>' : "";
+    var body = n.body ? '<div class="n-body">“' + escapeHtml(n.body) + '”</div>' : "";
+    item.innerHTML = '<img class="avatar" src="' + av + '" alt="">'
+      + '<div class="n-main"><div class="n-line"><b>' + escapeHtml(name) + "</b> "
+      + escapeHtml(notifActionText(n)) + " " + objTitle + "</div>" + body
+      + '<div class="n-time">' + escapeHtml(dmFmtTime(n.created_at)) + "</div></div>"
+      + (unread ? '<span class="t-dot"></span>' : "");
+    item.addEventListener("click", function(){
+      if(n.type === "follow"){ closeMask("notif-mask"); openProfile(actor.id, name, av, actor.level || 0); return; }
+      if(n.post_id){ var p = posts.find(function(x){ return String(x.id).replace(/^sb-/, "") === String(n.post_id); }); if(p){ closeMask("notif-mask"); openDetail(p); } }
+    });
+    list.appendChild(item);
+  });
+  await sbMarkNotificationsRead();
+  notifRows.forEach(function(r){ r.read = true; });
+  updateNotifBadge();
+}
+function updateNotifBadge(){
+  var n = notifRows.filter(function(x){ return !x.read; }).length;
+  var b = el("notif-badge");
+  if(n > 0){ b.hidden = false; b.textContent = n > 99 ? "99+" : n; } else { b.hidden = true; }
+}
+async function refreshNotifBadge(){
+  if(!sbUser){ notifRows = []; updateNotifBadge(); return; }
+  try{
+    notifRows = await sbFetchNotifications();
+    updateNotifBadge();
+  }catch(e){ notifRows = []; }
+}
+
+async function sbSignUp(email, password, username, nickname){
+  const sb = await getSb();
+  const { data, error } = await sb.auth.signUp({
+    email: email, password: password,
+    options: { data: { username: username, nickname: nickname } }
+  });
+  if(error) throw error;
+  return data;
+}
+async function sbSignIn(email, password){
+  const sb = await getSb();
+  const { data, error } = await sb.auth.signInWithPassword({ email: email, password: password });
+  if(error) throw error;
+  return data;
+}
+async function sbSignOut(){
+  const sb = await getSb();
+  stopPolling();
+  await sb.auth.signOut();
+}
+
+/* 点赞 / 收藏：切换关联表，posts 冗余计数由数据库触发器同步 */
+async function sbToggleLike(post){
+  const sb = await getSb();
+  const pid = String(post.id).replace(/^sb-/, "");
+  const { data: existing } = await sb.from("likes").select("post_id")
+    .eq("post_id", pid).eq("user_id", sbUser.id).maybeSingle();
+  if(existing){
+    await sb.from("likes").delete().eq("post_id", pid).eq("user_id", sbUser.id);
+    post.likes = Math.max(0, post.likes - 1);
+  } else {
+    await sb.from("likes").insert({ post_id: pid, user_id: sbUser.id });
+    post.likes += 1;
+    sbNotify(post.author_id, "like", pid, null, null);
+  }
+}
+async function sbToggleFav(post){
+  const sb = await getSb();
+  const pid = String(post.id).replace(/^sb-/, "");
+  const { data: existing } = await sb.from("favorites").select("post_id")
+    .eq("post_id", pid).eq("user_id", sbUser.id).maybeSingle();
+  if(existing){
+    await sb.from("favorites").delete().eq("post_id", pid).eq("user_id", sbUser.id);
+    post.favs = Math.max(0, post.favs - 1);
+  } else {
+    await sb.from("favorites").insert({ post_id: pid, user_id: sbUser.id });
+    post.favs += 1;
+    sbNotify(post.author_id, "fav", pid, null, null);
+  }
+}
+
+async function sbListComments(postId){
+  const sb = await getSb();
+  const pid = String(postId).replace(/^sb-/, "");
+  const { data, error } = await sb.from("comments")
+    .select("*, profiles!author_id(username,nickname,avatar)")
+    .eq("post_id", pid).order("created_at", { asc: true });
+  if(error) throw error;
+  return data || [];
+}
+async function sbAddComment(postId, body, parentId, mentions){
+  const sb = await getSb();
+  const pid = String(postId).replace(/^sb-/, "");
+  const { data, error } = await sb.from("comments")
+    .insert({ post_id: pid, author_id: sbUser.id, body: body, parent_id: parentId || null, mentions: mentions || [] })
+    .select("id").single();
+  if(error) throw error;
+  return data && data.id;
+}
+/* 互动通知：失败不阻断主流程 */
+async function sbNotify(recipientId, type, postId, commentId, body){
+  if(!sbUser || !recipientId || String(recipientId) === String(sbUser.id)) return;
+  try{
+    const sb = await getSb();
+    await sb.from("notifications").insert({
+      recipient_id: recipientId, actor_id: sbUser.id, type: type,
+      post_id: postId || null, comment_id: commentId || null, body: body || null
+    });
+  }catch(e){ /* 通知落库失败静默忽略 */ }
+}
+async function sbFetchNotifications(){
+  const sb = await getSb();
+  const { data, error } = await sb.from("notifications")
+    .select("*, profiles!actor_id(username,nickname,avatar,level), posts(title,cover)")
+    .order("created_at", { desc: true }).limit(50);
+  if(error) throw new Error(error.message);
+  return data || [];
+}
+async function sbMarkNotificationsRead(){
+  if(!sbUser) return;
+  try{
+    const sb = await getSb();
+    await sb.from("notifications").update({ read: true }).eq("recipient_id", sbUser.id).eq("read", false);
+  }catch(e){}
+}
+async function sbDeleteComment(commentId){
+  const sb = await getSb();
+  const { error } = await sb.from("comments").delete().eq("id", commentId);
+  if(error) throw error;
+}
+
+/* 举报：作品或评论二选一，记录举报人 / 理由 / 补充说明 */
+let reportTarget = null;
+async function sbReport(postId, commentId, reason, detail){
+  const sb = await getSb();
+  const row = { reporter_id: sbUser.id, reason: reason, detail: detail || null };
+  if(postId) row.post_id = postId;
+  if(commentId) row.comment_id = commentId;
+  const { error } = await sb.from("reports").insert(row);
+  if(error) throw error;
+}
+function openReport(target){
+  if(!(SB_ENABLED && sbUser)){ openAuth("signin"); return; }
+  reportTarget = target;
+  el("report-label").textContent = target.label || "";
+  el("report-detail").value = "";
+  el("report-err").textContent = "";
+  el("report-reason").selectedIndex = 0;
+  el("report-mask").classList.add("open");
+}
+async function submitReport(){
+  if(!reportTarget) return;
+  const reason = el("report-reason").value;
+  const detail = el("report-detail").value.trim();
+  const btn = el("report-submit"); btn.disabled = true; btn.textContent = "提交中…";
+  try{
+    await sbReport(reportTarget.postId, reportTarget.commentId, reason, detail);
+    closeMask("report-mask");
+    alert("已提交举报，感谢反馈");
+  }catch(e){ el("report-err").textContent = friendlyErr(e); }
+  finally{ btn.disabled = false; btn.textContent = "提交举报"; }
+}
+
+/* ===================== 私信 ===================== */
+let dmPeers = [];        // [{peerId, name, avatar, last, unread}]
+let dmCurrent = null;    // 当前对话 peerId
+let dmProfiles = {};
+
+async function sbFetchThreads(){
+  const sb = await getSb(); const me = sbUser.id;
+  const { data } = await sb.from("messages")
+    .select("sender_id,recipient_id,body,read,recalled,created_at")
+    .or("sender_id.eq."+me+",recipient_id.eq."+me)
+    .order("created_at",{asc:false});
+  const rows = data || [];
+  const map = {};
+  rows.forEach(function(m){
+    const peer = String(m.sender_id)===String(me) ? m.recipient_id : m.sender_id;
+    if(!map[peer]) map[peer] = { peerId: peer, last: m, unread: 0 };
+    if(String(m.recipient_id)===String(me) && !m.read) map[peer].unread++;
+  });
+  const peerIds = Object.keys(map);
+  if(peerIds.length){
+    const { data: pf } = await sb.from("profiles")
+      .select("id,username,nickname,avatar").in("id", peerIds);
+    (pf||[]).forEach(function(p){ dmProfiles[String(p.id)] = p; });
+  }
+  dmPeers = peerIds.map(function(pid){
+    const p = dmProfiles[pid] || {};
+    const rec = map[pid];
+    return { peerId: pid, name: p.nickname || p.username || "用户", avatar: p.avatar || "", last: rec.last, unread: rec.unread };
+  });
+}
+
+async function sbFetchThread(peerId){
+  const sb = await getSb(); const me = sbUser.id;
+  const { data } = await sb.from("messages").select("*")
+    .or("and(sender_id.eq."+me+",recipient_id.eq."+peerId+"),and(sender_id.eq."+peerId+",recipient_id.eq."+me+")")
+    .order("created_at",{asc:true});
+  const rows = data || [];
+  const unread = rows.filter(function(m){ return String(m.recipient_id)===String(me) && !m.read; }).map(function(m){ return m.id; });
+  if(unread.length){ await sb.from("messages").update({read:true}).in("id",unread); }
+  return rows;
+}
+
+async function sbSendMessage(peerId, body){
+  const sb = await getSb();
+  const { error } = await sb.from("messages")
+    .insert({ sender_id: sbUser.id, recipient_id: peerId, body: body });
+  if(error) throw error;
+}
+async function sbRecallMessage(msgId){
+  const sb = await getSb();
+  const { error } = await sb.from("messages")
+    .update({ recalled: true }).eq("id", msgId).eq("sender_id", sbUser.id);
+  if(error) throw error;
+}
+
+function dmFmtTime(iso){
+  if(!iso) return "";
+  const d = new Date(iso); if(isNaN(d)) return "";
+  const now = new Date();
+  const sameDay = d.toDateString()===now.toDateString();
+  const hh = String(d.getHours()).padStart(2,"0"), mm = String(d.getMinutes()).padStart(2,"0");
+  if(sameDay) return hh+":"+mm;
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+hh+":"+mm;
+}
+
+function openDm(peerId, name, avatar){
+  if(!(SB_ENABLED && sbUser)){ openAuth("signin"); return; }
+  dmCurrent = peerId || null;
+  el("dm-mask").classList.add("open");
+  loadDmThreads();
+}
+
+async function loadDmThreads(){
+  try{ await sbFetchThreads(); }catch(e){ dmPeers = []; }
+  if(dmCurrent){ selectPeer(dmCurrent, true); } else { renderDmList(); showDmPane(false); }
+  updateMsgBadge();
+}
+function updateMsgBadge(){
+  var n = dmPeers.reduce(function(s,p){ return s + (p.unread||0); }, 0);
+  var b = el("msg-badge");
+  if(n>0){ b.hidden = false; b.textContent = n>99 ? "99+" : n; } else { b.hidden = true; }
+}
+
+function renderDmList(){
+  const box = el("dm-list");
+  if(!dmPeers.length){
+    box.innerHTML = '<div class="dm-empty">还没有私信<br>从作者主页发起对话吧</div>';
+    return;
+  }
+  box.innerHTML = "";
+  dmPeers.forEach(function(p){
+    const item = document.createElement("div");
+    item.className = "dm-thread" + (String(p.peerId)===String(dmCurrent)?" active":"");
+    const dot = p.unread ? '<span class="t-dot"></span>' : "";
+    item.innerHTML = '<img class="avatar" src="'+(p.avatar||"assets/logo.png")+'" alt="">'
+      + '<div class="t-who"><div class="t-name">'+escapeHtml(p.name)+'</div>'
+      + '<div class="t-last">'+escapeHtml(p.last? (p.last.recalled?"消息已撤回":(p.last.body||"")) :"")+'</div></div>'+dot;
+    item.onclick = function(){ selectPeer(p.peerId); };
+    box.appendChild(item);
+  });
+  updateMsgBadge();
+}
+
+function showDmPane(open){
+  el("dm-modal").classList.toggle("in-thread", open);
+  el("dm-head").hidden = !open;
+  el("dm-input").hidden = !open;
+  if(!open) el("dm-messages").innerHTML = "";
+}
+
+async function selectPeer(peerId){
+  dmCurrent = peerId;
+  const p = dmPeers.find(function(x){ return String(x.peerId)===String(peerId); }) || {};
+  el("dm-name").textContent = p.name || "对话";
+  renderDmList();
+  showDmPane(true);
+  const box = el("dm-messages");
+  box.innerHTML = '<div class="dm-empty">加载中…</div>';
+  let rows = [];
+  try{ rows = await sbFetchThread(peerId); }catch(e){ box.innerHTML = '<div class="dm-empty">加载失败：'+escapeHtml(friendlyErr(e))+'</div>'; return; }
+  if(!rows.length){ box.innerHTML = '<div class="dm-empty">开始你们的第一条对话吧</div>'; return; }
+  box.innerHTML = "";
+  rows.forEach(function(m){
+    const me = String(m.sender_id)===String(sbUser.id);
+    const msg = document.createElement("div");
+    msg.className = "dm-msg" + (me?" me":"");
+    if(m.recalled){
+      msg.innerHTML = '<div class="bubble recalled">消息已撤回</div><div class="time">'+dmFmtTime(m.created_at)+'</div>';
+    } else {
+      var receipt = me ? '<span class="receipt '+(m.read?'read':'')+'">'+(m.read?'已读':'未读')+'</span>' : "";
+      var recall = me ? '<button class="recall-btn" data-mid="'+m.id+'">撤回</button>' : "";
+      msg.innerHTML = '<div class="bubble">'+escapeHtml(m.body)+'</div>'+recall
+        + '<div class="time">'+dmFmtTime(m.created_at)+receipt+'</div>';
+      var rb = msg.querySelector(".recall-btn");
+      if(rb) rb.addEventListener("click", function(){
+        if(confirm("撤回这条消息？")) sbRecallMessage(m.id).then(function(){ selectPeer(dmCurrent); loadDmThreads(); }).catch(function(e){ alert(friendlyErr(e)); });
+      });
+    }
+    box.appendChild(msg);
+  });
+  box.scrollTop = box.scrollHeight;
+  const peer = dmPeers.find(function(x){ return String(x.peerId)===String(peerId); });
+  if(peer) peer.unread = 0;
+}
+
+function backToList(){
+  dmCurrent = null;
+  renderDmList(); showDmPane(false);
+}
+
+async function sendDm(){
+  if(!dmCurrent) return;
+  const ta = el("dm-text"); const body = ta.value.trim();
+  if(!body) return;
+  const btn = el("dm-send"); btn.disabled = true;
+  try{
+    await sbSendMessage(dmCurrent, body);
+    ta.value = "";
+    await selectPeer(dmCurrent);
+    loadDmThreads();
+  }catch(e){ alert(friendlyErr(e)); }
+  finally{ btn.disabled = false; }
+}
+
+/* 发布：封面先上传到 post-images 桶，再写 posts 表 */
+async function sbPublishPost(payload, coverFile){
+  const sb = await getSb();
+  let cover = payload.cover || "";
+  if(coverFile){
+    const ext = coverFile.name.split(".").pop() || "png";
+    const path = sbUser.id + "/" + Date.now() + "." + ext;
+    const up = await sb.storage.from("post-images").upload(path, coverFile, { upsert: false });
+    if(up.error) throw up.error;
+    cover = sb.storage.from("post-images").getPublicUrl(path).data.publicUrl;
+  }
+  const { data, error } = await sb.from("posts").insert({
+    author_id: sbUser.id, type: payload.type, title: payload.title,
+    cover: cover, body: payload.body, url: payload.url || null, tags: payload.tags || [], status: "public"
+  }).select().single();
+  if(error) throw error;
+  return data;
+}
+async function sbUpdatePost(post, payload, coverFile){
+  const sb = await getSb();
+  const pid = String(post.id).replace(/^sb-/, "");
+  let cover = post.cover || "";
+  if(coverFile){
+    const ext = coverFile.name.split(".").pop() || "png";
+    const path = sbUser.id + "/" + Date.now() + "." + ext;
+    const up = await sb.storage.from("post-images").upload(path, coverFile, { upsert: false });
+    if(up.error) throw up.error;
+    cover = sb.storage.from("post-images").getPublicUrl(path).data.publicUrl;
+  }
+  const { error } = await sb.from("posts").update({
+    type: payload.type, title: payload.title, body: payload.body,
+    url: payload.url || null, tags: payload.tags || [], cover: cover
+  }).eq("id", pid);
+  if(error) throw error;
+}
+async function sbDeletePost(post){
+  const sb = await getSb();
+  const pid = String(post.id).replace(/^sb-/, "");
+  const { error } = await sb.from("posts").delete().eq("id", pid);
+  if(error) throw error;
+}
+
+/* ===================== 排序 / 过滤 / 搜索 ===================== */
+function setTagFilter(tag){
+  tagFilter = (tagFilter === tag) ? "" : tag;
+  viewScope = "";
+  showView("works"); renderAll();
+}
+function matchQuery(p, q){
+  if(!q) return true;
+  var hay = [p.title, p.author, p.desc, (p.tags||[]).join(" "), TYPES[p.type].label].join(" ").toLowerCase();
+  return hay.indexOf(q.toLowerCase()) >= 0;
+}
+function sortPosts(list, sort){
+  var arr = list.slice();
+  switch(sort){
+    case "new":       arr.sort(function(a,b){ return (b.createdAt||"").localeCompare(a.createdAt||""); }); break;
+    case "likes":     arr.sort(function(a,b){ return b.likes - a.likes; }); break;
+    case "favs":      arr.sort(function(a,b){ return b.favs - a.favs; }); break;
+    case "views":     arr.sort(function(a,b){ return (b.views||0) - (a.views||0); }); break;
+    case "downloads": arr.sort(function(a,b){ return b.downloads - a.downloads; }); break;
+    default:          arr.sort(function(a,b){ return (b.likes + b.favs) - (a.likes + a.favs); });
+  }
+  return arr;
+}
+function plazaPosts(plaza){
+  var st = plazaState[plaza];
+  var cfg = PLAZAS[plaza];
+  var list = posts.filter(function(p){ return cfg.types.indexOf(p.type) >= 0; });
+  if(viewScope === "follow") list = posts.slice();
+  if(viewScope === "mine") list = list.filter(function(p){ return p.author_id && sbUser && p.author_id === sbUser.id; });
+  if(viewScope === "favs") list = list.filter(function(p){ return favPostIds.has(String(String(p.id).replace(/^sb-/, ""))); });
+  if(viewScope === "follow") list = list.filter(function(p){ return p.author_id && followIds.has(String(p.author_id)); });
+  if(viewScope === "author") list = list.filter(function(p){ return p.author_id && p.author_id === profileUserId; });
+  if(st.filter !== "all"){
+    if(cfg.subfilters){
+      list = list.filter(function(p){
+        var animated = isVideoUrl(p.url);
+        return st.filter === "animated" ? animated : !animated;
+      });
+    } else {
+      list = list.filter(function(p){ return p.type === st.filter; });
+    }
+  }
+  if(tagFilter) list = list.filter(function(p){ return (p.tags || []).indexOf(tagFilter) >= 0; });
+  list = list.filter(function(p){ return matchQuery(p, st.q); });
+  return sortPosts(list, st.sort);
+}
+
+/* ===================== 卡片渲染 ===================== */
+function typeTag(type){
+  var t = TYPES[type]; if(!t) return "";
+  return '<span class="type-tag" style="background:' + t.color + '">' + t.label + "</span>";
+}
+function levelBadge(level){
+  var lv = Math.max(0, Math.min(3, level|0));
+  return '<span class="level-badge level-' + lv + ">" + LEVELS[lv] + "</span>";
+}
+function isVideoUrl(u){
+  if(!u || u === "#") return false;
+  return /\.(mp4|webm|ogg|mov|m4v|webm)(\?|#|$)/i.test(u);
+}
+function tagTagsHtml(p){
+  if(!(p.tags && p.tags.length)) return "";
+  return '<div class="tag-row">' + p.tags.map(function(t){
+    return '<button class="tag-chip" data-tag="' + escapeHtml(t) + '">' + escapeHtml(t) + "</button>";
+  }).join("") + "</div>";
+}
+function cardHtml(p){
+  var frame = p.cover
+    ? '<div class="frame"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '" loading="lazy">' + typeTag(p.type) +
+      '<span class="like-tag">♥ ' + p.likes + "</span></div>"
+    : '<div class="frame"><span class="ph">🖼️</span>' + typeTag(p.type) +
+      '<span class="like-tag">♥ ' + p.likes + "</span></div>";
+  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="">' : "";
+  var desc = p.desc ? '<div class="desc">' + escapeHtml(p.desc) + "</div>" : "";
+  var stats = '<div class="p-stats"><span>⬇ <b>' + p.downloads + "</b></span><span>★ <b>" + p.favs + "</b></span><span>👁 <b>" + (p.views || 0) + "</b></span></div>";
+  var authorLink = p.author_id
+    ? '<button class="author-link" data-author-id="' + p.author_id + '" data-author-name="' + escapeHtml(p.author) + '" data-author-avatar="' + escapeHtml(p.avatar || "") + '" data-author-level="' + p.level + '">' + avatar + '<span>' + escapeHtml(p.author) + "</span></button>"
+    : avatar + '<span class="author">' + escapeHtml(p.author) + "</span>";
+  return frame + '<div class="body"><h3>' + escapeHtml(p.title) + "</h3>" + desc + tagTagsHtml(p) +
+    '<div class="p-meta">' + authorLink + levelBadge(p.level) + "</div>" + stats + "</div>";
+}
+
+function renderPlaza(plaza){
+  var grid = el("grid-" + plaza);
+  if(plaza === "steam") refreshGenres();
+  var st = plazaState[plaza];
+  var list = plazaPosts(plaza);
+  if(posts.length === 0){
+    var err = window.__dataError;
+    if(err){
+      grid.innerHTML = '<div class="c-empty"><div class="big">⚠️</div><div>作品加载失败（' + escapeHtml(err.message) + "）。</div>" +
+        '<div class="retry"><button class="filter-btn" data-retry>重试</button></div></div>';
+    } else if(postsLoading){
+      grid.innerHTML = '<div class="c-empty"><div class="big">⏳</div><div>作品加载中…</div></div>';
+    } else {
+      grid.innerHTML = '<div class="c-empty"><div class="big">🎨</div><div>暂无作品，成为第一个分享美化成果的人吧！</div></div>';
+    }
+    var rt = grid.querySelector("[data-retry]");
+    if(rt) rt.addEventListener("click", function(){ loadPosts().then(function(){ renderAll(); }); });
+    return;
+  }
+  if(list.length === 0){
+    var emptyText = "该分类下暂无内容。";
+    if(st.q){ emptyText = '没有找到与「' + escapeHtml(st.q) + '」相关的内容，换个关键词试试。'; }
+    else if(viewScope === "follow") emptyText = "还没有关注的创作者，去广场逛逛吧。";
+    else if(viewScope === "mine") emptyText = "你还没有发布作品。";
+    else if(viewScope === "favs") emptyText = "还没有收藏的作品。";
+    else if(viewScope === "author") emptyText = "该作者暂无作品。";
+    grid.innerHTML = '<div class="c-empty"><div class="big">🎨</div><div>' + emptyText + "</div></div>";
+    return;
+  }
+  grid.innerHTML = "";
+  list.forEach(function(p){
+    var item = document.createElement("div");
+    item.className = "p-item";
+    item.innerHTML = cardHtml(p);
+    item.addEventListener("click", function(e){
+      var tc = e.target.closest(".tag-chip");
+      if(tc){ e.stopPropagation(); setTagFilter(tc.dataset.tag); return; }
+      var al = e.target.closest(".author-link");
+      if(al){
+        e.stopPropagation();
+        openProfile(al.dataset.authorId, al.dataset.authorName, al.dataset.authorAvatar, Number(al.dataset.authorLevel));
+        return;
+      }
+      if(p.source === "supabase"){ openDetail(p); }
+      else if(p.cover){ openLightbox(p.cover, p.title); }
+      else if(p.url && p.url !== "#"){ window.open(p.url, "_blank", "noopener"); }
+    });
+    grid.appendChild(item);
+  });
+}
+function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); syncFollowStats(); }
+
+/* ===================== 作者公开主页 ===================== */
+function openProfile(authorId, name, avatar, level){
+  if(!authorId) return;
+  profileUserId = authorId;
+  var seed = posts.find(function(p){ return String(p.author_id) === String(authorId); });
+  profileAuthor = {
+    name: name || (seed && seed.author) || "guest",
+    avatar: avatar || (seed && seed.avatar) || "",
+    level: level || (seed && seed.level) || 0,
+    bio: (seed && seed.bio) || "",
+    status: (seed && seed.status) || ""
+  };
+  viewScope = "author";
+  renderProfile();
+  showView("profile");
+  sbFetchProfile(authorId).then(function(d){
+    if(!d) return;
+    profileAuthor.bio = d.bio || "";
+    profileAuthor.status = d.status || "";
+    if(d.nickname || d.username) profileAuthor.name = d.nickname || d.username;
+    if(d.avatar) profileAuthor.avatar = d.avatar;
+    if(typeof d.level === "number") profileAuthor.level = d.level;
+    renderProfile();
+  });
+}
+function renderProfile(){
+  if(!profileUserId) return;
+  var n = el("ph-name"), m = el("ph-meta"), av = el("ph-avatar"), fb = el("ph-follow");
+  var st = el("ph-status"), bio = el("ph-bio");
+  n.textContent = profileAuthor.name || "guest";
+  av.src = profileAuthor.avatar || "assets/logo.png";
+  var count = posts.filter(function(p){ return p.author_id === profileUserId; }).length;
+  m.innerHTML = levelBadge(profileAuthor.level) + " · 作品 " + count;
+  if(st){ st.textContent = profileAuthor.status || ""; st.style.display = profileAuthor.status ? "" : "none"; }
+  if(bio){ bio.textContent = profileAuthor.bio || ""; bio.style.display = profileAuthor.bio ? "" : "none"; }
+  var me = !!(sbUser && profileUserId === sbUser.id);
+  var mb = el("ph-message");
+  fb.hidden = me;
+  if(mb) mb.hidden = me;
+  if(!me){
+    var on = followIds.has(String(profileUserId));
+    fb.classList.toggle("on", on);
+    fb.textContent = on ? "已关注" : "+ 关注";
+  }
+  fb.onclick = function(){ sbToggleFollow(profileUserId); };
+  if(mb) mb.onclick = function(){ openDm(profileUserId, profileAuthor.name, profileAuthor.avatar); };
+  renderPlaza("profile");
+}
+
+/* ===================== 工具栏：筛选 / 排序 / 搜索 ===================== */
+function buildFilters(plaza){
+  var bar = el("filter-" + plaza);
+  var cfg = PLAZAS[plaza];
+  var subs = cfg.subfilters || cfg.filters.map(function(f){ return { id:f, label:TYPES[f].label }; });
+  var buttons = [{ id:"all", label:"全部" }].concat(subs);
+  bar.innerHTML = "";
+  buttons.forEach(function(b){
+    var btn = document.createElement("button");
+    btn.className = "filter-btn" + (plazaState[plaza].filter === b.id ? " active" : "");
+    btn.textContent = b.label;
+    btn.addEventListener("click", function(){
+      plazaState[plaza].filter = b.id;
+      bar.querySelectorAll(".filter-btn").forEach(function(x){ x.classList.toggle("active", x === btn); });
+      renderPlaza(plaza);
+    });
+    bar.appendChild(btn);
+  });
+}
+function buildSorts(plaza){
+  var sel = document.querySelector('.sort-select[data-plaza="' + plaza + '"]');
+  sel.innerHTML = SORTS.map(function(s){ return '<option value="' + s.id + '">' + s.label + "</option>"; }).join("");
+  sel.value = plazaState[plaza].sort;
+  sel.addEventListener("change", function(){ plazaState[plaza].sort = sel.value; renderPlaza(plaza); });
+}
+function genreTags(){
+  var tags = {};
+  posts.forEach(function(p){
+    if(p.type !== "background") return;
+    (p.tags || []).forEach(function(t){ tags[t] = true; });
+  });
+  return Object.keys(tags).sort();
+}
+function bindGenres(){
+  var sel = el("genre-steam");
+  if(!sel) return;
+  sel.addEventListener("change", function(){
+    tagFilter = sel.value;
+    viewScope = "";
+    renderPlaza("steam");
+  });
+}
+function refreshGenres(){
+  var sel = el("genre-steam");
+  if(!sel) return;
+  var current = sel.value;
+  var opts = genreTags();
+  sel.innerHTML = '<option value="">全部题材</option>' + opts.map(function(g){ return '<option value="' + escapeHtml(g) + '">' + escapeHtml(g) + "</option>"; }).join("");
+  sel.value = opts.indexOf(current) >= 0 ? current : "";
+}
+Object.keys(PLAZAS).forEach(function(p){ buildFilters(p); buildSorts(p); });
+bindGenres();
+
+var searchInput = el("global-search");
+var searchClear = el("global-search-clear");
+function applySearch(){
+  var q = searchInput.value.trim();
+  Object.keys(plazaState).forEach(function(p){ plazaState[p].q = q; });
+  searchClear.hidden = !q;
+  renderAll();
+}
+searchInput.addEventListener("input", applySearch);
+searchInput.addEventListener("compositionend", applySearch);
+searchClear.addEventListener("click", function(){
+  searchInput.value = "";
+  applySearch();
+  searchInput.focus();
+});
+
+/* ===================== 功能卡片 / 模态 / 灯箱 ===================== */
+var featureGrid = el("feature-grid");
+FEATURES.forEach(function(f, i){
+  var c = document.createElement("div");
+  c.className = "card";
+  c.innerHTML = '<div class="icon">' + f.icon + "</div><h3>" + f.title + "</h3><p>" + f.brief + '</p><div class="more">查看详情 →</div>';
+  c.addEventListener("click", function(){ openModal(i); });
+  featureGrid.appendChild(c);
+});
+
+/* 更新日志卡片 */
+var changelogGrid = el("changelog-grid");
+CHANGELOGS.forEach(function(v){
+  var c = document.createElement("div");
+  c.className = "card";
+  var tags = v.tags.map(function(t){ return '<span class="tag">' + escapeHtml(t) + "</span>"; }).join("");
+  var date = v.date ? '<span class="cl-date">' + escapeHtml(v.date) + "</span>" : "";
+  var items = v.items.map(function(it){ return "<li>" + escapeHtml(it) + "</li>"; }).join("");
+  c.innerHTML = '<h3>' + escapeHtml(v.version) + " " + date + '</h3><div class="tag-row">' + tags + '</div><ul class="cl-items">' + items + "</ul>";
+  changelogGrid.appendChild(c);
+});
+
+var modalMask = el("modal-mask");
+function openModal(i){
+  var f = FEATURES[i];
+  el("modal-title").textContent = f.title;
+  var tagsHtml = f.tags.map(function(t){ return '<span class="tag">' + t + "</span>"; }).join("");
+  el("modal-body").innerHTML = "<p>" + f.detail + "</p>" + tagsHtml;
+  modalMask.classList.add("open");
+}
+el("modal-close").addEventListener("click", function(){ modalMask.classList.remove("open"); });
+modalMask.addEventListener("click", function(e){ if(e.target === modalMask) modalMask.classList.remove("open"); });
+
+var lightbox = el("lightbox");
+function openLightbox(src, cap){ el("lb-img").src = src; lightbox.classList.add("open"); }
+el("lb-close").addEventListener("click", function(){ lightbox.classList.remove("open"); });
+lightbox.addEventListener("click", function(e){ if(e.target === lightbox) lightbox.classList.remove("open"); });
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape"){
+    lightbox.classList.remove("open");
+    document.querySelectorAll(".modal-mask").forEach(function(m){ m.classList.remove("open"); });
+  }
+});
+
+/* ===================== 通用模态开关 ===================== */
+function closeMask(id){ var m=el(id); if(m) m.classList.remove("open"); }
+document.querySelectorAll("[data-close]").forEach(function(btn){
+  btn.addEventListener("click", function(){ closeMask(btn.dataset.close); });
+});
+document.querySelectorAll(".modal-mask").forEach(function(m){
+  m.addEventListener("click", function(e){ if(e.target === m) m.classList.remove("open"); });
+});
+
+function friendlyErr(e){
+  var m = (e && e.message) || String(e || "");
+  if(/Invalid login credentials|invalid_credentials/i.test(m)) return "邮箱或密码不正确";
+  if(/already registered|already_exists|User already|registered/i.test(m)) return "该邮箱已注册，可直接登录";
+  if(/Password should be|password/i.test(m) && /length|6/i.test(m)) return "密码长度不符合要求（至少 6 位）";
+  if(/rate limit|too many|429/i.test(m)) return "操作过于频繁，请稍后再试";
+  if(/email/i.test(m) && /valid|format/i.test(m)) return "邮箱格式不正确";
+  return m || "操作失败，请稍后再试";
+}
+
+async function copyText(text){
+  try{
+    if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); return true; }
+  }catch(e){}
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta); return true;
+}
+function sharePost(p){
+  var pid = String(p.id).replace(/^sb-/, "");
+  var url = location.origin + location.pathname + "#post=" + encodeURIComponent(pid);
+  copyText(url).then(function(){ alert("作品链接已复制：\n" + url); });
+}
+function issueShareUrl(){
+  var body = [
+    "### 作品类型",
+    "成品图 / GIF（打标签 gallery:shot）或 模板包 .neko（打标签 gallery:template）", "",
+    "### 作品截图", "![作品截图](粘贴图片链接)", "",
+    "### 简介", "一句话介绍你的主页美化思路。", "",
+    "### 作者", "Steam 昵称 / 主页链接：", "",
+    "### 模板包（可选）", ".neko 文件下载链接："
+  ].join("\n");
+  return "https://github.com/" + REPO + "/issues/new?labels=gallery" +
+    "&title=" + encodeURIComponent("作品：") + "&body=" + encodeURIComponent(body);
+}
+function syncAuthBtn(){
+  var btn = el("nav-auth");
+  if(!btn) return;
+  var name = sbProfile && (sbProfile.nickname || sbProfile.username)
+    || (sbUser && (sbUser.user_metadata?.nickname || sbUser.user_metadata?.username))
+    || (sbUser && sbUser.email) || "me";
+  if(SB_ENABLED && sbUser && sbProfile){
+    btn.textContent = "@" + name;
+    var av = el("u-avatar"); if(av) av.src = sbProfile.avatar || "assets/logo.png";
+    var un = el("u-name"); if(un) un.textContent = name;
+    var us = el("u-sub"); if(us) us.innerHTML = levelBadge(sbProfile.level || 0);
+    var adm = el("u-admin"); if(adm) adm.hidden = false;
+  } else {
+    btn.textContent = "登录 / 注册";
+    var adm0 = el("u-admin"); if(adm0) adm0.hidden = false;
+    closeUserDrop();
+  }
+  syncFollowStats();
+}
+
+/* ===================== 登录 / 注册 ===================== */
+let authMode = "signin";
+function openAuth(mode){
+  authMode = mode || "signin";
+  if(!SB_ENABLED){ window.open(issueShareUrl(), "_blank", "noopener"); return; }
+  renderAuth();
+  el("auth-mask").classList.add("open");
+}
+function renderAuth(){
+  var signup = authMode === "signup";
+  el("auth-title").textContent = signup ? "注册账号" : "登录";
+  var username = signup
+    ? '<div class="form-row"><label>用户名（唯一标识）</label><input id="auth-username" type="text" maxlength="24" placeholder="英文 / 数字，注册后不可更改"></div>' : "";
+  var nickname = signup
+    ? '<div class="form-row"><label>昵称（展示用）</label><input id="auth-nickname" type="text" maxlength="24" placeholder="展示昵称"></div>' : "";
+  el("auth-body").innerHTML =
+    '<div class="form-row"><label>邮箱</label><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></div>' +
+    username + nickname +
+    '<div class="form-row"><label>密码</label><input id="auth-password" type="password" autocomplete="' + (signup ? "new-password" : "current-password") + '" placeholder="至少 6 位"></div>' +
+    '<div class="form-err" id="auth-err"></div>' +
+    '<div class="form-actions"><button class="btn primary" id="auth-submit">' + (signup ? "注册" : "登录") + "</button></div>" +
+    '<div class="switch-row">' + (signup ? '已有账号？<a id="auth-switch">去登录</a>' : '还没有账号？<a id="auth-switch">去注册</a>') + "</div>" +
+    '<div class="form-hint">匿名 key 可公开，写操作由数据库行级权限兜底；密码仅用于登录本站社区。</div>';
+  el("auth-submit").addEventListener("click", submitAuth);
+  el("auth-switch").addEventListener("click", function(){ authMode = authMode === "signup" ? "signin" : "signup"; renderAuth(); });
+  ["auth-email", "auth-password"].forEach(function(id){
+    var i = el(id); i.addEventListener("keydown", function(e){ if(e.key === "Enter") submitAuth(); });
+  });
+}
+async function submitAuth(){
+  var email = el("auth-email").value.trim();
+  var password = el("auth-password").value;
+  var errEl = el("auth-err");
+  if(!email || !password){ errEl.textContent = "请填写邮箱和密码"; return; }
+  if(password.length < 6){ errEl.textContent = "密码至少 6 位"; return; }
+  var btn = el("auth-submit"); btn.disabled = true; btn.textContent = "处理中…";
+  try{
+    if(authMode === "signup"){
+      var username = el("auth-username").value.trim();
+      var nickname = el("auth-nickname").value.trim() || username;
+      if(!username){ errEl.textContent = "请填写用户名"; btn.disabled = false; btn.textContent = "注册"; return; }
+      var data = await sbSignUp(email, password, username, nickname);
+      if(data && data.session){
+        el("auth-mask").classList.remove("open"); afterAuth();
+      } else {
+        errEl.textContent = "注册成功；若开启了邮箱验证，请查收邮件确认后再登录。";
+        btn.disabled = false; btn.textContent = "注册";
+        authMode = "signin"; renderAuth();
+      }
+    } else {
+      await sbSignIn(email, password);
+      el("auth-mask").classList.remove("open"); afterAuth();
+    }
+  }catch(e){
+    errEl.textContent = friendlyErr(e);
+    btn.disabled = false; btn.textContent = authMode === "signup" ? "注册" : "登录";
+  }
+}
+async function afterAuth(){ await sbEnsureProfile(); syncAuthBtn(); loadPosts().then(renderAll); if(pendingAdminUnlock){ pendingAdminUnlock = false; showView("admin"); } }
+
+/* ===================== 发布创作 ===================== */
+let editingPost = null;
+function openPublish(presetType, post){
+  if(!SB_ENABLED){ window.open(issueShareUrl(), "_blank", "noopener"); return; }
+  if(!sbUser){ openAuth("signin"); return; }
+  editingPost = post || null;
+  renderPublish(presetType, post);
+  el("publish-mask").classList.add("open");
+}
+function renderPublish(preset, post){
+  var p = post || {};
+  var curType = p.type || preset || "artwork";
+  var opts = Object.keys(TYPES).map(function(t){
+    return '<option value="' + t + '"' + (t === curType ? " selected" : "") + ">" + TYPES[t].label + "</option>";
+  }).join("");
+  el("publish-title").textContent = post ? "编辑作品" : "发布创作";
+  el("publish-body").innerHTML =
+    '<div class="form-row"><label>作品类型</label><select id="pub-type">' + opts + "</select></div>" +
+    '<div class="form-row"><label>标题</label><input id="pub-title" maxlength="60" placeholder="给作品起个名字" value="' + escapeHtml(p.title || "") + '"></div>' +
+    '<div class="form-row"><label>简介</label><textarea id="pub-body" maxlength="500" placeholder="介绍主页美化思路、素材来源与使用方式">' + escapeHtml(p.body || p.desc || "") + "</textarea></div>" +
+    '<div class="form-row"><label>标签（逗号分隔）</label><input id="pub-tags" maxlength="120" placeholder="唱片, 蓝紫, 极简" value="' + escapeHtml((p.tags || []).join(", ")) + '"></div>' +
+    '<div class="form-row"><label>视频 / 下载链接（可选）</label><input id="pub-url" type="url" maxlength="300" placeholder="https://…（视频链接或模板包下载地址）" value="' + escapeHtml(p.url && p.url !== "#" ? p.url : "") + '"></div>' +
+    '<div class="form-row"><label>封面图</label><div class="cover-pick" id="pub-cover-pick"><input id="pub-cover" type="file" accept="image/*" hidden><div id="pub-cover-preview">' + (p.cover ? '<img src="' + p.cover + '" alt="封面预览">' : "点击选择封面图（可选）") + "</div></div></div>" +
+    '<div class="form-err" id="pub-err"></div>' +
+    '<div class="form-actions"><button class="btn primary" id="pub-submit">' + (post ? "保存修改" : "发布") + '</button><button class="btn ghost" id="pub-cancel">取消</button></div>';
+  var coverInput = el("pub-cover");
+  el("pub-cover-pick").addEventListener("click", function(){ coverInput.click(); });
+  coverInput.addEventListener("change", function(){
+    var f = coverInput.files[0], prev = el("pub-cover-preview");
+    if(!f){ prev.innerHTML = p.cover ? '<img src="' + p.cover + '" alt="封面预览">' : "点击选择封面图（可选）"; return; }
+    if(f.size > 5 * 1024 * 1024){ el("pub-err").textContent = "封面图需小于 5MB"; coverInput.value = ""; return; }
+    prev.innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt="封面预览">';
+  });
+  el("pub-cancel").addEventListener("click", function(){ closeMask("publish-mask"); });
+  el("pub-submit").addEventListener("click", submitPublish);
+}
+async function submitPublish(){
+  var type = el("pub-type").value;
+  var title = el("pub-title").value.trim();
+  var body = el("pub-body").value.trim();
+  var tagsRaw = el("pub-tags").value.trim();
+  var urlRaw = (el("pub-url").value || "").trim();
+  var errEl = el("pub-err");
+  if(!title){ errEl.textContent = "请填写标题"; return; }
+  var tags = tagsRaw ? tagsRaw.split(/[,，、\s]+/).filter(Boolean).slice(0, 8) : [];
+  if(urlRaw && !/^https?:\/\//i.test(urlRaw)){ errEl.textContent = "链接需以 http:// 或 https:// 开头"; return; }
+  if(!editingPost && Date.now() - lastPostAt < POST_INTERVAL){ errEl.textContent = "发布太频繁，请 " + Math.ceil((POST_INTERVAL - (Date.now() - lastPostAt)) / 1000) + " 秒后再试"; return; }
+  var coverFile = el("pub-cover").files[0] || null;
+  var btn = el("pub-submit"); btn.disabled = true; btn.textContent = editingPost ? "保存中…" : "发布中…";
+  try{
+    if(editingPost){
+      await sbUpdatePost(editingPost, { type: type, title: title, body: body, url: urlRaw, tags: tags }, coverFile);
+    } else {
+      await sbPublishPost({ type: type, title: title, body: body, url: urlRaw, tags: tags, cover: "" }, coverFile);
+      lastPostAt = Date.now();
+    }
+    closeMask("publish-mask");
+    editingPost = null;
+    loadPosts().then(renderAll);
+  }catch(e){ errEl.textContent = friendlyErr(e); btn.disabled = false; btn.textContent = editingPost ? "保存修改" : "发布"; }
+}
+
+/* ===================== 作品详情 / 评论 ===================== */
+let detailPost = null;
+function openDetail(p){
+  detailPost = p;
+  renderDetail();
+  el("detail-mask").classList.add("open");
+  if(p.source === "supabase"){ loadDetailComments(); loadDetailState(); bumpViews(); }
+}
+async function bumpViews(){
+  var p = detailPost; if(!p || p.source !== "supabase") return;
+  try{
+    const sb = await getSb();
+    const pid = String(p.id).replace(/^sb-/, "");
+    const nv = (p.views || 0) + 1;
+    await sb.from("posts").update({ views: nv }).eq("id", pid);
+    p.views = nv;
+    const v = el("d-views-cnt"); if(v) v.textContent = nv;
+  }catch(e){ /* 浏览量失败静默，不影响浏览 */ }
+}
+function renderDetail(){
+  var p = detailPost; if(!p) return;
+  var cover = p.cover ? '<div class="detail-cover"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '"></div>' : "";
+  var video = isVideoUrl(p.url) ? '<video class="detail-video" controls preload="metadata" src="' + escapeHtml(p.url) + '"></video>' : "";
+  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
+  var typeTag = TYPES[p.type] ? '<span class="type-tag" style="position:static;background:' + TYPES[p.type].color + '">' + TYPES[p.type].label + "</span>" : "";
+  var canFollow = !!(sbUser && p.author_id && p.author_id !== sbUser.id && p.source === "supabase");
+  var isOwner = !!(sbUser && p.author_id && String(p.author_id) === String(sbUser.id) && p.source === "supabase");
+  var followBtn = canFollow ? '<button class="follow-btn' + (followIds.has(String(p.author_id)) ? " on" : "") + '" id="d-follow">' + (followIds.has(String(p.author_id)) ? "已关注" : "+ 关注") + "</button>" : "";
+  var authorBlock = p.author_id
+    ? '<button class="author-link" data-author-id="' + p.author_id + '" data-author-name="' + escapeHtml(p.author) + '" data-author-avatar="' + escapeHtml(p.avatar || "") + '" data-author-level="' + p.level + '">' + avatar + '<span>' + escapeHtml(p.author) + "</span></button>" +
+      '<div class="who"><div class="a">' + levelBadge(p.level) + " · " + typeTag + "</div></div>"
+    : avatar + '<div class="who"><div class="n">' + escapeHtml(p.author) + '</div><div class="a">' + levelBadge(p.level) + " · " + typeTag + "</div></div>";
+  var shareBtn = p.source === "supabase" ? '<button class="act-btn" id="d-share">🔗 分享</button>' : "";
+  var dlBtn = (p.url && p.url !== "#") ? '<button class="act-btn" id="d-dl">⬇ 下载</button>' : "";
+  var ownerBtns = isOwner
+    ? '<button class="act-btn" id="d-edit">✏️ 编辑</button><button class="act-btn danger" id="d-del">🗑 删除</button>' : "";
+  el("detail-body").innerHTML =
+    cover + video +
+    '<div class="detail-author">' + authorBlock + followBtn + "</div>" +
+    "<h3>" + escapeHtml(p.title) + "</h3>" +
+    (p.desc ? '<p style="color:var(--muted);font-size:14.5px;margin-top:10px">' + escapeHtml(p.desc) + "</p>" : "") +
+    tagTagsHtml(p) +
+    '<div class="detail-actions">' +
+      '<button class="act-btn" id="d-like">♥ <span class="cnt" id="d-like-cnt">' + p.likes + "</span></button>" +
+      '<button class="act-btn" id="d-fav">★ <span class="cnt" id="d-fav-cnt">' + p.favs + "</span></button>" +
+      '<span class="act-btn">👁 <span class="cnt" id="d-views-cnt">' + (p.views || 0) + "</span></span>" +
+      shareBtn +
+      (p.source === "supabase" ? '<button class="act-btn" id="d-report">⚠ 举报</button>' : "") +
+      dlBtn +
+      ownerBtns +
+    "</div>" +
+    '<div class="comments" id="d-comments"></div>';
+  el("d-like").addEventListener("click", onToggleLike);
+  el("d-fav").addEventListener("click", onToggleFav);
+  var dl = el("d-dl");
+  if(dl) dl.addEventListener("click", function(){ if(p.url && p.url !== "#") window.open(p.url, "_blank", "noopener"); });
+  var dr = el("d-report");
+  if(dr) dr.addEventListener("click", function(){
+    openReport({ postId: String(p.id).replace(/^sb-/, ""), commentId: null, label: "作品《" + p.title + "》" });
+  });
+  var fb = el("d-follow");
+  if(fb) fb.addEventListener("click", function(){ sbToggleFollow(p.author_id); });
+  var de = el("d-edit");
+  if(de) de.addEventListener("click", function(){ closeMask("detail-mask"); openPublish(p.type, p); });
+  var dd = el("d-del");
+  if(dd) dd.addEventListener("click", async function(){
+    if(!confirm("确定删除《" + p.title + "》？点赞、收藏与评论会一并清除，且不可恢复。")) return;
+    try{ await sbDeletePost(p); closeMask("detail-mask"); loadPosts().then(renderAll); }
+    catch(e){ alert(friendlyErr(e)); }
+  });
+  var ds = el("d-share");
+  if(ds) ds.addEventListener("click", function(){ sharePost(p); });
+  var dl = el("detail-body").querySelector(".author-link");
+  if(dl) dl.addEventListener("click", function(){
+    closeMask("detail-mask");
+    openProfile(dl.dataset.authorId, dl.dataset.authorName, dl.dataset.authorAvatar, Number(dl.dataset.authorLevel));
+  });
+  el("detail-body").querySelectorAll(".tag-chip").forEach(function(tc){
+    tc.addEventListener("click", function(){ closeMask("detail-mask"); setTagFilter(tc.dataset.tag); });
+  });
+  if(p.source === "supabase"){
+    el("d-comments").innerHTML = '<div class="comments-empty">评论加载中…</div>';
+  } else {
+    el("d-comments").innerHTML = '<div class="comments-empty">该作品暂不支持评论。</div>';
+  }
+}
+function renderFollowBtn(){
+  var b = el("d-follow");
+  if(b && detailPost && sbUser && detailPost.author_id && detailPost.author_id !== sbUser.id){
+    var on = followIds.has(String(detailPost.author_id));
+    b.classList.toggle("on", on);
+    b.textContent = on ? "已关注" : "+ 关注";
+  }
+  var pb = el("ph-follow");
+  if(pb && profileUserId && sbUser && profileUserId !== sbUser.id){
+    var on2 = followIds.has(String(profileUserId));
+    pb.classList.toggle("on", on2);
+    pb.textContent = on2 ? "已关注" : "+ 关注";
+  }
+}
+async function loadDetailState(){
+  var p = detailPost; if(!p || !sbUser) return;
+  var sb = await getSb();
+  var pid = String(p.id).replace(/^sb-/, "");
+  var l = await sb.from("likes").select("post_id").eq("post_id", pid).eq("user_id", sbUser.id).maybeSingle();
+  var f = await sb.from("favorites").select("post_id").eq("post_id", pid).eq("user_id", sbUser.id).maybeSingle();
+  var lb = el("d-like"), fb = el("d-fav");
+  if(lb) lb.classList.toggle("on", !!l.data);
+  if(fb) fb.classList.toggle("on", !!f.data);
+}
+async function loadDetailComments(){
+  var p = detailPost;
+  if(!p || p.source !== "supabase"){ renderComments([]); return; }
+  mentionCandidates = p.author_id ? [{ id: p.author_id, name: p.author }] : [];
+  try{
+    var rows = await sbListComments(p.id);
+    renderComments(rows);
+  }catch(e){
+    el("d-comments").innerHTML = '<div class="comments-empty">评论加载失败：' + escapeHtml(friendlyErr(e)) + "</div>" + commentsBox();
+  }
+}
+let replyingTo = null; // {id, name}
+let mentionCandidates = []; // {id, name} 可被 @ 的用户
+function parseMentions(text, candidates){
+  var out = [], seen = {}, re = /@([^\s@]+)/g, m;
+  while((m = re.exec(text))){
+    var name = m[1];
+    var hit = candidates.find(function(c){ return c.name === name || c.name.toLowerCase() === name.toLowerCase(); });
+    if(hit && !seen[hit.id]){ seen[hit.id] = 1; out.push(hit.id); }
+  }
+  return out;
+}
+function highlightMentions(text){
+  return escapeHtml(text).replace(/@([^\s@<]+)/g, '<span class="mention">@$1</span>');
+}
+function commentsBox(){
+  if(!(SB_ENABLED && sbUser)) return '<div class="form-hint">登录后可发表评论。</div>';
+  var ph = replyingTo ? "回复 @" + replyingTo.name + "：" : "写下你的评论…（@ 可提及作者）";
+  return '<div class="comment-box-wrap">' +
+    '<div class="mention-pop" id="mention-pop" hidden></div>' +
+    '<div class="comment-box"><input id="d-comment" placeholder="' + escapeHtml(ph) + '"><button class="btn primary sm" id="d-comment-send">发送</button></div>' +
+  '</div>';
+}
+function renderComments(rows){
+  var box = el("d-comments");
+  if(!rows || !rows.length){
+    replyingTo = null;
+    box.innerHTML = '<div class="comments-empty">还没有评论，来抢沙发。</div>' + commentsBox();
+  } else {
+    var byId = {}, children = {};
+    rows.forEach(function(c){ byId[c.id] = c; (children[c.parent_id] = children[c.parent_id] || []).push(c); });
+    function node(c, depth){
+      var pf = c.profiles || {};
+      var nm = pf.nickname || pf.username || "guest";
+      if(c.author_id && !mentionCandidates.some(function(x){ return String(x.id) === String(c.author_id); })){
+        mentionCandidates.push({ id: c.author_id, name: nm });
+      }
+      var av = pf.avatar ? '<img class="avatar" src="' + pf.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
+      var mine = !!(sbUser && String(c.author_id) === String(sbUser.id));
+      var acts = [];
+      if(SB_ENABLED && sbUser) acts.push('<button class="c-act" data-reply="' + c.id + '" data-name="' + escapeHtml(nm) + '">回复</button>');
+      acts.push('<button class="report-link" data-comment-id="' + c.id + '">举报</button>');
+      if(mine) acts.push('<button class="c-act danger" data-del="' + c.id + '">删除</button>');
+      var kids = (children[c.id] || []).map(function(k){ return node(k, depth + 1); }).join("");
+      return '<div class="comment' + (depth ? " replied" : "") + '">' + av +
+        '<div class="c-body"><div class="c-head">' + escapeHtml(nm) +
+        '<span class="c-time">' + dmFmtTime(c.created_at) + "</span>" + acts.join("") + "</div>" +
+        '<div class="c-text">' + highlightMentions(c.body) + "</div>" +
+        '<div class="c-kids">' + kids + "</div></div></div>";
+    }
+    var tops = children[null] || children[""] || rows.filter(function(c){ return !c.parent_id; });
+    box.innerHTML = tops.map(function(c){ return node(c, 0); }).join("") + commentsBox();
+  }
+  box.querySelectorAll(".report-link[data-comment-id]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      openReport({ postId: String(detailPost.id).replace(/^sb-/, ""), commentId: btn.dataset.commentId, label: "该评论" });
+    });
+  });
+  box.querySelectorAll("[data-reply]").forEach(function(btn){
+    btn.addEventListener("click", function(){ replyingTo = { id: btn.dataset.reply, name: btn.dataset.name }; var inp = el("d-comment"); if(inp){ inp.placeholder = "回复 @" + btn.dataset.name + "："; inp.focus(); } });
+  });
+  box.querySelectorAll("[data-del]").forEach(function(btn){
+    btn.addEventListener("click", async function(){
+      if(!confirm("删除这条评论？")) return;
+      try{ await sbDeleteComment(btn.dataset.del); loadDetailComments(); }
+      catch(e){ alert(friendlyErr(e)); }
+    });
+  });
+  var send = el("d-comment-send");
+  if(send) send.addEventListener("click", submitComment);
+  var inp = el("d-comment");
+  if(inp) inp.addEventListener("keydown", function(e){ if(e.key === "Enter") submitComment(); });
+  var pop = el("mention-pop");
+  if(inp && pop){
+    inp.addEventListener("input", function(){
+      var v = inp.value, idx = inp.selectionStart || v.length;
+      var before = v.slice(0, idx);
+      var at = before.lastIndexOf("@");
+      if(at < 0 || before.slice(at + 1).indexOf(" ") >= 0){ pop.hidden = true; return; }
+      var word = before.slice(at + 1);
+      var list = mentionCandidates.filter(function(c){ return !word || c.name.toLowerCase().indexOf(word.toLowerCase()) >= 0; });
+      if(!list.length){ pop.hidden = true; return; }
+      pop.innerHTML = list.map(function(c){
+        return '<button class="mention-item" data-name="' + escapeHtml(c.name) + '">' + escapeHtml(c.name) + "</button>";
+      }).join("");
+      pop.hidden = false;
+      pop.querySelectorAll(".mention-item").forEach(function(it){
+        it.addEventListener("click", function(){
+          inp.value = inp.value.slice(0, at) + "@" + it.dataset.name + " " + inp.value.slice(idx);
+          pop.hidden = true; inp.focus();
+        });
+      });
+    });
+  }
+}
+async function submitComment(){
+  var inp = el("d-comment"); var text = inp.value.trim();
+  if(!text) return;
+  if(Date.now() - lastCommentAt < COMMENT_INTERVAL){ alert("评论太快，请稍后再发"); return; }
+  try{
+    var parentId = replyingTo ? replyingTo.id : null;
+    var mentions = parseMentions(text, mentionCandidates);
+    var cid = await sbAddComment(detailPost.id, text, parentId, mentions);
+    lastCommentAt = Date.now();
+    sbNotify(detailPost.author_id, "comment", detailPost.id, cid, text);
+    mentions.forEach(function(uid){
+      if(String(uid) !== String(detailPost.author_id)) sbNotify(uid, "mention", detailPost.id, cid, text);
+    });
+    if(replyingTo && replyingTo.author_id && String(replyingTo.author_id) !== String(detailPost.author_id)){
+      sbNotify(replyingTo.author_id, "comment", detailPost.id, cid, text);
+    }
+    replyingTo = null; inp.value = ""; loadDetailComments();
+  }catch(e){
+    el("d-comments").insertAdjacentHTML("afterbegin",
+      '<div class="comments-empty" style="color:#f87171">' + escapeHtml(friendlyErr(e)) + "</div>");
+  }
+}
+async function onToggleLike(){
+  var p = detailPost;
+  if(!SB_ENABLED) return;
+  if(!sbUser){ openAuth("signin"); return; }
+  try{ await sbToggleLike(p); el("d-like-cnt").textContent = p.likes; renderAll(); }
+  catch(e){ alert(friendlyErr(e)); }
+}
+async function onToggleFav(){
+  var p = detailPost;
+  if(!SB_ENABLED) return;
+  if(!sbUser){ openAuth("signin"); return; }
+  try{ await sbToggleFav(p); el("d-fav-cnt").textContent = p.favs; renderAll(); }
+  catch(e){ alert(friendlyErr(e)); }
+}
+
+/* ===================== 导航接线 ===================== */
+el("nav-publish").addEventListener("click", function(){ openPublish(); });
+var navLinks = el("nav-links");
+el("nav-menu-btn").addEventListener("click", function(e){
+  e.stopPropagation();
+  navLinks.classList.toggle("open");
+});
+navLinks.addEventListener("click", function(e){
+  if(e.target.closest("a")) navLinks.classList.remove("open");
+});
+function closeUserDrop(){ var d = el("user-drop"); if(d) d.hidden = true; }
+
+el("nav-auth").addEventListener("click", function(e){
+  e.stopPropagation();
+  if(!SB_ENABLED){ openAuth("signin"); return; }
+  if(!sbUser){ openAuth("signin"); return; }
+  var d = el("user-drop");
+  d.hidden = !d.hidden;
+});
+document.addEventListener("click", function(){ closeUserDrop(); navLinks.classList.remove("open"); });
+
+el("u-feed").addEventListener("click", function(){
+  viewScope = "follow"; closeUserDrop(); showView("works"); renderAll();
+});
+el("u-mine").addEventListener("click", function(){
+  viewScope = "mine"; closeUserDrop(); showView("works"); renderAll();
+});
+el("u-favs").addEventListener("click", function(){
+  viewScope = "favs"; closeUserDrop(); showView("works"); renderAll();
+});
+el("u-messages").addEventListener("click", function(){
+  closeUserDrop(); openDm();
+});
+el("u-notif").addEventListener("click", function(){ openNotif(); });
+el("u-edit").addEventListener("click", function(e){
+  e.stopPropagation(); closeUserDrop(); openProfileEdit();
+});
+el("u-following-box").addEventListener("click", function(e){
+  e.stopPropagation(); closeUserDrop(); openFollowList("following");
+});
+el("u-followers-box").addEventListener("click", function(e){
+  e.stopPropagation(); closeUserDrop(); openFollowList("followers");
+});
+el("u-logout").addEventListener("click", function(){
+  closeUserDrop();
+  if(confirm("退出当前账号？")){ viewScope = ""; sbSignOut(); }
+});
+
+/* ===================== 编辑资料 ===================== */
+let peAvatarFile = null;
+function openProfileEdit(){
+  if(!SB_ENABLED || !sbUser || !sbProfile){ openAuth("signin"); return; }
+  peAvatarFile = null;
+  el("pe-nickname").value = sbProfile.nickname || sbProfile.username || "";
+  el("pe-status").value = sbProfile.status || "";
+  el("pe-bio").value = sbProfile.bio || "";
+  el("pe-avatar").src = sbProfile.avatar || "assets/logo.png";
+  el("pe-password").value = ""; el("pe-password2").value = "";
+  el("pe-err").textContent = "";
+  el("profile-mask").classList.add("open");
+}
+function bindAvatarPick(){
+  const btn = el("pe-avatar-btn"), file = el("pe-avatar-file");
+  btn.addEventListener("click", function(){ file.click(); });
+  file.addEventListener("change", function(){
+    const f = file.files && file.files[0];
+    if(!f) return;
+    if(f.size > 5 * 1024 * 1024){ el("pe-err").textContent = "头像不能超过 5 MB"; return; }
+    el("pe-avatar").src = URL.createObjectURL(f);
+    peAvatarFile = f;
+  });
+}
+async function saveProfile(){
+  const sb = await getSb();
+  const errEl = el("pe-err");
+  const nickname = el("pe-nickname").value.trim();
+  const status = el("pe-status").value.trim();
+  const bio = el("pe-bio").value.trim();
+  if(!nickname){ errEl.textContent = "请填写昵称"; return; }
+  const pwd1 = el("pe-password").value, pwd2 = el("pe-password2").value;
+  if(pwd1 || pwd2){
+    if(pwd1.length < 6){ errEl.textContent = "新密码至少 6 位"; return; }
+    if(pwd1 !== pwd2){ errEl.textContent = "两次输入的新密码不一致"; return; }
+  }
+  const btn = el("pe-submit"); btn.disabled = true; btn.textContent = "保存中…";
+  try{
+    let avatar = sbProfile.avatar || "";
+    if(peAvatarFile){
+      const ext = peAvatarFile.name.split(".").pop() || "png";
+      const path = sbUser.id + "/avatar-" + Date.now() + "." + ext;
+      const up = await sb.storage.from("post-images").upload(path, peAvatarFile, { upsert: false });
+      if(up.error) throw up.error;
+      avatar = sb.storage.from("post-images").getPublicUrl(path).data.publicUrl;
+    }
+    const { error } = await sb.from("profiles")
+      .update({ nickname: nickname, avatar: avatar, status: status, bio: bio }).eq("id", sbUser.id);
+    if(error) throw error;
+    if(pwd1){
+      const pw = await sb.auth.updateUser({ password: pwd1 });
+      if(pw.error) throw pw.error;
+    }
+    sbProfile.nickname = nickname; sbProfile.avatar = avatar;
+    sbProfile.status = status; sbProfile.bio = bio;
+    closeMask("profile-mask");
+    syncAuthBtn();
+    loadPosts().then(renderAll);
+  }catch(e){ errEl.textContent = friendlyErr(e); }
+  finally{ btn.disabled = false; btn.textContent = "保存"; }
+}
+bindAvatarPick();
+el("pe-submit").addEventListener("click", saveProfile);
+el("report-submit").addEventListener("click", submitReport);
+el("dm-send").addEventListener("click", sendDm);
+el("dm-back").addEventListener("click", backToList);
+el("dm-text").addEventListener("keydown", function(e){
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendDm(); }
+});
+el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); });
+["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
+
+/* ===================== 路由 ===================== */
+var views = ["home","templates","works","steam","profile","features","download","changelog","admin"];
+var pendingPostId = null;
+var pendingAdminUnlock = false;
+function showView(name){
+  if(views.indexOf(name) < 0) name = "home";
+  tagFilter = "";
+  var gSel = el("genre-steam"); if(gSel) gSel.value = "";
+  views.forEach(function(v){ el("view-" + v).classList.toggle("active", v === name); });
+  document.querySelectorAll(".nav-links a").forEach(function(a){
+    a.classList.toggle("active", a.dataset.view === name);
+  });
+  if(name === "admin") adminLoad();
+}
+function route(){
+  var raw = location.hash.replace("#","");
+  var qIdx = raw.indexOf("?");
+  var h = qIdx >= 0 ? raw.slice(0, qIdx) : raw;
+  var params = new URLSearchParams(qIdx >= 0 ? raw.slice(qIdx + 1) : "");
+  var pid = params.get("post");
+  if(pid){
+    var p = posts.find(function(x){ return String(x.id).replace(/^sb-/, "") === pid; });
+    if(p){ showView("home"); openDetail(p); return; }
+    pendingPostId = pid;
+  }
+  showView(h);
+}
+window.addEventListener("hashchange", route);
+route();
+
+/* ===================== 管理后台 ===================== */
+let adminData = { posts: [], comments: [], reports: [], profiles: [] };
+function admName(pr){ return pr ? (pr.nickname || pr.username || "—") : "—"; }
+function adminEmptyRow(span){ return '<tr><td colspan="'+span+'" class="c-empty" style="padding:24px">暂无数据</td></tr>'; }
+
+async function redeemAdmin(){
+  const errEl = el("admin-code-err");
+  const codeEl = el("admin-code");
+  const code = (codeEl.value || "").trim();
+  errEl.textContent = "";
+  if(!SB_ENABLED){ errEl.textContent = "社区后端未启用"; return; }
+  if(!sbUser){ pendingAdminUnlock = true; openAuth("signin"); return; }
+  if(!code){ errEl.textContent = "请输入访问码"; return; }
+  const btn = el("admin-unlock");
+  btn.disabled = true; btn.textContent = "校验中…";
+  try{
+    const sb = await getSb();
+    const { data, error } = await sb.rpc("redeem_admin_code", { p_code: code });
+    if(error) throw error;
+    if(!data){ errEl.textContent = "访问码不正确"; btn.disabled = false; btn.textContent = "进入后台"; return; }
+    await sbEnsureProfile();
+    syncAuthBtn();
+    adminLoad();
+  }catch(e){
+    errEl.textContent = friendlyErr(e);
+    btn.disabled = false; btn.textContent = "进入后台";
+  }
+}
+
+async function adminLoad(){
+  const guard = el("admin-guard"), body = el("admin-body");
+  if(!isAdmin()){ if(guard) guard.hidden = false; if(body) body.hidden = true; return; }
+  if(guard) guard.hidden = true;
+  if(body) body.hidden = false;
+  try{
+    const sb = await getSb();
+    const [postsR, commentsR, reportsR, profilesR] = await Promise.all([
+      sb.from("posts").select("id,author_id,type,title,cover,body,url,tags,status,likes,favs,downloads,views,created_at,profiles!author_id(username,nickname,avatar,level,banned)").order("created_at",{ascending:false}),
+      sb.from("comments").select("id,post_id,author_id,body,created_at,profiles!author_id(username,nickname,avatar),posts(title)").order("created_at",{ascending:false}).limit(200),
+      sb.from("reports").select("id,post_id,comment_id,reporter_id,reason,detail,resolved,handled_at,created_at,profiles!reporter_id(username,nickname),posts(title),comments(body)").order("created_at",{ascending:false}).limit(200),
+      sb.from("profiles").select("id,username,nickname,avatar,level,created_at,is_admin,banned").order("created_at",{ascending:false})
+    ]);
+    adminData = {
+      posts: postsR.data || [], comments: commentsR.data || [],
+      reports: reportsR.data || [], profiles: profilesR.data || []
+    };
+    renderAdminPosts(); renderAdminComments(); renderAdminReports(); renderAdminUsers();
+  }catch(e){
+    var tb = el("admin-posts");
+    if(tb) tb.innerHTML = '<tr><td colspan="6" class="c-empty" style="padding:24px">加载失败：' + escapeHtml(friendlyErr(e)) + "</td></tr>";
+  }
+}
+
+function renderAdminPosts(){
+  var tb = el("admin-posts"); if(!tb) return;
+  var list = adminData.posts;
+  el("admin-posts-count").textContent = "（" + list.length + "）";
+  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
+  tb.innerHTML = list.map(function(p){
+    var pr = p.profiles || {};
+    var type = TYPES[p.type] || {label:p.type,color:"#94a3b8"};
+    var statusPill = p.status === "public"
+      ? '<span class="status-pill public">公开</span>' : '<span class="status-pill private">隐藏</span>';
+    var cover = p.cover
+      ? '<img class="thumb" src="'+escapeHtml(p.cover)+'">'
+      : '<span class="thumb" style="display:inline-flex;align-items:center;justify-content:center;color:var(--muted)">无图</span>';
+    var acts = p.status === "public"
+      ? '<button class="mini-btn" data-act="admin-post-hide" data-id="'+p.id+'">隐藏</button>'
+      : '<button class="mini-btn" data-act="admin-post-public" data-id="'+p.id+'">设为公开</button>';
+    acts += '<button class="mini-btn danger" data-act="admin-post-delete" data-id="'+p.id+'">删除</button>';
+    return '<tr>'
+      + '<td>'+cover+'</td>'
+      + '<td><div class="who"><div>'+escapeHtml(p.title||"")+'</div><div class="sub">'+escapeHtml(admName(pr))+'</div></div></td>'
+      + '<td><span class="type-tag" style="background:'+type.color+'">'+type.label+'</span></td>'
+      + '<td>'+statusPill+'</td>'
+      + '<td class="sub">赞 '+(p.likes||0)+' · 藏 '+(p.favs||0)+' · 下 '+(p.downloads||0)+'</td>'
+      + '<td>'+dmFmtTime(p.created_at)+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+function renderAdminComments(){
+  var tb = el("admin-comments"); if(!tb) return;
+  var list = adminData.comments;
+  el("admin-comments-count").textContent = "（" + list.length + "）";
+  if(!list.length){ tb.innerHTML = adminEmptyRow(5); return; }
+  tb.innerHTML = list.map(function(c){
+    var pr = c.profiles || {};
+    var postTitle = (c.posts && c.posts.title) || "—";
+    var acts = '<button class="mini-btn danger" data-act="admin-comment-delete" data-id="'+c.id+'">删除</button>';
+    return '<tr><td>'+escapeHtml(c.body||"")+'</td>'
+      + '<td><div class="who"><div>'+escapeHtml(admName(pr))+'</div></div></td>'
+      + '<td>'+escapeHtml(postTitle)+'</td>'
+      + '<td>'+dmFmtTime(c.created_at)+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+function renderAdminReports(){
+  var tb = el("admin-reports"); if(!tb) return;
+  var list = adminData.reports;
+  el("admin-reports-count").textContent = "（" + list.length + "）";
+  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
+  tb.innerHTML = list.map(function(r){
+    var pr = r.profiles || {};
+    var target = r.posts ? "作品：" + (r.posts.title || "—")
+      : (r.comments ? "评论：" + (r.comments.body || "—") : "—");
+    var st = r.resolved ? '<span class="status-pill done">已处理</span>' : '<span class="status-pill open">待处理</span>';
+    var acts = r.resolved ? "" : '<button class="mini-btn" data-act="admin-report-resolve" data-id="'+r.id+'">标记已处理</button>';
+    return '<tr><td><div class="who"><div>'+escapeHtml(r.reason||"")+'</div><div class="sub">'+escapeHtml(r.detail||"")+'</div></div></td>'
+      + '<td>'+escapeHtml(target)+'</td>'
+      + '<td>'+escapeHtml(admName(pr))+'</td>'
+      + '<td>'+dmFmtTime(r.created_at)+'</td>'
+      + '<td>'+st+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+function renderAdminUsers(){
+  var tb = el("admin-users"); if(!tb) return;
+  var list = adminData.profiles;
+  el("admin-users-count").textContent = "（" + list.length + "）";
+  var postCount = {};
+  adminData.posts.forEach(function(p){ postCount[p.author_id] = (postCount[p.author_id]||0)+1; });
+  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
+  var me = sbUser && sbUser.id;
+  tb.innerHTML = list.map(function(u){
+    var isMe = u.id === me;
+    var st = u.banned ? '<span class="status-pill banned">已封禁</span>' : '<span class="status-pill public">正常</span>';
+    var acts;
+    if(u.is_admin && !isMe){ acts = '<span class="sub">管理员</span>'; }
+    else if(isMe){ acts = '<span class="sub">当前账号</span>'; }
+    else {
+      acts = u.banned
+        ? '<button class="mini-btn" data-act="admin-user-unban" data-id="'+u.id+'">解禁</button>'
+        : '<button class="mini-btn danger" data-act="admin-user-ban" data-id="'+u.id+'">封禁</button>';
+    }
+    return '<tr><td><div class="who"><div>'+escapeHtml(u.nickname||u.username||"—")+'</div><div class="sub">@'+escapeHtml(u.username||"")+'</div></div></td>'
+      + '<td>'+levelBadge(u.level||0)+'</td>'
+      + '<td>'+(postCount[u.id]||0)+'</td>'
+      + '<td>'+dmFmtTime(u.created_at)+'</td>'
+      + '<td>'+st+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+async function adminRefresh(){ await adminLoad(); loadPosts().then(renderAll); }
+
+document.addEventListener("click", async function(e){
+  var btn = e.target.closest("[data-act^='admin-']");
+  if(!btn) return;
+  e.stopPropagation();
+  const act = btn.dataset.act, id = btn.dataset.id;
+  const sb = await getSb();
+  try{
+    if(act === "admin-post-hide"){
+      await sb.from("posts").update({ status:"private" }).eq("id", id);
+    } else if(act === "admin-post-public"){
+      await sb.from("posts").update({ status:"public" }).eq("id", id);
+    } else if(act === "admin-post-delete"){
+      if(!confirm("确定删除该作品？此操作不可恢复。")) return;
+      await sb.from("posts").delete().eq("id", id);
+    } else if(act === "admin-comment-delete"){
+      if(!confirm("确定删除该评论？")) return;
+      await sb.from("comments").delete().eq("id", id);
+    } else if(act === "admin-report-resolve"){
+      await sb.from("reports").update({ resolved:true, handled_at:new Date().toISOString() }).eq("id", id);
+    } else if(act === "admin-user-ban"){
+      if(!confirm("确定封禁该用户？封禁后其无法发帖或评论。")) return;
+      await sb.from("profiles").update({ banned:true }).eq("id", id);
+    } else if(act === "admin-user-unban"){
+      await sb.from("profiles").update({ banned:false }).eq("id", id);
+    }
+    adminRefresh();
+  }catch(err){ alert("操作失败：" + friendlyErr(err)); }
+});
+
+async function adminPublish(){
+  if(!isAdmin()) return;
+  const sb = await getSb();
+  const errEl = el("ap-err"); errEl.textContent = "";
+  const title = el("ap-title").value.trim();
+  if(!title){ errEl.textContent = "请填写标题"; return; }
+  const tags = el("ap-tags").value.split(/[,，]/).map(function(s){ return s.trim(); }).filter(Boolean);
+  const btn = el("ap-submit"); btn.disabled = true; btn.textContent = "发布中…";
+  try{
+    const { error } = await sb.from("posts").insert({
+      author_id: sbUser.id, type: el("ap-type").value, title: title,
+      cover: el("ap-cover").value.trim() || null,
+      body: el("ap-body").value.trim(), url: el("ap-url").value.trim() || null,
+      tags: tags, status: "public"
+    });
+    if(error) throw error;
+    el("ap-title").value = ""; el("ap-cover").value = ""; el("ap-url").value = "";
+    el("ap-tags").value = ""; el("ap-body").value = "";
+    adminRefresh();
+  }catch(err){ errEl.textContent = friendlyErr(err); }
+  finally{ btn.disabled = false; btn.textContent = "发布为公开作品"; }
+}
+el("ap-submit").addEventListener("click", adminPublish);
+el("u-admin").addEventListener("click", function(){ closeUserDrop(); showView("admin"); });
+el("admin-unlock").addEventListener("click", redeemAdmin);
+el("admin-code").addEventListener("keydown", function(e){ if(e.key === "Enter") redeemAdmin(); });
+
+/* ===================== 启动 ===================== */
+if(SB_ENABLED){
+  getSb().then(function(sb){ return sb.auth.getSession(); }).then(function(){ return sbEnsureProfile(); });
+}
+loadPosts().then(function(){
+  renderAll();
+  if(pendingPostId){
+    var p = posts.find(function(x){ return String(x.id).replace(/^sb-/, "") === pendingPostId; });
+    if(p) openDetail(p);
+    pendingPostId = null;
+  }
+});
+</script>
+</body>
+</html>

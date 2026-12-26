@@ -95,8 +95,8 @@ $notes = @"
 
 # 资产清单：相对 dist/ 的文件；裸 exe 为自动更新下载物，zip 为手动便携包，version.json 为检查清单
 $assets = @(
-    "wj5666619-$Version.exe",
-    "wj5666619-$Version-portable.zip",
+    "SteamCanvas-$Version.exe",
+    "SteamCanvas-$Version-portable.zip",
     "publish\version.json"
 )
 

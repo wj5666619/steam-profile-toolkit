@@ -4,8 +4,8 @@
       与 `python scripts/build_release.py`，产出 `dist/release/<APP_EXE_NAME>/`。
 
 本脚本不打包、不发网，只做产物落地与清单生成：
-  - 裸 exe（自动更新下载物）：`dist/wj5666619-<ver>.exe`
-  - 便携包：`dist/wj5666619-<ver>-portable.zip`（顶层目录 `wj5666619/`，内含 SteamCanvas.exe + data/）
+  - 裸 exe（自动更新下载物）：`dist/SteamCanvas-<ver>.exe`
+  - 便携包：`dist/SteamCanvas-<ver>-portable.zip`（顶层目录 `SteamCanvas/`，内含 SteamCanvas.exe + data/）
   - 清单：`dist/publish/version.json`（kind=exe，双源 download_url）
 
 用法：
@@ -32,8 +32,8 @@ RELEASE_PAGE = f"https://github.com/{REPO}/releases"
 
 # 与 build_release.py 保持一致：用户数据绝不进便携包
 EXCLUDE_DATA = {"settings.json", "update.json", "version.example.json", "update"}
-# 便携包内顶层目录名（内部包名保留，对外 exe 名用 APP_EXE_NAME）
-PACKAGE_DIR = "wj5666619"
+# 便携包内顶层目录名（内部 Python 包名保留，对外解压目录与 exe 名用 SteamCanvas）
+PACKAGE_DIR = "SteamCanvas"
 
 
 def sha256_of(path: Path) -> str:
@@ -46,7 +46,7 @@ def sha256_of(path: Path) -> str:
 
 def stage_portable(version: str) -> Path:
     """把 release 目录复制成便携包布局，返回 zip 待打包目录。"""
-    stage = DIST / f"wj5666619-{version}-portable"
+    stage = DIST / f"SteamCanvas-{version}-portable"
     if stage.exists():
         shutil.rmtree(stage)
     inner = stage / PACKAGE_DIR
@@ -75,7 +75,7 @@ def stage_portable(version: str) -> Path:
 
 
 def make_zip(stage: Path, version: str) -> Path:
-    zip_path = DIST / f"wj5666619-{version}-portable.zip"
+    zip_path = DIST / f"SteamCanvas-{version}-portable.zip"
     if zip_path.exists():
         zip_path.unlink()
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
@@ -120,7 +120,7 @@ def main():
     stage = stage_portable(version)
     zip_path = make_zip(stage, version)
 
-    exe_name = f"wj5666619-{version}.exe"
+    exe_name = f"SteamCanvas-{version}.exe"
     staged_exe = DIST / exe_name
     shutil.copy2(RELEASE_DIR / f"{APP_EXE_NAME}.exe", staged_exe)
 

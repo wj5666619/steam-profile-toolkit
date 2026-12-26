@@ -72,3 +72,30 @@ create policy "comments: create" on public.comments for insert
 -- 5. 授权：authenticated 需能更新举报记录（后台标记处理）
 -- ----------------------------------------------------------------------------
 grant update on public.reports to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 6. 访问码兑换管理员身份（前端仅持有 anon key，口令只留在后端函数内）
+--    登录后在后台守卫页输入访问码，校验通过即把当前账号置为管理员；
+--    口令改这里的字符串即可，前端代码里不出现。
+-- ----------------------------------------------------------------------------
+create or replace function public.redeem_admin_code(p_code text)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    return false;
+  end if;
+  -- 访问码：部署后按需替换为自己的口令
+  if p_code is null or p_code <> 'steamcanvas-admin-2026' then
+    return false;
+  end if;
+  update public.profiles
+    set is_admin = true
+    where id = v_uid;
+  return found;
+end;
+$$;
+
+grant execute on function public.redeem_admin_code(text) to authenticated;

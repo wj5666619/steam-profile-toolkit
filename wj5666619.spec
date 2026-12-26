@@ -123,10 +123,53 @@ a = Analysis(
         # 分析会误抓但运行时用不到的大件
         "matplotlib", "scipy", "pandas", "pytest",
         "tkinter", "PyQt5", "PyQt6", "PySide2",
+        # 本项目只用 QtCore / QtGui / QtWidgets / QtNetwork，以下模块源码零引用
+        "PySide6.QtQuick", "PySide6.QtQml", "PySide6.QtQmlModels",
+        "PySide6.QtPdf", "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets",
+        "PySide6.QtVirtualKeyboard",
     ],
     noarchive=False,
     optimize=2,          # 见文件头第 5 条：丢掉 docstring，闭源发布必开
 )
+
+# ---- 未用 Qt 二进制 / PIL 插件剔除 -----------------------------------------
+# excludes 只能拦 Python 模块；hook 按 Qt 依赖收集进来的 DLL / 插件仍需在这里
+# 按目标路径精确剔除。已逐项核对：源码无 QML/Quick/PDF/OpenGL/VirtualKeyboard
+# 引用，输入格式不含 TIFF/AVIF（common/formats.py）。
+def _keep_binary(dest):
+    low = dest.replace("\\", "/").lower()
+    # 仅保留简体中文 Qt 翻译：其余 90 多种语言 qm 与本项目中文界面无关
+    if "pyside6/translations/" in low:
+        return "zh_cn" in low
+    drop = (
+        "pyside6/opengl32sw.dll",          # 软件 OpenGL 光栅化，QWidget 不需要
+        "pyside6/qt6quick.dll",
+        "pyside6/qt6qml.dll",
+        "pyside6/qt6qmlmeta.dll",
+        "pyside6/qt6qmlworkerscript.dll",
+        "pyside6/qt6qmlmodels.dll",
+        "pyside6/qt6pdf.dll",
+        "pyside6/qt6opengl.dll",
+        "pyside6/qt6virtualkeyboard.dll",
+        "pyside6/plugins/imageformats/qtiff.dll",
+        "pyside6/plugins/imageformats/qpdf.dll",
+        "pyside6/plugins/imageformats/qtga.dll",
+        "pyside6/plugins/imageformats/qwbmp.dll",
+        "pyside6/plugins/imageformats/qicns.dll",
+        "pyside6/plugins/generic/qtuiotouchplugin.dll",
+        "pyside6/plugins/platforminputcontexts/qtvirtualkeyboardplugin.dll",
+        "pil/_avif.",                       # AVIF 解码插件（项目不读 AVIF）
+        # selenium 自带的 macos / linux 驱动管理器在 Windows 上用不到，只留 windows 版
+        "selenium/webdriver/common/macos/",
+        "selenium/webdriver/common/linux-x86_64/",
+        "selenium/webdriver/common/linux-arm64/",
+    )
+    return not any(low.startswith(x) for x in drop)
+
+
+a.binaries = [b for b in a.binaries if _keep_binary(b[0])]
+# Qt hook 把翻译 qm 归到 datas，需一并过滤，否则上面的 translations 规则不生效
+a.datas = [b for b in a.datas if _keep_binary(b[0])]
 
 pyz = PYZ(a.pure)
 

@@ -316,6 +316,9 @@ select option{background:var(--bg-1);color:var(--text)}
 select option:checked,select option:hover{background:var(--bg-2);color:var(--acc-light)}
 .form-row input::placeholder,.form-row textarea::placeholder{color:var(--muted);opacity:.75}
 .form-err{color:#f87171;font-size:13px;margin:8px 0;min-height:18px}
+.admin-code-box{display:flex;gap:10px;justify-content:center;max-width:420px;margin:16px auto 0}
+.admin-code-box input{flex:1}
+.admin-code-box .btn{white-space:nowrap}
 .form-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 .form-hint{color:var(--muted);font-size:12.5px;margin-top:10px;line-height:1.6}
 .switch-row{font-size:13px;color:var(--muted);margin-top:14px}
@@ -615,7 +618,13 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <p class="lead">作品与背景、评论、举报、用户的集中管理。</p>
 
   <div class="c-empty" id="admin-guard" hidden>
-    <div class="big">🔒</div><div>该页面仅管理员可见。</div>
+    <div class="big">🔒</div>
+    <div>管理员后台，请输入访问码进入</div>
+    <div class="admin-code-box">
+      <input id="admin-code" type="password" maxlength="40" autocomplete="off" placeholder="访问码">
+      <button class="btn primary" id="admin-unlock">进入后台</button>
+    </div>
+    <div class="form-err" id="admin-code-err"></div>
   </div>
 
   <div id="admin-body" hidden>
@@ -1961,10 +1970,10 @@ function syncAuthBtn(){
     var av = el("u-avatar"); if(av) av.src = sbProfile.avatar || "assets/logo.png";
     var un = el("u-name"); if(un) un.textContent = name;
     var us = el("u-sub"); if(us) us.innerHTML = levelBadge(sbProfile.level || 0);
-    var adm = el("u-admin"); if(adm) adm.hidden = !isAdmin();
+    var adm = el("u-admin"); if(adm) adm.hidden = false;
   } else {
     btn.textContent = "登录 / 注册";
-    var adm0 = el("u-admin"); if(adm0) adm0.hidden = true;
+    var adm0 = el("u-admin"); if(adm0) adm0.hidden = false;
     closeUserDrop();
   }
   syncFollowStats();
@@ -2028,7 +2037,7 @@ async function submitAuth(){
     btn.disabled = false; btn.textContent = authMode === "signup" ? "注册" : "登录";
   }
 }
-async function afterAuth(){ await sbEnsureProfile(); syncAuthBtn(); loadPosts().then(renderAll); }
+async function afterAuth(){ await sbEnsureProfile(); syncAuthBtn(); loadPosts().then(renderAll); if(pendingAdminUnlock){ pendingAdminUnlock = false; showView("admin"); } }
 
 /* ===================== 发布创作 ===================== */
 let editingPost = null;
@@ -2467,8 +2476,8 @@ el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter")
 /* ===================== 路由 ===================== */
 var views = ["home","templates","works","steam","profile","features","download","changelog","admin"];
 var pendingPostId = null;
+var pendingAdminUnlock = false;
 function showView(name){
-  if(name === "admin" && !isAdmin()) name = "home";
   if(views.indexOf(name) < 0) name = "home";
   tagFilter = "";
   var gSel = el("genre-steam"); if(gSel) gSel.value = "";
@@ -2498,6 +2507,30 @@ route();
 let adminData = { posts: [], comments: [], reports: [], profiles: [] };
 function admName(pr){ return pr ? (pr.nickname || pr.username || "—") : "—"; }
 function adminEmptyRow(span){ return '<tr><td colspan="'+span+'" class="c-empty" style="padding:24px">暂无数据</td></tr>'; }
+
+async function redeemAdmin(){
+  const errEl = el("admin-code-err");
+  const codeEl = el("admin-code");
+  const code = (codeEl.value || "").trim();
+  errEl.textContent = "";
+  if(!SB_ENABLED){ errEl.textContent = "社区后端未启用"; return; }
+  if(!sbUser){ pendingAdminUnlock = true; openAuth("signin"); return; }
+  if(!code){ errEl.textContent = "请输入访问码"; return; }
+  const btn = el("admin-unlock");
+  btn.disabled = true; btn.textContent = "校验中…";
+  try{
+    const sb = await getSb();
+    const { data, error } = await sb.rpc("redeem_admin_code", { p_code: code });
+    if(error) throw error;
+    if(!data){ errEl.textContent = "访问码不正确"; btn.disabled = false; btn.textContent = "进入后台"; return; }
+    await sbEnsureProfile();
+    syncAuthBtn();
+    adminLoad();
+  }catch(e){
+    errEl.textContent = friendlyErr(e);
+    btn.disabled = false; btn.textContent = "进入后台";
+  }
+}
 
 async function adminLoad(){
   const guard = el("admin-guard"), body = el("admin-body");
@@ -2671,6 +2704,8 @@ async function adminPublish(){
 }
 el("ap-submit").addEventListener("click", adminPublish);
 el("u-admin").addEventListener("click", function(){ closeUserDrop(); showView("admin"); });
+el("admin-unlock").addEventListener("click", redeemAdmin);
+el("admin-code").addEventListener("keydown", function(e){ if(e.key === "Enter") redeemAdmin(); });
 
 /* ===================== 启动 ===================== */
 if(SB_ENABLED){

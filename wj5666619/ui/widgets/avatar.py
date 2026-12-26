@@ -1,4 +1,4 @@
-"""正圆头像加载：app.png 裁圆，缺失回退 app.ico，再缺返回 None。
+"""正圆头像加载：优先本机缓存的官网社区头像，缺失回退 app.png / app.ico。
 
 不负责：不决定在哪显示、不画外框。调用方拿不到位图时自行给文字/字符兜底。
 """
@@ -8,10 +8,16 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QPainter, QPainterPath, QPixmap
 
 from wj5666619.common.paths import resource_path
+from wj5666619.services.community.client import cached_avatar_file
 
 
 def _load_source():
     """按顺序找可用的头像源图；都缺失返回 None。"""
+    cached = cached_avatar_file()
+    if cached:
+        pm = QPixmap(cached)
+        if not pm.isNull():
+            return pm
     for rel in ("data/resource/app.png", "data/resource/app.ico"):
         p = resource_path(rel)
         if os.path.isfile(p):

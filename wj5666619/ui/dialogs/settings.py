@@ -9,6 +9,7 @@ from PySide6.QtCore import QUrl
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QCursor
 from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWidgets import QCheckBox
 from PySide6.QtWidgets import QDialog
@@ -33,6 +34,8 @@ from wj5666619.common.paths import app_root_dir
 from wj5666619.common.preference import get_bool, get_pref, set_pref
 from wj5666619.jobs.update_jobs import UpdateCheckWorker
 from wj5666619.jobs.update_jobs import UpdateDownloadWorker
+from wj5666619.jobs.community_job import CommunityLoginWorker
+from wj5666619.services.community import client as community_client
 from wj5666619.updater.manifest import source_url
 from wj5666619.updater.manifest import update_sources
 from wj5666619.ui.theme.apply import apply_theme
@@ -84,7 +87,7 @@ class SettingsDialog(QDialog):
         nav_lay.setContentsMargins(8, 8, 8, 8)
         self.nav = QListWidget()
         self.nav.setObjectName("navList")
-        self.nav.addItems(["主题", "偏好", "关于", "检查更新"])
+        self.nav.addItems(["主题", "偏好", "账号", "关于", "检查更新"])
         self.nav.currentRowChanged.connect(self._select_page)
         nav_lay.addWidget(self.nav)
         root.addWidget(nav_panel)
@@ -94,6 +97,7 @@ class SettingsDialog(QDialog):
         self.pages = QStackedWidget()
         self.pages.addWidget(self._build_theme_page())
         self.pages.addWidget(self._build_prefs_page())
+        self.pages.addWidget(self._build_account_page())
         self.pages.addWidget(self._build_about_page())
         self.pages.addWidget(self._build_update_page())
         right.addWidget(self.pages, 1)
@@ -247,16 +251,16 @@ class SettingsDialog(QDialog):
         lay.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
 
         size = 150
-        avatar = QLabel()
-        avatar.setFixedSize(size, size)
-        avatar.setAlignment(Qt.AlignCenter)
+        self.about_avatar = QLabel()
+        self.about_avatar.setFixedSize(size, size)
+        self.about_avatar.setAlignment(Qt.AlignCenter)
         pm = avatar_pixmap(size)
         if pm is not None:
-            avatar.setPixmap(pm)
+            self.about_avatar.setPixmap(pm)
         else:
-            avatar.setText("（头像缺失）")
-        avatar.setStyleSheet("border:2px solid #66a3d2; border-radius:75px;")
-        lay.addWidget(avatar, 0, Qt.AlignHCenter)
+            self.about_avatar.setText("（头像缺失）")
+        self.about_avatar.setStyleSheet("border:2px solid #66a3d2; border-radius:75px;")
+        lay.addWidget(self.about_avatar, 0, Qt.AlignHCenter)
         lay.addSpacing(12)
 
         url = "https://github.com/wj5666619/steam-profile-toolkit"
@@ -283,6 +287,138 @@ class SettingsDialog(QDialog):
         lay.addWidget(info)
         lay.addStretch()
         return page
+
+    # ----------------------------------------------------------- 账号页 ----
+    def _build_account_page(self):
+        page = QWidget()
+        lay = QVBoxLayout(page)
+
+        title = QLabel("账号")
+        title.setProperty("title", True)
+        lay.addWidget(title)
+        desc = QLabel("登录 SteamCanvas 官网社区账号，同步你的头像到本工具。")
+        desc.setStyleSheet("color:#8fa8bd; font-size:9pt;")
+        lay.addWidget(desc)
+
+        self.account_avatar = QLabel()
+        self.account_avatar.setFixedSize(120, 120)
+        self.account_avatar.setAlignment(Qt.AlignCenter)
+        self.account_avatar.setProperty("role", "avatar")
+        lay.addWidget(self.account_avatar, 0, Qt.AlignHCenter)
+
+        self.account_name = QLabel("")
+        self.account_name.setAlignment(Qt.AlignCenter)
+        self.account_email = QLabel("")
+        self.account_email.setAlignment(Qt.AlignCenter)
+        self.account_email.setStyleSheet("color:#8fa8bd; font-size:9pt;")
+        lay.addWidget(self.account_name)
+        lay.addWidget(self.account_email)
+        lay.addSpacing(8)
+
+        # 未登录：邮箱 / 密码表单
+        self.account_login_box = QWidget()
+        form = QGridLayout(self.account_login_box)
+        form.setContentsMargins(0, 0, 0, 0)
+        self.edit_email = QLineEdit()
+        self.edit_email.setPlaceholderText("邮箱")
+        self.edit_password = QLineEdit()
+        self.edit_password.setPlaceholderText("密码")
+        self.edit_password.setEchoMode(QLineEdit.Password)
+        self.edit_password.returnPressed.connect(self._community_login)
+        form.addWidget(QLabel("邮箱"), 0, 0)
+        form.addWidget(self.edit_email, 0, 1)
+        form.addWidget(QLabel("密码"), 1, 0)
+        form.addWidget(self.edit_password, 1, 1)
+        self.account_err = QLabel("")
+        self.account_err.setStyleSheet("color:#e06c6c; font-size:9pt;")
+        form.addWidget(self.account_err, 2, 1)
+        btn_row = QHBoxLayout()
+        self.btn_login = QPushButton("登录")
+        self.btn_login.setFixedWidth(100)
+        self.btn_login.clicked.connect(self._community_login)
+        btn_row.addWidget(self.btn_login)
+        btn_row.addStretch()
+        form.addLayout(btn_row, 3, 1)
+        lay.addWidget(self.account_login_box)
+
+        # 已登录：退出按钮
+        logout_row = QHBoxLayout()
+        self.btn_logout = QPushButton("退出登录")
+        self.btn_logout.setFixedWidth(100)
+        self.btn_logout.clicked.connect(self._community_logout)
+        logout_row.addWidget(self.btn_logout, 0, Qt.AlignCenter)
+        lay.addLayout(logout_row)
+
+        lay.addStretch()
+        self._login_worker = None
+        self._refresh_account_page()
+        return page
+
+    def _refresh_account_page(self):
+        session = community_client.current_session()
+        pm = avatar_pixmap(120)
+        if pm is not None:
+            self.account_avatar.setPixmap(pm)
+            self.account_avatar.setText("")
+        else:
+            self.account_avatar.setPixmap(QPixmap())
+            self.account_avatar.setText("👤")
+        if session:
+            self.account_name.setText(session.get("nickname") or "社区用户")
+            self.account_email.setText(session.get("email") or "")
+            self.account_login_box.setVisible(False)
+            self.btn_logout.setVisible(True)
+            self.account_err.setText("")
+        else:
+            self.account_name.setText("")
+            self.account_email.setText("")
+            self.account_login_box.setVisible(True)
+            self.btn_logout.setVisible(False)
+
+    def _refresh_about_avatar(self):
+        if not hasattr(self, "about_avatar"):
+            return
+        pm = avatar_pixmap(150)
+        if pm is not None:
+            self.about_avatar.setPixmap(pm)
+            self.about_avatar.setText("")
+        else:
+            self.about_avatar.setPixmap(QPixmap())
+            self.about_avatar.setText("（头像缺失）")
+
+    def _community_login(self):
+        email = self.edit_email.text().strip()
+        password = self.edit_password.text()
+        if not email or not password:
+            self.account_err.setText("请填写邮箱和密码")
+            return
+        self.btn_login.setEnabled(False)
+        self.account_err.setText("登录中…")
+        self._login_worker = CommunityLoginWorker(email, password)
+        self._login_worker.ok.connect(self._on_community_login_ok)
+        self._login_worker.fail.connect(self._on_community_login_fail)
+        self._login_worker.start()
+
+    def _on_community_login_ok(self, _session):
+        self.btn_login.setEnabled(True)
+        self.account_err.setText("")
+        self._refresh_account_page()
+        self._refresh_about_avatar()
+        shell = self.parent()
+        if shell is not None and hasattr(shell, "refresh_avatar"):
+            shell.refresh_avatar()
+
+    def _on_community_login_fail(self, msg):
+        self.btn_login.setEnabled(True)
+        self.account_err.setText(msg)
+
+    def _community_logout(self):
+        community_client.logout()
+        self._refresh_account_page()
+        self._refresh_about_avatar()
+        shell = self.parent()
+        if shell is not None and hasattr(shell, "refresh_avatar"):
+            shell.refresh_avatar()
 
     # -------------------------------------------------------- 检查更新页 ----
     def _build_update_page(self):

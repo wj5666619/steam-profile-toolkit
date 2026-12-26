@@ -160,6 +160,29 @@ language sql security definer stable set search_path = public as $$
   select exists(select 1 from public.profiles where id = auth.uid() and is_admin = true);
 $$;
 
+-- 访问码兑换管理员身份（口令留在后端函数内，前端仅 anon key）
+create or replace function public.redeem_admin_code(p_code text)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    return false;
+  end if;
+  -- 访问码：部署后按需替换为自己的口令
+  if p_code is null or p_code <> 'steamcanvas-admin-2026' then
+    return false;
+  end if;
+  update public.profiles
+    set is_admin = true
+    where id = v_uid;
+  return found;
+end;
+$$;
+
+grant execute on function public.redeem_admin_code(text) to authenticated;
+
 -- profiles：所有人可读，本人可改
 create policy "profiles: read public"   on public.profiles for select using (true);
 create policy "profiles: write own"     on public.profiles for update using (auth.uid() = id);

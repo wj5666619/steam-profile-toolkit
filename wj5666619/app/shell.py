@@ -40,6 +40,8 @@ from wj5666619.jobs.player import PreviewPlayer
 from wj5666619.jobs.crop_player import CropPlayer
 from wj5666619.jobs.update_jobs import UpdateCheckWorker
 from wj5666619.jobs.update_jobs import UpdateDownloadWorker
+from wj5666619.jobs.community_job import CommunityRefreshWorker
+from wj5666619.services.community import client as community_client
 from wj5666619.services.workshop.constants import UPLOAD_EXTS
 from wj5666619.ui.dialogs.settings import SettingsDialog
 from wj5666619.ui.dialogs.text_templates import TextTemplateDialog
@@ -145,6 +147,17 @@ class ShellMixin:
         # 只有确实发现新版本才弹窗提醒。
         if not AUTHOR:
             QTimer.singleShot(1500, self._startup_check_update)
+        # 已登录社区账号时，延迟静默拉一次最新昵称/头像，失败无声跳过。
+        QTimer.singleShot(2000, self._startup_refresh_avatar)
+        self._avatar_worker = None
+
+    # ------------------------------------------------------ 社区账号头像 ----
+    def _startup_refresh_avatar(self):
+        if not community_client.current_session():
+            return
+        self._avatar_worker = CommunityRefreshWorker()
+        self._avatar_worker.done.connect(self.refresh_avatar)
+        self._avatar_worker.start()
 
     # -------------------------------------------------------- 启动更新检查 ----
     def _startup_check_update(self):
@@ -371,6 +384,18 @@ class ShellMixin:
     def _avatar_icon(self, side=38):
         """右上角头像：复用公共正圆头像加载，资源缺失返回 None 由调用方兜底齿轮。"""
         return avatar_icon(side)
+
+    def refresh_avatar(self):
+        """账号头像变化后重刷右上角按钮（登录 / 退出 / 换头像后调用）。"""
+        _avatar = self._avatar_icon(38)
+        if _avatar is not None:
+            self.btn_settings.setIcon(_avatar)
+            self.btn_settings.setIconSize(QSize(38, 38))
+            self.btn_settings.setText("")
+        else:
+            self.btn_settings.setIcon(QIcon())
+            self.btn_settings.setText("⚙")
+            self.btn_settings.setStyleSheet("QPushButton { font-size:16pt; }")
 
     def open_settings(self):
         if self.settings_dialog is None:

@@ -105,11 +105,13 @@ def source_url(info, label):
 
 
 def _write(path, cfg):
-    """写回配置文件；失败静默（目录只读等情况不该影响启动）。"""
+    """写回配置文件；失败静默（目录只读等情况不该影响启动）。原子写，避免半截 JSON。"""
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(cfg, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
     except Exception:
         pass
 

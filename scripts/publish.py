@@ -31,6 +31,8 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from wj5666619.version import APP_EXE_NAME
 DIST = os.path.join(ROOT, "dist")
 PUBLISH = os.path.join(DIST, "publish")
 REPO = "wj5666619/steam-profile-toolkit"
@@ -103,7 +105,7 @@ def build_setup(v):
          f"/DMyAppVersion={v}",
          f"/DMyAppVersionTuple={version_tuple(v)}",
          os.path.join(ROOT, "installer", "wj5666619.iss")])
-    setup = os.path.join(DIST, f"wj5666619-{v}-setup.exe")
+    setup = os.path.join(DIST, f"{APP_EXE_NAME}-{v}-setup.exe")
     if not os.path.isfile(setup):
         sys.exit(f"!! 没找到安装包：{setup}")
     return setup
@@ -174,7 +176,7 @@ def main():
     if args.no_build:
         print("[2/6] 跳过打包")
         print("[3/6] 跳过安装包")
-        setup = os.path.join(DIST, f"wj5666619-{v}-setup.exe")
+        setup = os.path.join(DIST, f"{APP_EXE_NAME}-{v}-setup.exe")
         if not os.path.isfile(setup):
             sys.exit(f"!! --no-build 但安装包不存在：{setup}")
     else:

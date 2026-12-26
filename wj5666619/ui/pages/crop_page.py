@@ -27,6 +27,7 @@ from PySide6.QtWidgets import QTextEdit
 from PySide6.QtWidgets import QVBoxLayout
 from PySide6.QtWidgets import QWidget
 
+from wj5666619.common.net import describe
 from wj5666619.common.paths import indexed_name
 from wj5666619.common.paths import unique_batch
 from wj5666619.common.paths import unique_path
@@ -228,7 +229,7 @@ class CropPageMixin:
                 self.duration = 0
                 self.log(f"检测到静态图片：{os.path.basename(path)}  {w}×{h}")
         except Exception as e:
-            QMessageBox.critical(self, "打不开文件", str(e))
+            QMessageBox.critical(self, "打不开文件", describe(e))
             return
 
         self.is_video = video

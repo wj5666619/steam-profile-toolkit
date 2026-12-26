@@ -6,6 +6,7 @@ from queue import Empty, Full, Queue
 from PySide6.QtCore import QObject, QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QImage
 
+from wj5666619.common.net import describe
 from wj5666619.common.proc import NW
 from wj5666619.media.ffmpeg.locate import ffmpeg_path
 from wj5666619.media.image.gif import is_dynamic_file
@@ -73,7 +74,7 @@ class CropStream(QThread):
                         proc.kill()
         except OSError as exc:
             if not self.isInterruptionRequested():
-                self.failed.emit(str(exc))
+                self.failed.emit(describe(exc))
 
 
 class CropPlayer(QObject):

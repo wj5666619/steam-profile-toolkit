@@ -3,6 +3,7 @@ from PySide6.QtCore import Qt, QRectF
 from PySide6.QtGui import QPainter, QColor, QImage
 from PySide6.QtWidgets import (QDialog, QWidget, QHBoxLayout, QVBoxLayout, QLabel,
                                QPushButton, QSpinBox, QFileDialog, QMessageBox, QFormLayout)
+from wj5666619.common.net import describe
 from wj5666619.media.image.template import ART, RIGHT, read_picture
 from wj5666619.media.image.artwork import artwork_base
 
@@ -173,4 +174,4 @@ class BackgroundCrop(QDialog):
                     raise ValueError("展柜高度应为 64–2000 px")
                 self.pixels.setValue(height)
             except Exception as exc:
-                QMessageBox.warning(self,"无法获取尺寸",str(exc))
+                QMessageBox.warning(self,"无法获取尺寸",describe(exc))

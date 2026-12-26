@@ -9,6 +9,7 @@ from PySide6.QtCore import QThread
 from PySide6.QtCore import Signal
 
 from wj5666619.common.format import human_size
+from wj5666619.common.net import describe
 from wj5666619.media.ffmpeg.quint_args import quint_build_args
 from wj5666619.media.ffmpeg.run import parse_progress
 from wj5666619.media.ffmpeg.run import run_ffmpeg
@@ -113,4 +114,4 @@ class QuintWorker(QThread):
             self.progress_sig.emit(100, "完成")
             self.done_sig.emit(paths, "")
         except Exception as e:
-            self.done_sig.emit([], str(e))
+            self.done_sig.emit([], describe(e))

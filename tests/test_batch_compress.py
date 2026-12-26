@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -133,6 +134,27 @@ class BatchCompression(unittest.TestCase):
                 for i,d in enumerate((40,60,120)):
                     im.seek(i)
                     self.assertEqual(im.info["duration"],d)
+
+    def test_optimize_animation_without_gifsicle_falls_back(self):
+        from unittest.mock import patch
+        from wj5666619.media.image.batch_image import optimize_animation
+        with tempfile.TemporaryDirectory() as folder:
+            src = Path(folder)/"in.gif"
+            ims = [Image.new("RGB",(80,80),c) for c in ("blue","red","green")]
+            ims[0].save(src,save_all=True,append_images=ims[1:],
+                        duration=[40,60,120],loop=0)
+            dest = Path(folder)/"out.gif"
+            with patch("wj5666619.media.image.smart_gif.gifsicle_path",
+                       return_value=os.path.join(folder,"no.exe")):
+                optimize_animation(src,dest,0,lambda:False,lambda *a:None)
+            self.assertTrue(dest.is_file())
+            with Image.open(dest) as im:
+                self.assertEqual(im.n_frames,3)
+                durations = []
+                for i in range(3):
+                    im.seek(i)
+                    durations.append(im.info["duration"])
+                self.assertEqual(durations,[40,60,120])
 
     def test_invalid_local_link(self):
         for origin in ("http://example.org","http://localhost:4000"):

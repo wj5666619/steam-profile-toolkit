@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 
+from wj5666619.common.net import describe
 from wj5666619.common.paths import unique_path
 from wj5666619.jobs.cutout_job import CutoutJob
 from wj5666619.media.image.cutout import color_mask, wand_mask, cutout_model_available
@@ -438,7 +439,7 @@ class CutoutPage(QWidget):
                 with Image.open(path) as image:
                     source = ImageOps.exif_transpose(image).convert("RGBA")
             except Exception as error:
-                QMessageBox.warning(self, "读取失败", str(error))
+                QMessageBox.warning(self, "读取失败", describe(error))
                 continue
             first = self.layers.count() == 0
             item = QGraphicsPixmapItem(self.canvas.artboard)
@@ -786,4 +787,4 @@ class CutoutPage(QWidget):
                 os.replace(file, path)
             self.status.setText("已导出 " + path)
         except Exception as error:
-            QMessageBox.warning(self, "导出失败", str(error))
+            QMessageBox.warning(self, "导出失败", describe(error))

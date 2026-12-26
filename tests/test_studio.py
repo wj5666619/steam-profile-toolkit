@@ -799,3 +799,35 @@ class Studio(unittest.TestCase):
         from PIL import ImageOps
         self.assertEqual(ImageOps.invert(dlg.mask).getbbox(), (60,60,100,100))
         dlg.close()
+
+    def test_slot_at_hit_test(self):
+        """图层命中：中心/矩形内命中，画布外不命中；旋转 45° 后角点落菱形外；固定底图跳过。"""
+        from PySide6.QtCore import QPointF
+        e = self.e
+        e.create()
+        e.add_blank_layer()
+        c = e.canvas
+        e.select(0)
+        k = c.k
+        l = e.doc["layers"][0]
+        l["angle"] = 0
+        l["x"] = e.doc["w"] // 2
+        l["y"] = e.doc["h"] // 2
+        c.repaint()
+        self.app.processEvents()
+
+        def hit(px, py):
+            return c._slot_at(QPointF(c.x + px * k, c.y + py * k))
+
+        self.assertIs(hit(l["x"], l["y"]), l)
+        self.assertIs(hit(l["x"] - 2, l["y"]), l)
+        self.assertIsNone(hit(-1, l["y"]))
+
+        l["angle"] = 45
+        c.repaint()
+        self.app.processEvents()
+        self.assertIsNone(hit(2, 2))
+        self.assertIs(hit(l["x"], l["y"]), l)
+
+        l["asset"] = "assets/base/xx"
+        self.assertIsNone(hit(l["x"], l["y"]))

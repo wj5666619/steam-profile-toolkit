@@ -47,8 +47,10 @@ def save_text_templates(items):
     path = text_template_path()
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(list(items), f, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
         return True
     except Exception:
         return False

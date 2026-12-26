@@ -15,11 +15,11 @@
   root.innerHTML = '<style>' +
     '*{box-sizing:border-box}dialog{color:#eff6ff;background:#101a27;border:1px solid #324860;border-radius:18px;padding:0;width:min(1160px,96vw);height:92vh;font:15px/1.5 system-ui,"Microsoft Yahei",sans-serif;text-align:left;color-scheme:dark}' +
     'dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#030911dd}header,footer,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 22px;background:#162536}nav{padding:8px 22px;background:#101a27}h1{margin:0;font-size:21px}span{flex:1}small,a{color:#93cdef}a{text-decoration:none}a:hover{text-decoration:underline}' +
-    'button{font:inherit;font-size:14px;background:#27435c;border:none;color:white;padding:9px 15px;border-radius:8px;cursor:pointer}button:hover{filter:brightness(1.2)}button:disabled{opacity:.45;cursor:default}#remove{background:#ae344a}#end{background:#915029}button[hidden]{display:none}' +
+    'button{font:inherit;font-size:14px;background:#27435c;border:none;color:white;padding:9px 15px;border-radius:8px;cursor:pointer}button:hover{filter:brightness(1.2)}button:disabled{opacity:.45;cursor:default}#remove{background:#ae344a}#end{background:#915029}button[hidden]{display:none}.place{background:#1f7a63;color:#eafff7;margin:6px 0 0}' +
     'main{overflow:auto;flex:1;padding:12px 22px 24px;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));align-content:start}article{border:2px solid transparent;background:#192a3c;border-radius:12px;padding:9px;min-width:0}article:has(:checked){border-color:#59d9bf;background:#163841}img{width:100%;height:210px;background:#09121d;object-fit:contain;display:block;border-radius:7px;margin-bottom:8px}label{cursor:pointer;display:block}input{accent-color:#59d9bf;width:17px;height:17px;vertical-align:middle}b{display:block;color:#80e4d0;font-size:13px;margin:6px 0;overflow-wrap:anywhere}#status{color:#bed0e0;padding:6px 22px;overflow-wrap:anywhere}footer{border-top:1px solid #304256}#result{max-height:85px;overflow:auto;white-space:pre-line;padding:0 22px;color:#ffda9e}</style>' +
     '<style>#tabs{display:flex;flex-wrap:wrap;gap:4px;background:#0c1724;padding:4px;border-radius:11px}#tabs button{background:none;color:#b1c7dc}#tabs [aria-pressed=true]{background:#275678;color:#ecfaff;box-shadow:inset 0 -2px #73d6ff}#tabs button:disabled{opacity:.85}article h3{font:inherit;font-weight:600;margin:5px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hint{color:#bad1e4;font-size:14px}@media(max-width:800px){#tabs{order:5;width:100%}#tabs button{flex:1;padding:8px 4px}}</style>' +
     '<style>header img{width:48px;height:48px;margin:0;border-radius:12px}header img:not([src]){display:none}header span{min-width:205px}header h1{letter-spacing:.2px}</style>' +
-    '<dialog><header><img id="neko-logo" alt=""><span><h1>wj5666619 作品管理</h1><small></small></span>' +
+    '<dialog><header><img id="neko-logo" alt=""><span><h1>SteamCanvas 作品管理</h1><small></small></span>' +
     '<div id="tabs" role="group" aria-label="作品类型"><button data-type="art">艺术作品</button><button data-type="guide">指南作品</button><button data-type="workshop">创意工坊作品</button></div>' +
     '<button id="refresh">刷新</button><button id="close">关闭</button></header>' +
     '<nav><button id="all">选中可删除作品</button><button id="none">取消全选</button><span></span><div id="hint"></div></nav>' +
@@ -38,6 +38,13 @@
   const parser = new DOMParser();
   const base = '/profiles/' + owner + '/';
   const items = new Map();
+  // 工具产出物（AppID 480 工坊 GIF）挂载到「我的创意工坊展柜」(customization_type 12)。
+  const SHOWCASE_TYPE = 12;
+  const SHOWCASE_SLOTS = 15;
+  function parseSlot(text) {
+    try { const d = JSON.parse(text); return d && typeof d === 'object' ? d : {}; }
+    catch (e) { return {}; }
+  }
   const tabs = [...root.querySelectorAll('#tabs button')];
   const paths = {
     art:'images/?view=grid&browsefilter=myfiles&',
@@ -94,7 +101,11 @@
       : node.querySelector('img.workshopItemPreviewImage')?.getAttribute('src');
     const image = /^https:\/\/images\.steamusercontent\.com\/ugc\/\d+\/[a-f0-9]+\/(?:\?|$)/i.test(src || '')
       ? src.split('?')[0] : '';
-    const title = node.closest('.workshopItemCollectionContainer')?.querySelector('.workshopItemTitle')?.textContent.trim() || '';
+    const box = node.closest('.workshopItem') || node;
+    const title = (node.querySelector('.workshopItemTitle')
+      || box.querySelector('.workshopItemTitle')
+      || node.closest('.workshopItemCollectionContainer')?.querySelector('.workshopItemTitle'))
+      ?.textContent.trim() || '';
     const item = {id, image, title, type, app:node.dataset.appid};
     if (art) {
       const form = node.closest('form');
@@ -108,11 +119,11 @@
     return item;
   }
 
-  async function inventory() {
+  async function inventory(onProgress) {
     const found = new Map();
     let total, pages = 1;
     for (let p = 1; p <= pages; p++) {
-      if (p > 1) await pause(350);
+      if (p > 1) await pause(150);
       const path = base + paths[type] + 'p=' + p + '&l=english';
       const doc = parser.parseFromString(await (await request(path)).text(), 'text/html');
       const nodes = listing(doc);
@@ -139,9 +150,72 @@
         check(/^\d+$/.test(id) && !found.has(id), '作品 ID 无效或分页重复，请刷新。');
         found.set(id, readItem(node, id));
       }
+      onProgress?.(p, pages, found.size, total);
     }
     check(found.size === total, '作品列表不完整。');
     return found;
+  }
+
+  // 读取编辑页「我的创意工坊展柜」当前槽位占用：{slot: publishedfileid|null}
+  async function showcaseSlots() {
+    const doc = parser.parseFromString(await (await request(base + 'edit/showcases')).text(), 'text/html');
+    const root = doc.querySelector('#showcase_preview_' + SHOWCASE_TYPE);
+    const slots = {};
+    if (root) {
+      [...root.querySelectorAll('[data-slotjson]')].forEach(el => {
+        const d = parseSlot(el.getAttribute('data-slotjson'));
+        if (d.slot != null) slots[d.slot] = d.publishedfileid || null;
+      });
+    }
+    return slots;
+  }
+
+  async function placeOnShowcase(item, slot) {
+    check(window.g_steamID === owner && window.g_sessionID, '登录已失效，请重新打开自己的主页。');
+    const profileUrl = window.g_rgProfileData?.url || base;
+    const relPath = profileUrl.startsWith('/') ? profileUrl : new URL(profileUrl).pathname;
+    const endpoint = relPath.replace(/\/?$/, '/') + 'ajaxsetshowcaseconfig';
+    const params = new URLSearchParams({
+      customization_type: String(SHOWCASE_TYPE),
+      purchaseid: '0',
+      slot: String(slot),
+      sessionid: window.g_sessionID,
+      appid: String(item.app),
+      publishedfileid: item.id,
+    });
+    const res = await request(endpoint, {method:'POST', body:params});
+    const body = await res.text();
+    let payload = {};
+    try { payload = JSON.parse(body); } catch (e) {}
+    check(Number(payload.result) === 1, 'Steam 未确认上展柜：' + body.slice(0, 120));
+  }
+
+  async function onPlace(item) {
+    if (busy || stale) return;
+    busy = true;
+    update();
+    try {
+      const slots = await showcaseSlots();
+      let slot = Object.keys(slots).map(Number).find(s => !slots[s]);
+      if (slot == null) {
+        const ans = prompt('工坊展柜已满（' + SHOWCASE_SLOTS + ' 槽）。\n输入要覆盖的槽位编号 0-' + (SHOWCASE_SLOTS - 1) + '：');
+        slot = Number(ans);
+        check(Number.isInteger(slot) && slot >= 0 && slot < SHOWCASE_SLOTS, '槽位编号无效。');
+      } else {
+        const ans = prompt('挂到工坊展柜第 ' + (slot + 1) + ' 槽（编号 ' + slot + '）？\n输入「' + slot + '」确认：');
+        if (ans !== String(slot)) { busy = false; update(); return; }
+      }
+      await placeOnShowcase(item, slot);
+      item.lock = '主页展示中';
+      item.note.textContent = '已上展柜';
+      item.box.checked = false;
+      status('作品 ' + item.id + ' 已挂到工坊展柜槽位 ' + slot + '。');
+    } catch (e) {
+      status(e.message);
+    } finally {
+      busy = false;
+      update();
+    }
   }
 
   const selected = () => [...items.values()].filter(x => x.box.checked && !x.lock);
@@ -156,20 +230,27 @@
     el('#remove').disabled = busy || stale || !count;
     el('#refresh').disabled = el('#close').disabled = busy;
     el('#all').disabled = el('#none').disabled = busy || stale;
-    for (const item of items.values()) item.box.disabled = busy || stale || !!item.lock || !item.loaded;
+    for (const item of items.values()) {
+      item.box.disabled = busy || stale || !!item.lock || !item.loaded;
+      const placeable = type === 'workshop' && String(item.app) === '480' && !!item.image && !item.lock;
+      item.placeBtn.hidden = busy || stale || !placeable;
+      item.placeBtn.disabled = busy || stale;
+    }
   }
   function render(data, locked) {
     items.clear();
     el('main').replaceChildren();
     for (const item of data.values()) {
       const card = document.createElement('article');
-      card.innerHTML = '<label><img alt="无法载入预览"><input type="checkbox"> <strong></strong></label><b></b><a target="_blank" rel="noopener noreferrer">查看详情 ↗</a>';
+      card.innerHTML = '<label><img alt="无法载入预览"><input type="checkbox"> <strong></strong></label><b></b><button class="place" hidden>上展柜</button><a target="_blank" rel="noopener noreferrer">查看详情 ↗</a>';
       const {id,image,app} = item;
       item.box = card.querySelector('input');
       item.note = card.querySelector('b');
+      item.placeBtn = card.querySelector('.place');
       if (item.title) {
         const title = document.createElement('h3');
-        title.textContent = title.title = item.title;
+        title.textContent = item.title;
+        title.title = item.title;
         item.note.before(title);
       }
       item.lock = locked.has(id) ? '主页展示中' : !/^\d+$/.test(app) ? '应用未知' :
@@ -188,6 +269,7 @@
         };
         img.src = image;
       }
+      item.placeBtn.onclick = () => onPlace(item);
       items.set(id, item);
       el('main').append(card);
     }
@@ -200,7 +282,8 @@
     status('正在核对登录账号并读取' + category() + '…');
     try {
       const locked = await profile();
-      const data = await inventory();
+      const data = await inventory((p, n, got) =>
+        status('正在读取' + category() + '（第 ' + p + '/' + n + ' 页，已 ' + got + ' 件）…'));
       render(data, locked);
       stale = false;
       status(data.size ? '点击图片勾选，点击详情查看作品。删除会永久移除 Steam 作品。' : '没有' + category() + '。');

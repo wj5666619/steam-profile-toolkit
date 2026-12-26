@@ -1,5 +1,6 @@
 from PySide6.QtCore import QThread, Signal
 
+from wj5666619.common.net import describe
 from wj5666619.media.image.cutout import subject_mask
 
 
@@ -16,4 +17,4 @@ class CutoutJob(QThread):
         try:
             self.ready.emit(subject_mask(self.image, progress=self.stage.emit))
         except Exception as error:
-            self.failed.emit(str(error))
+            self.failed.emit(describe(error))

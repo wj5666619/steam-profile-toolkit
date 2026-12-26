@@ -107,6 +107,26 @@ def proxies():
         return {}
 
 
+def browser_proxy_server():
+    """供 Selenium 启动浏览器使用的 ``--proxy-server`` 值；无代理返回空串。
+
+    Chrome/Edge 不读 urllib 的系统/环境代理，必须显式传参；这里复用 proxies() 的
+    同一套判定（手动偏好 → 环境变量 → 系统代理），避免「Python 走代理、浏览器裸连」
+    导致 Steam 社区在国内直连超时。协议前缀（http/socks5）原样透传给浏览器。
+    """
+    p = proxies()
+    raw = ""
+    for key in ("https", "http", "all"):
+        if p.get(key):
+            raw = str(p[key]).strip()
+            break
+    if not raw:
+        return ""
+    if "://" in raw:
+        return raw
+    return "http://" + raw
+
+
 def registry_proxy():
     """Windows 系统代理原始设置：(ProxyEnable, ProxyServer)；非 Windows 返回 (None, None)。
 

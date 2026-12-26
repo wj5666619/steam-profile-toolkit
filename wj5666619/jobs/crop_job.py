@@ -11,6 +11,7 @@ from PySide6.QtCore import QThread
 from PySide6.QtCore import Signal
 
 from wj5666619.common.format import human_size
+from wj5666619.common.net import describe
 from wj5666619.media.ffmpeg.args import build_video_args
 from wj5666619.media.ffmpeg.run import parse_progress
 from wj5666619.media.ffmpeg.run import run_ffmpeg
@@ -101,4 +102,4 @@ class CropWorker(QThread):
                 results.append(path)
             self.done_sig.emit(results, "")
         except Exception as e:
-            self.done_sig.emit(results, str(e))
+            self.done_sig.emit(results, describe(e))

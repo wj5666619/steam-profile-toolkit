@@ -2,6 +2,7 @@
 import shutil
 from PIL import Image, ImageOps
 from .template_gif import GifWriter, fit_files
+from .smart_gif import optimize_gif
 
 
 def compress_picture(source, dest, limit, cancelled):
@@ -63,3 +64,11 @@ def optimize_animation(source,dest,limit,cancelled,notify):
         fit_files([dest],delays,256,cancelled,notify,limit)
     if source.suffix.lower()==".gif" and dest.stat().st_size > source.stat().st_size:
         shutil.copyfile(source,dest)
+    # gifsicle 无损二次优化（-O3 --careful，不加 lossy）：产出更小才替换；
+    # 不可用 / 失败 / 超时 / 更大都保留当前产物，不破坏已编码结果。
+    trial = dest.with_name("gifsicle_opt.gif")
+    if optimize_gif(dest, trial, cancel=cancelled) and trial.is_file():
+        if trial.stat().st_size < dest.stat().st_size:
+            shutil.move(trial, dest)
+        else:
+            trial.unlink(missing_ok=True)

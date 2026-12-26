@@ -28,12 +28,25 @@
 """
 
 import os
+import re
 
 from PyInstaller.utils.hooks import collect_submodules
 
 SPEC_DIR = SPECPATH            # spec 所在目录 = 项目根
 ENTRY = os.path.join(SPEC_DIR, "wj5666619_app.py")
 ICON = os.path.join(SPEC_DIR, "data", "resource", "app.ico")
+
+
+def _read_version(key):
+    with open(os.path.join(SPEC_DIR, "wj5666619", "version.py"),
+              encoding="utf-8") as f:
+        src = f.read()
+    m = re.search(key + r'\s*=\s*"([^"]+)"', src)
+    return m.group(1) if m else ""
+
+
+# 对外产物名（不含扩展名），与 version.py 保持同一来源。
+EXE_NAME = _read_version("APP_EXE_NAME") or "SteamCanvas"
 
 
 def _version_info_path():
@@ -73,7 +86,7 @@ def _version_info_path():
     VarFileInfo([VarStruct('Translation', [2052, 1200])])
   ]
 )
-""" % {"v": v4, "s": ver4, "filename": "wj5666619-author.exe" if AUTHOR else "wj5666619.exe"})
+""" % {"v": v4, "s": ver4, "filename": (EXE_NAME + "-author.exe") if AUTHOR else (EXE_NAME + ".exe")})
     return out
 
 # Qt 自带简体中文翻译：开发机上有，打到 _MEIPASS 根目录（main.py 按这里找）
@@ -123,7 +136,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="wj5666619-author" if AUTHOR else "wj5666619",
+    name=(EXE_NAME + "-author") if AUTHOR else EXE_NAME,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

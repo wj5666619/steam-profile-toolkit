@@ -41,3 +41,17 @@ class WorkshopManagerTests(unittest.TestCase):
         self.assertEqual(driver.execute_script.call_count, 1)
         driver.quit.assert_called_once()
         self.assertEqual(results, [""])
+
+    def test_profile_lock_conflicts_then_releases(self):
+        job1 = WorkshopManagerJob("Chrome")
+        job2 = WorkshopManagerJob("Chrome")
+        job1._begin_profile_lock()
+        try:
+            with self.assertRaises(RuntimeError):
+                job2._begin_profile_lock()
+        finally:
+            job1._end_profile_lock()
+        # 第一个任务释放后，第二个可正常获取
+        job2._begin_profile_lock()
+        job2._end_profile_lock()
+        self.assertIsNone(job2._profile_lock)

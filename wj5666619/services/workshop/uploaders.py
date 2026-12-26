@@ -11,6 +11,7 @@ from PySide6.QtCore import Signal
 
 from wj5666619.common.paths import resource_path, workshop_skin_path
 from wj5666619.media.geometry import QUINT_MAX_BYTES
+from wj5666619.services.workshop import profiles
 from wj5666619.services.workshop.constants import BUNDLED_EXTENSION_DIR
 from wj5666619.services.workshop.constants import CHAT_UPLOADER_ID
 from wj5666619.services.workshop.constants import CHAT_WORKSHOP_URL
@@ -44,7 +45,8 @@ class UploadWorker(QThread):
         self._cancelled = False
         self._driver = None
         self._tmpdir = None   # 艺术作品模式的旧字段临时目录，结束后清理
-        self._chrome_profile = None  # Chrome CDP 加载扩展用的临时 user-data-dir
+        self._profile_folder = None  # 浏览器持久 profile 目录（登录态留存，结束只清缓存）
+        self._profile_lock = None    # profiles.exclusive 单实例锁（跨进程防并发抢目录）
 
     def _prepare_upload_file(self, p, idx):
         """工坊模式：给 GIF 做临时副本并把末字节 0x21 还原成标准 0x3B。
@@ -147,6 +149,61 @@ class UploadWorker(QThread):
             if _time.monotonic() >= deadline:
                 return False
             _time.sleep(0.05)
+
+    def _remember_identity(self, driver):
+        """登录后在社区页识别账号并落凭证；识别不到不影响上传主流程。
+
+        凭证只用于下次启动时核对账号一致性；登录态本身由持久 profile 目录留存。
+        账号与本机已保存不一致时仅告警，不拦截（换号场景由用户自行确认）。
+        """
+        try:
+            identity = profiles.identify(driver)
+            if not identity:
+                return
+            existing = profiles.account(self.browser)
+            if existing and existing.get("id") != identity["id"]:
+                self.log_sig.emit(
+                    f"  提示：当前账号 {identity.get('name') or identity['id']} "
+                    f"与本机已保存账号 {existing.get('name') or existing['id']} 不一致。")
+            profiles.save(self._profile_folder, identity)
+            self.log_sig.emit(f"  已记住本机登录：{identity.get('name') or identity['id']}")
+        except Exception as e:
+            self.log_sig.emit(f"  账号识别跳过（不影响上传）：{e}")
+
+    def _close_profile(self):
+        """收尾清理持久 profile：已落凭证只清可再生缓存，未存凭证则丢弃临时 profile。
+
+        绝不整目录删除已保存的登录态；缓存目录由 profiles.trim 统一清理。
+        """
+        folder = self._profile_folder
+        if not folder:
+            return
+        try:
+            if profiles.account(self.browser):
+                profiles.trim(folder)
+            else:
+                profiles.discard_unconfirmed(folder)
+        except Exception:
+            pass
+        self._profile_folder = None
+
+    def _begin_profile_lock(self):
+        """获取浏览器单实例锁：同一浏览器同时只允许一个登录/上传任务。
+
+        跨进程 msvcrt 文件锁，避免上一任务残留进程与新任务抢同一持久目录
+        （本次实测：两个实例同时启动会互相顶替退出）。锁冲突抛 RuntimeError。
+        """
+        self._profile_lock = profiles.exclusive(self.browser)
+        self._profile_lock.__enter__()
+
+    def _end_profile_lock(self):
+        """释放单实例锁；未持有则跳过。"""
+        if self._profile_lock is not None:
+            try:
+                self._profile_lock.__exit__(None, None, None)
+            except Exception:
+                pass
+            self._profile_lock = None
 
     # ------------------------------------------------- 点击：别被视口和浮层坑 ----
     @staticmethod
@@ -557,8 +614,17 @@ class UploadWorker(QThread):
                 f"请先安装 {name}，或者到设置里把上传用的浏览器换成 {other} 再试。")
         opt = Opt()
         opt.page_load_strategy = "eager"
+        # 浏览器不读 urllib 代理：显式透传，否则国内直连 Steam 社区超时。
+        from wj5666619.common import net
+        proxy = net.browser_proxy_server()
+        if proxy:
+            opt.add_argument("--proxy-server=" + proxy)
         if keep_prompts:
             opt.unhandled_prompt_behavior = "ignore"
+        # 持久 profile：登录态/凭证留存到本机专用目录，下次上传免重复扫码。
+        # 目录由 profiles 统一寻址（Chrome/Edge 分目录），并套缓存/同步/密码管理精简参数。
+        self._profile_folder = profiles.directory(self.browser)
+        profiles.configure(opt, self._profile_folder)
         # 只加最小必要参数：不能加 headless（要用户手动登录），不禁用 JS
         try:
             opt.add_argument("--disable-blink-features=AutomationControlled")
@@ -580,15 +646,11 @@ class UploadWorker(QThread):
         if extension_dir and self.browser == "chrome":
             # Chrome 137+（品牌版，实测 158）会直接忽略 --load-extension，
             # 只能走浏览器级 CDP 的 Extensions.loadUnpacked。
-            # 需要一个独立 user-data-dir + remote-debugging-port 才能拿到浏览器 ws 地址。
-            import tempfile
-            self._chrome_profile = tempfile.mkdtemp(prefix="steamcrop_chrome_")
-            opt.add_argument(f"--user-data-dir={self._chrome_profile}")
+            # 需要独立 user-data-dir（持久目录已由 configure 套好）+ 调试端口拿 ws 地址。
             opt.add_argument("--remote-debugging-port=0")
             driver = self._spawn_driver(webdriver.Chrome, opt, service)
             try:
-                self._load_extension_via_cdp(driver, extension_dir,
-                                             self._chrome_profile)
+                self._load_extension_via_cdp(driver, extension_dir, str(self._profile_folder))
             except Exception:
                 try:
                     driver.quit()
@@ -725,6 +787,7 @@ class UploadWorker(QThread):
             lambda s: s.find_elements(By.CSS_SELECTOR, "#files") or None,
             300, "等待 Steam 登录 / 聊天上传器超时（5 分钟）。")
         self._check()
+        self._remember_identity(d)
 
         # 登录跳转可能重建上传器。只在提交前恢复队列，提交后绝不重试发布。
         from selenium.common.exceptions import (
@@ -843,6 +906,7 @@ class UploadWorker(QThread):
 
         total = len(self.paths)
         try:
+            self._begin_profile_lock()
             if not self.paths or any(not os.path.isfile(p) for p in self.paths):
                 raise RuntimeError("请先拖入需要上传的 GIF / 图片文件。")
 
@@ -864,6 +928,7 @@ class UploadWorker(QThread):
             self._wait_for(lambda drv: drv.find_elements(By.ID, "file"),
                            300, "等待 Steam 登录超时（5 分钟）。")
             self._check()
+            self._remember_identity(d)
             self.log_sig.emit("检测到登录完成，开始上传。")
 
             title_selectors = [
@@ -1010,21 +1075,16 @@ class UploadWorker(QThread):
             except Exception:
                 pass
             self._driver = None
-            # 只清理本次自己 mkdtemp 出来的确切目录，不碰用户任何文件
-            if getattr(self, "_tmpdir", None):
+            # _tmpdir 是艺术模式 GIF 副本的临时目录，结束后删除；持久 profile 见 _close_profile
+            if self._tmpdir:
                 try:
                     import shutil
                     shutil.rmtree(self._tmpdir, ignore_errors=True)
                 except Exception:
                     pass
                 self._tmpdir = None
-            if getattr(self, "_chrome_profile", None):
-                try:
-                    import shutil
-                    shutil.rmtree(self._chrome_profile, ignore_errors=True)
-                except Exception:
-                    pass
-                self._chrome_profile = None
+            self._close_profile()
+            self._end_profile_lock()
 
 
 
@@ -1087,6 +1147,7 @@ class GuideUploadWorker(UploadWorker):
         import time as _time
 
         try:
+            self._begin_profile_lock()
             self._check()
             if not os.path.isfile(self.gif_path):
                 raise RuntimeError("待上传的 GIF 不存在，请重新选择图片。")
@@ -1107,6 +1168,7 @@ class GuideUploadWorker(UploadWorker):
             self._wait_for(lambda drv: drv.find_elements(By.ID, "file"),
                            300, "等待 Steam 扫码登录超时（5 分钟）。")
             self._check()
+            self._remember_identity(d)
             self.log_sig.emit("检测到登录完成，正在跳转到指南创建页...")
 
             # ---- 1) 登录后再跳转到指南创建页 ----
@@ -1241,10 +1303,5 @@ class GuideUploadWorker(UploadWorker):
                 except Exception:
                     pass
                 self.temp_path = ""
-            if getattr(self, "_chrome_profile", None):
-                try:
-                    import shutil
-                    shutil.rmtree(self._chrome_profile, ignore_errors=True)
-                except Exception:
-                    pass
-                self._chrome_profile = None
+            self._close_profile()
+            self._end_profile_lock()

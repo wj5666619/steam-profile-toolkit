@@ -58,8 +58,10 @@ def save_theme_pref(key):
             except Exception:
                 data = {}
         data["theme"] = key
-        with open(p, "w", encoding="utf-8") as f:
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, p)
         return True
     except Exception:
         return False

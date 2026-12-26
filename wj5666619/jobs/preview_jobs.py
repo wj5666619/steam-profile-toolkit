@@ -12,6 +12,7 @@ from PySide6.QtCore import QThread
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QImage
 
+from wj5666619.common.net import describe
 from wj5666619.common.proc import NW
 from wj5666619.media.ffmpeg.locate import ffmpeg_path
 from wj5666619.media.ffmpeg.probe import probe_media
@@ -115,7 +116,7 @@ class PreviewFramesWorker(QThread):
             if frames and not self._abort:
                 self.frames_ready.emit(frames, delay, times)
         except Exception as e:
-            self.error_sig.emit(str(e))
+            self.error_sig.emit(describe(e))
 
 
 
@@ -236,7 +237,7 @@ class ThumbWorker(QThread):
                 if out:
                     self.batch.emit(out)
         except Exception as e:
-            self.error_sig.emit(str(e))
+            self.error_sig.emit(describe(e))
 
 
 
@@ -285,4 +286,4 @@ class SeekFrameWorker(QThread):
                 return
             self.frame_ready.emit(Image.open(io.BytesIO(data)).convert("RGBA"))
         except Exception as e:
-            self.error_sig.emit(str(e))
+            self.error_sig.emit(describe(e))

@@ -18,9 +18,12 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC_EXE = os.path.join(ROOT, "dist", "wj5666619.exe")
+sys.path.insert(0, ROOT)
+from wj5666619.version import APP_EXE_NAME
+
+SRC_EXE = os.path.join(ROOT, "dist", APP_EXE_NAME + ".exe")
 SRC_DATA = os.path.join(ROOT, "data")
-OUT = os.path.join(ROOT, "dist", "release", "wj5666619")
+OUT = os.path.join(ROOT, "dist", "release", APP_EXE_NAME)
 
 # 属于用户数据、绝不能进发布包的（发出去会覆盖别人的主题偏好 / 更新源设置）
 EXCLUDE_DATA = {
@@ -32,7 +35,7 @@ EXCLUDE_DATA = {
 
 # 发布包必须有、缺了就算失败的
 REQUIRED = [
-    ("exe", os.path.join("wj5666619.exe")),
+    ("exe", os.path.join(APP_EXE_NAME + ".exe")),
     ("ffmpeg", os.path.join("data", "bin", "ffmpeg.exe")),
     ("icon", os.path.join("data", "resource", "app.png")),
     ("templates", os.path.join("data", "template", "text template.json")),
@@ -65,13 +68,13 @@ def human(n):
 
 def main():
     if not os.path.isfile(SRC_EXE):
-        sys.exit("找不到 dist/wj5666619.exe，先跑 PyInstaller")
+        sys.exit("找不到 dist/" + APP_EXE_NAME + ".exe，先跑 PyInstaller")
 
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)          # 只删自己上次产出的发布目录
     os.makedirs(OUT)
 
-    shutil.copy2(SRC_EXE, os.path.join(OUT, "wj5666619.exe"))
+    shutil.copy2(SRC_EXE, os.path.join(OUT, APP_EXE_NAME + ".exe"))
     copy_data()
 
     print("发布目录:", OUT)
@@ -93,8 +96,8 @@ def main():
 
     if bad:
         sys.exit("缺少 %s —— 发布包不完整" % ", ".join(bad))
-    print("完整。把整个 dist/release/wj5666619/ 目录压缩后分发即可，"
-          "用户解压后双击 wj5666619.exe。")
+    print("完整。把整个 dist/release/%s/ 目录压缩后分发即可，"
+          "用户解压后双击 %s.exe。" % (APP_EXE_NAME, APP_EXE_NAME))
 
 
 if __name__ == "__main__":

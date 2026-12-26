@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QTextEdit
 from PySide6.QtWidgets import QVBoxLayout
 from PySide6.QtWidgets import QWidget
 
+from wj5666619.common.net import describe
 from wj5666619.jobs.fetch_job import FetchWorker
 from wj5666619.ui.paths import default_output_dir, saved_output_dir, remember_output_dir, resolve_output_dir
 
@@ -142,7 +143,7 @@ class FetchPageMixin:
             try:
                 os.makedirs(out_dir, exist_ok=True)
             except Exception as e:
-                QMessageBox.critical(self, "无法创建目录", str(e))
+                QMessageBox.critical(self, "无法创建目录", describe(e))
                 return
         old = getattr(self, "fetch_worker", None)
         if old is not None and old.isRunning():

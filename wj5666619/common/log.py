@@ -18,10 +18,30 @@ def _crash_path():
     return os.path.join(base, "_crash_log.txt")
 
 
+# 崩溃日志 append 累积，超过上限只保留尾部最近一段，避免无限膨胀。
+_MAX_BYTES = 256 * 1024
+_KEEP_BYTES = 64 * 1024
+
+
+def _rotate_crash_log():
+    p = _crash_path()
+    try:
+        if not os.path.isfile(p) or os.path.getsize(p) <= _MAX_BYTES:
+            return
+        with open(p, "rb") as fh:
+            fh.seek(max(0, os.path.getsize(p) - _KEEP_BYTES))
+            tail = fh.read()
+        with open(p, "wb") as fh:
+            fh.write("# 旧日志已截断，仅保留最近内容\n".encode("utf-8") + tail)
+    except OSError:
+        pass
+
+
 
 
 def _install_crash_handler():
     """把 Python 异常和 C 级崩溃（段错误）都写进文件，打包无控制台时唯一线索。"""
+    _rotate_crash_log()
     p = _crash_path()
     try:
         fh = open(p, "a", encoding="utf-8", buffering=1)

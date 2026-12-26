@@ -29,6 +29,7 @@ class WorkshopManagerJob(UploadWorker):
         error = ""
         driver = None
         try:
+            self._begin_profile_lock()
             script = workshop_manager_path().read_text(encoding="utf-8")
             driver = self._new_driver(keep_prompts=True)
             driver.get("https://steamcommunity.com/my/")
@@ -52,4 +53,6 @@ class WorkshopManagerJob(UploadWorker):
                     driver.quit()
                 except Exception:
                     pass
+            self._close_profile()
+            self._end_profile_lock()
             self.done_sig.emit(error)

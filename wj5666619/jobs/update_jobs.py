@@ -197,7 +197,7 @@ class UpdateDownloadWorker(QThread):
         try:
             outdir = update_download_dir()
             os.makedirs(outdir, exist_ok=True)
-            final = os.path.join(outdir, "wj5666619_new.exe")
+            final = os.path.join(outdir, "SteamCanvas_new.exe")
             tmp = final + ".part"
             # 上次已经下完、但替换/安装没走完（关得早、安装包被占用等）：
             # 校验一致就直接复用，别让用户再等 100 MB。校验不过当没有。

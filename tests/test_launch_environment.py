@@ -10,7 +10,7 @@ from wj5666619.updater.script import clean_launch_env
 
 class LaunchEnvironment(unittest.TestCase):
     markers = {
-        "_PYI_ARCHIVE_FILE": "wj5666619.exe",
+        "_PYI_ARCHIVE_FILE": "SteamCanvas.exe",
         "_PYI_PARENT_PROCESS_LEVEL": "1",
         "_PYI_APPLICATION_HOME_DIR": "old-bundle",
         "_PYI_SPLASH_IPC": "0",

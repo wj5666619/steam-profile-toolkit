@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QLockFile, QObject, QThread, Signal, QTimer, Qt
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QMessageBox, QProgressDialog, QApplication
+from wj5666619.common.net import describe
 from wj5666619.common.runtime import exe_path
 from wj5666619.media.image.template import FREE, GUIDE, ART, FEATURE, load_bundle
 from wj5666619.services.web_import import parse_link, download, unpack_workshop
@@ -68,7 +69,7 @@ class ImportJob(QThread):
                 with Image.open(self.path) as image:
                     image.verify()
         except Exception as e:
-            self.error = str(e) or "导入失败"
+            self.error = describe(e) or "导入失败"
 
 
 class Bridge(QObject):
@@ -222,7 +223,7 @@ class Bridge(QObject):
                 w.load_image(str(job.path))
         except Exception as e:
             QMessageBox.warning(
-                w, "网页导入失败", str(e) + "\n请返回网页重试，或下载后手动导入。"
+                w, "网页导入失败", describe(e) + "\n请返回网页重试，或下载后手动导入。"
             )
         finally:
             self.job = None

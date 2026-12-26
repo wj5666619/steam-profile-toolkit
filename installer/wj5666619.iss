@@ -1,6 +1,6 @@
 ﻿; wj5666619 安装包脚本（Inno Setup 6）
 ; 编译：ISCC.exe installer\wj5666619.iss
-; 产物：dist\wj5666619-2.0-setup.exe
+; 产物：dist\SteamCanvas-<版本>-setup.exe（作者版 SteamCanvas-author）
 ;
 ; 三条关键决策：
 ;
@@ -20,12 +20,12 @@
 
 #ifdef AuthorEdition
   #define MyAppName "SteamCanvas 作者版"
-  #define MyAppExeName "wj5666619-author.exe"
-  #define PackageName "wj5666619-author"
+  #define MyAppExeName "SteamCanvas-author.exe"
+  #define PackageName "SteamCanvas-author"
 #else
   #define MyAppName "SteamCanvas"
-  #define MyAppExeName "wj5666619.exe"
-  #define PackageName "wj5666619"
+  #define MyAppExeName "SteamCanvas.exe"
+  #define PackageName "SteamCanvas"
 #endif
 #ifndef BinaryDir
   #define BinaryDir "..\dist"

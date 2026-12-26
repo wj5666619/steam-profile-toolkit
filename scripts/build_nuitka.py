@@ -44,7 +44,7 @@ def find_qm():
 
 
 def build_args():
-    from wj5666619.version import APP_VERSION
+    from wj5666619.version import APP_VERSION, APP_EXE_NAME
 
     v4 = ".".join(([x for x in APP_VERSION.split(".")] + ["0"] * 4)[:4])
     args = [
@@ -59,7 +59,7 @@ def build_args():
         # 「不负责 / 调用方」这种内部设计说明，发布版不该原文躺在二进制里。
         "--python-flag=-OO",
         "--output-dir=" + OUT,
-        "--output-filename=wj5666619.exe",
+        "--output-filename=" + APP_EXE_NAME + ".exe",
         # 不把这些大件拖进来：imageio 自带一份 100MB 的 ffmpeg 副本，
         # 运行时永远走外置 data/bin，拖进来纯属白背体积。
         "--nofollow-import-to=imageio_ffmpeg",
@@ -110,12 +110,12 @@ def main():
     if r.returncode != 0:
         sys.exit("!! 编译失败，退出码 %d" % r.returncode)
 
-    exe = os.path.join(OUT, "wj5666619.exe")
+    exe = os.path.join(OUT, APP_EXE_NAME + ".exe")
     if not os.path.isfile(exe):
         sys.exit("!! 没找到产物：" + exe)
     size = os.path.getsize(exe) / 1048576
-    print("[2/2] 完成：dist/nuitka/wj5666619.exe  %.1f MB  耗时 %.1f 分钟"
-          % (size, (time.time() - t0) / 60))
+    print("[2/2] 完成：dist/nuitka/%s.exe  %.1f MB  耗时 %.1f 分钟"
+          % (APP_EXE_NAME, size, (time.time() - t0) / 60))
 
 
 if __name__ == "__main__":

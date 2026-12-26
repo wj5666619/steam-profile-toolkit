@@ -272,7 +272,7 @@ class ShellMixin:
         title_box = QVBoxLayout()
         title = QLabel(
             '<a href="/" style="text-decoration:none">'
-            '<span style="color:#ffffff">wj5666</span><span style="color:#79d6ff">6619</span></a>'
+            '<span style="color:#ffffff">Steam</span><span style="color:#79d6ff">Canvas</span></a>'
         )
         title.setObjectName("websiteBrand")
         title.setAccessibleName("SteamCanvas 网站首页")

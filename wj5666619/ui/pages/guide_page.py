@@ -24,6 +24,7 @@ from PySide6.QtWidgets import QColorDialog
 from PySide6.QtWidgets import QFileDialog
 from PySide6.QtWidgets import QMessageBox
 
+from wj5666619.common.net import describe
 from wj5666619.common.paths import unique_path
 from wj5666619.ui.widgets.template_editor import TemplateEditor
 from wj5666619.media.image.template import FREE, GUIDE
@@ -686,7 +687,7 @@ class GuidePageMixin:
                            transparent=self.guide_bg_transparent,
                            steam_suffix=not self._is_plain_template())
         except Exception as e:
-            QMessageBox.critical(self, "导出失败", str(e))
+            QMessageBox.critical(self, "导出失败", describe(e))
             return
         self.guide_status.setText("已导出：" + path)
         if os.path.getsize(path) < 2 * 1024 * 1024:
@@ -713,7 +714,7 @@ class GuidePageMixin:
         try:
             size, frames = gif_size_frames_safe(path)
         except Exception as e:
-            QMessageBox.critical(self, "打不开 GIF", str(e))
+            QMessageBox.critical(self, "打不开 GIF", describe(e))
             return
         if size != (GUIDE_GIF_SIZE, GUIDE_GIF_SIZE):
             QMessageBox.warning(

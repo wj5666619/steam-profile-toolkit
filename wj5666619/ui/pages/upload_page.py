@@ -2,7 +2,7 @@
 
 import os
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QDateTime
 from PySide6.QtWidgets import QComboBox
 from PySide6.QtWidgets import QFileDialog
 from PySide6.QtWidgets import QGroupBox
@@ -26,6 +26,10 @@ from wj5666619.media.geometry import QUINT_MAX_BYTES
 from wj5666619.services.workshop.constants import UPLOAD_EXTS
 from wj5666619.services.workshop.uploaders import UploadWorker
 from wj5666619.jobs.workshop_manager import WorkshopManagerJob
+from wj5666619.jobs.profile_capture import ProfileCaptureJob
+from wj5666619.media.ffmpeg.profile_recording import Recording
+from wj5666619.ui.paths import (saved_output_dir,
+                                 remember_output_dir, resolve_output_dir)
 
 
 class UploadPageMixin:
@@ -54,6 +58,76 @@ class UploadPageMixin:
         self.btn_manage.setEnabled(True)
         self.btn_manage.setText("管理 Steam 作品")
 
+    # ------------------------------------------------------------ 主页截图 ----
+    def open_capture_page(self):
+        self.capture_out.setText(saved_output_dir())
+        self.upload_substack.setCurrentIndex(3)
+
+    def choose_capture_outdir(self):
+        d = QFileDialog.getExistingDirectory(self, "选择输出目录")
+        if d:
+            remember_output_dir(d)
+            self.capture_out.setText(d)
+
+    def capture_log_append(self, msg):
+        self.capture_log.append(str(msg))
+
+    def do_capture(self):
+        if self.capture_worker is not None and self.capture_worker.isRunning():
+            return
+        url = self.capture_url.text().strip()
+        outdir = resolve_output_dir(self.capture_out.text())
+        if not outdir:
+            QMessageBox.warning(self, "提示", "输出目录不存在，请重新选择。")
+            return
+        os.makedirs(outdir, exist_ok=True)
+        is_gif = self.capture_kind.currentIndex() == 1
+        stamp = QDateTime.currentDateTime().toString("yyyyMMdd_HHmmss")
+        ext = "gif" if is_gif else "png"
+        output = os.path.join(outdir, f"steam_profile_{stamp}.{ext}")
+        recording = Recording() if is_gif else None
+        self.capture_worker = ProfileCaptureJob(
+            self.upload_browser.currentText(), output, url=url, recording=recording)
+        self.capture_worker.log_sig.connect(self.capture_log_append)
+        self.capture_worker.progress_sig.connect(self._on_capture_progress)
+        self.capture_worker.done_sig.connect(self._on_capture_done)
+        self.capture_worker.finished.connect(self._on_capture_finished)
+        self.capture_progress.setValue(0)
+        self.btn_capture_start.setEnabled(False)
+        self.btn_capture_cancel.setEnabled(True)
+        self.capture_log_append("正在打开 Steam 主页并截图…")
+        self.capture_worker.start()
+
+    def cancel_capture(self):
+        w = self.capture_worker
+        if w is not None and w.isRunning():
+            w.cancel()
+            self.capture_log_append("正在取消...")
+            self.btn_capture_cancel.setEnabled(False)
+
+    def _on_capture_progress(self, pct, msg):
+        self.capture_progress.setValue(max(0, min(100, pct)))
+        self.capture_status.setText(msg)
+
+    def _on_capture_done(self, err):
+        if err:
+            if err == "已取消":
+                self.capture_log_append("已取消截图。")
+                self.capture_status.setText("已取消")
+            else:
+                self.capture_log_append(f"失败：{err}")
+                self.capture_status.setText("失败")
+                QMessageBox.warning(self, "截图失败", err)
+        else:
+            self.capture_log_append("完成。")
+            self.capture_status.setText("完成")
+            QMessageBox.information(self, "截图完成", "主页截图已保存到输出目录。")
+
+    def _on_capture_finished(self):
+        self.btn_capture_cancel.setEnabled(False)
+        self.btn_capture_start.setEnabled(True)
+        self.capture_worker = None
+
     def _build_upload_page(self):
         """模块五：上传页 —— 先选「上传艺术作品 / 上传创意工坊」，再进对应界面。"""
         page = QWidget()
@@ -76,8 +150,11 @@ class UploadPageMixin:
             "上传指南", "常见于一些音乐专辑的美化，用于「收藏的指南展柜」、「我的指南展柜」",
             self.enter_guide_page)
         self.btn_manage = choice.add_choice(
-            "管理 Steam 作品", "艺术作品、指南作品、创意工坊作品 · 预览与批量删除",
+            "管理 Steam 作品", "艺术作品、指南作品、创意工坊作品 · 预览、批量删除、上展柜",
             self.open_workshop_manager)
+        self.btn_capture = choice.add_choice(
+            "截取主页", "把自己的 Steam 主页存成静态长图 PNG 或循环 GIF 动图",
+            self.open_capture_page)
         browser_row = QHBoxLayout()
         browser_row.addStretch()
         browser_row.addWidget(QLabel("浏览器"))
@@ -295,6 +372,68 @@ class UploadPageMixin:
         gl.addWidget(right_g, 1)
 
         self.upload_substack.addWidget(guide)
+
+        # ---- 第 4 页：主页截图（静态长图 / 循环 GIF） ----
+        capture = QWidget()
+        cl = QVBoxLayout(capture)
+        cl.setContentsMargins(0, 0, 0, 0)
+        ctop = QHBoxLayout()
+        btn_capture_back = QPushButton("← 返回重选")
+        btn_capture_back.setFixedWidth(100)
+        btn_capture_back.clicked.connect(self.back_to_upload_choice)
+        ctop.addWidget(btn_capture_back)
+        ctop.addWidget(QLabel("当前：截取个人主页（静态长图 PNG / 循环 GIF）"))
+        ctop.addStretch()
+        cl.addLayout(ctop)
+
+        cright = QGroupBox("主页截图")
+        cv = QVBoxLayout(cright)
+        cv.addWidget(QLabel("主页链接（留空则截取当前登录的我的主页）"))
+        self.capture_url = QLineEdit()
+        self.capture_url.setPlaceholderText("https://steamcommunity.com/id/短名 或 profiles/17 位 ID")
+        cv.addWidget(self.capture_url)
+
+        cv.addWidget(QLabel("输出格式"))
+        self.capture_kind = QComboBox()
+        self.capture_kind.addItems(["静态长图 PNG", "循环 GIF"])
+        cv.addWidget(self.capture_kind)
+
+        cv.addWidget(QLabel("输出目录"))
+        cout_row = QHBoxLayout()
+        self.capture_out = QLineEdit()
+        self.capture_out.setText(saved_output_dir())
+        btn_capture_out = QPushButton("浏览...")
+        btn_capture_out.clicked.connect(self.choose_capture_outdir)
+        cout_row.addWidget(self.capture_out)
+        cout_row.addWidget(btn_capture_out)
+        cv.addLayout(cout_row)
+
+        self.capture_progress = QProgressBar()
+        cv.addWidget(self.capture_progress)
+        self.capture_status = QLabel("等待开始")
+        self.capture_status.setStyleSheet("color:#666; font-size:9pt;")
+        cv.addWidget(self.capture_status)
+
+        capture_btn_row = QHBoxLayout()
+        self.btn_capture_start = QPushButton("开始截图")
+        self.btn_capture_start.clicked.connect(self.do_capture)
+        self.btn_capture_cancel = QPushButton("取消")
+        self.btn_capture_cancel.setEnabled(False)
+        self.btn_capture_cancel.clicked.connect(self.cancel_capture)
+        capture_btn_row.addWidget(self.btn_capture_start, 1)
+        capture_btn_row.addWidget(self.btn_capture_cancel)
+        cv.addLayout(capture_btn_row)
+
+        cv.addWidget(QLabel("运行日志"))
+        self.capture_log = QTextEdit()
+        self.capture_log.setReadOnly(True)
+        self.capture_log.setStyleSheet(
+            "QTextEdit { background:#0d1117; color:#c9d1d9; "
+            "font-family:Consolas; font-size:9pt; }")
+        cv.addWidget(self.capture_log, 1)
+        cl.addWidget(cright, 1)
+        self.upload_substack.addWidget(capture)
+        self.capture_worker = None
         return page
 
     # ------------------------------------------------------------ 上传类型 ----
@@ -325,11 +464,15 @@ class UploadPageMixin:
         self.upload_log_append(f"已选择：{self.upload_mode_label.text()}")
 
     def back_to_upload_choice(self):
-        """返回类型选择页重选；若正在上传则先取消。"""
+        """返回类型选择页重选；若正在上传/截图则先取消。"""
         up = getattr(self, "upload_worker", None)
         if up is not None and up.isRunning():
             up.cancel()
             self.upload_log_append("已取消当前上传。")
+        cap = getattr(self, "capture_worker", None)
+        if cap is not None and cap.isRunning():
+            cap.cancel()
+            self.capture_log_append("已取消当前截图。")
         self.upload_substack.setCurrentIndex(0)
 
     # ------------------------------------------------------------ 上传指南 ----
@@ -338,7 +481,7 @@ class UploadPageMixin:
 
     def apply_workshop_import(self, paths, meta=None):
         """
-        网站「去 wj5666619 上传」的落点：切到上传 → 创意工坊，并预填文件。
+        网站「上传」的落点：切到上传 → 创意工坊，并预填文件。
 
         只做界面预填，不自动点上传；Steam 登录与最终上传仍由用户确认，
         这样 ImportJob 完成后用户看到的是一个已经准备好的上传界面。
@@ -366,7 +509,7 @@ class UploadPageMixin:
 
     def apply_guide_import(self, paths, meta=None):
         """
-        网站「去 wj5666619 上传」指南作品落点：切到上传 → 指南，
+        网站「上传」指南作品落点：切到上传 → 指南，
         填入标题、简介，并加载封面 GIF。不自动点上传，保留用户登录确认。
         """
         w = getattr(self, "guide_upload_worker", None)
@@ -403,7 +546,7 @@ class UploadPageMixin:
 
     def apply_art_import(self, paths, meta=None):
         """
-        网站「去 wj5666619 上传」艺术 / 精选艺术作品落点：切到上传 → 艺术作品，
+        网站「上传」艺术 / 精选艺术作品落点：切到上传 → 艺术作品，
         预填展柜切片图。标题由程序按规则固定（空白占位），这里只把它写进前缀框
         做来源提示，不影响实际上传。不自动点上传，保留用户登录确认。
         """

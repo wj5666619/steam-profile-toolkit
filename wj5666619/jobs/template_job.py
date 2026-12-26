@@ -8,6 +8,7 @@ from PIL import Image
 from wj5666619.media.image.template_gif import GifWriter, fit_files
 from wj5666619.media.image.template import ART, FEATURE
 from PySide6.QtCore import QThread, Signal
+from wj5666619.common.net import describe
 from wj5666619.common.proc import NW
 from wj5666619.media.ffmpeg.locate import ffmpeg_path
 from wj5666619.media.ffmpeg.probe import probe_media
@@ -110,7 +111,7 @@ class TemplateJob(QThread):
         try:
             self.execute()
         except Exception as exc:
-            self.error.emit(str(exc))
+            self.error.emit(describe(exc))
 
     def execute(self):
         d = self.d

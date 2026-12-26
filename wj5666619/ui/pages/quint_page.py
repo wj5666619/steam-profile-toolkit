@@ -24,6 +24,7 @@ from PySide6.QtWidgets import QWidget
 
 from wj5666619.common.format import fmt_time
 from wj5666619.common.format import human_size
+from wj5666619.common.net import describe
 from wj5666619.common.paths import unique_batch
 from wj5666619.media.geometry import QUINT_COUNT
 from wj5666619.jobs.preview_jobs import SeekFrameWorker
@@ -262,7 +263,7 @@ class QuintPageMixin:
                 frame = extract_frame(path)
                 typ = "动态视频 / GIF"
         except Exception as e:
-            QMessageBox.critical(self, "打不开文件", str(e))
+            QMessageBox.critical(self, "打不开文件", describe(e))
             return
 
         # 先把素材尺寸存到独立变量：下面的清理循环曾经覆盖局部变量 w，

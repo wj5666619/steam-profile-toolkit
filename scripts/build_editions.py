@@ -12,11 +12,11 @@ from PyInstaller.archive.readers import CArchiveReader
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from wj5666619.version import APP_VERSION
+from wj5666619.version import APP_VERSION, APP_EXE_NAME
 
 
 def package(stage, author, installer=False):
-    name = "wj5666619" if author else "wj5666619"
+    name = APP_EXE_NAME + "-author" if author else APP_EXE_NAME
     edition = "author" if author else "public"
     dist = stage / "dist"
     exe = dist / (name + ".exe")

@@ -394,7 +394,7 @@ L0  common/         仅标准库，不依赖任何内部模块
 `[v3]` `optimize=2`（等价 `python -OO`）已开启：exe 内 69 个模块中，docstring 带「不负责 / 调用方」
 设计说明的从 47 个降到 0，体积 67.0 → 66.0 MB。函数名、模块名、字符串常量仍在。
 
-主程序固定由 PyInstaller 输出到 `dist/wj5666619.exe`，Inno Setup 从该路径读取并生成安装包。`scripts/build_release.py` 可单独组装便携目录，并校验外置 ffmpeg。
+主程序固定由 PyInstaller 输出到 `dist/SteamCanvas.exe`，Inno Setup 从该路径读取并生成安装包。`scripts/build_release.py` 可单独组装便携目录，并校验外置 ffmpeg。
 
 ### 10.2 入口薄壳保持原名，"先钩子后 Qt"
 

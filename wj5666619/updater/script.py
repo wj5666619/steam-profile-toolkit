@@ -7,6 +7,12 @@ import os
 import subprocess
 import sys
 from wj5666619.common.runtime import clear_bundle_environment
+from wj5666619.version import APP_EXE_NAME
+
+# 当前打包产物名。历史产物名 wj5666619.exe 是品牌改名前的旧名，过渡期间更新器
+# 要同时等新、旧两个名字的镜像退出，启动时优先新名、兜底旧名，避免升级后起不来。
+CURRENT_EXE_NAME = APP_EXE_NAME + ".exe"
+LEGACY_EXE_NAME = "wj5666619.exe"
 
 # PyInstaller 单文件模式会给进程塞一组「运行时坐标」，让子进程复用父进程的解包目录：
 #   _PYI_APPLICATION_HOME_DIR = %TEMP%\_MEIxxxxxx
@@ -35,11 +41,15 @@ def write_updater_script(old_exe, new_exe, pid, bat_path, extra_copies=None):
                   用于外置 ffmpeg —— 老用户升级时把新版 ffmpeg 放进 data/bin/。
     """
     extra_copies = extra_copies or []
+    # 最终落盘名：与当前打包产物名一致。品牌改名那一次升级，旧名 exe 要被
+    # 新名替代；之后常规迭代 old 与 target 同名，不会触发删旧名。
+    target_exe = os.path.join(os.path.dirname(old_exe), CURRENT_EXE_NAME)
     lines = [
         "@echo off",
         "chcp 65001 >nul",
         f'set "OLD_EXE={old_exe}"',
         f'set "NEW_EXE={new_exe}"',
+        f'set "TARGET_EXE={target_exe}"',
         f'set "OLD_PID={pid}"',
     ]
     # 额外文件用编号环境变量传递，路径里的空格/中文靠 set "X=..." 保护
@@ -61,10 +71,12 @@ def write_updater_script(old_exe, new_exe, pid, bat_path, extra_copies=None):
         'if not exist "%NEW_EXE%" goto cleanup_new',
         'if not exist "%OLD_EXE%" goto cleanup_new',
         'copy /Y "%OLD_EXE%" "%OLD_EXE%.bak" >nul 2>&1',
-        'copy /Y "%NEW_EXE%" "%OLD_EXE%" >nul 2>&1',
+        'copy /Y "%NEW_EXE%" "%TARGET_EXE%" >nul 2>&1',
         'if errorlevel 1 goto restore_backup',
+        # 品牌改名迁移：新名落盘成功后才删旧名；同名迭代时二者相同，不重复删除
+        'if /I not "%OLD_EXE%"=="%TARGET_EXE%" del "%OLD_EXE%" >nul 2>&1',
         # 外置资源（ffmpeg）：目标目录可能不存在，先建再复制；源文件不存在就跳过
-        'for %%D in ("%OLD_EXE%") do cd /d "%%~dpD"',
+        'for %%D in ("%TARGET_EXE%") do cd /d "%%~dpD"',
     ]
     for i, (src, dst) in enumerate(extra_copies):
         dst_dir = os.path.dirname(dst)
@@ -84,11 +96,12 @@ def write_updater_script(old_exe, new_exe, pid, bat_path, extra_copies=None):
         'set "_PYI_SPLASH_IPC="',
         'set "_MEIPASS"=',
         'set "_MEIPASS2"=',
-        'start "" "%OLD_EXE%"',
+        'start "" "%TARGET_EXE%"',
         'del "%OLD_EXE%.bak" >nul 2>&1',
         "goto cleanup_new",
         ":restore_backup",
         'if exist "%OLD_EXE%.bak" copy /Y "%OLD_EXE%.bak" "%OLD_EXE%" >nul 2>&1',
+        'if /I not "%OLD_EXE%"=="%TARGET_EXE%" del "%TARGET_EXE%" >nul 2>&1',
         "goto cleanup_new",
         ":cleanup_new",
         'del "%NEW_EXE%" >nul 2>&1',
@@ -97,8 +110,9 @@ def write_updater_script(old_exe, new_exe, pid, bat_path, extra_copies=None):
     for i, (src, dst) in enumerate(extra_copies):
         lines.append(f'del "%EXTRA_SRC_{i}%" >nul 2>&1')
     lines.append('del "%~f0" >nul 2>&1')
-    with open(bat_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    # 用 CRLF：cmd 对只带 LF 的 bat 解析 goto 标签时并不可靠（与安装包脚本一致）
+    with open(bat_path, "w", encoding="utf-8", newline="") as f:
+        f.write("\r\n".join(lines) + "\r\n")
     return bat_path
 
 
@@ -141,7 +155,7 @@ INNO_MAGIC = b"Inno Setup Setup Data"
 def is_inno_setup(path):
     """判断下载物是不是 Inno Setup 安装包。
 
-    不看扩展名（下载后统一叫 wj5666619_new.exe）。Inno 把 setup.e32 编进
+    不看扩展名（下载后统一叫 SteamCanvas_new.exe）。Inno 把 setup.e32 编进
     exe 头部，里面带 "Inno Setup Setup Data (6.x)" 标记（实测在 0.7 MB 处），
     所以读前 8 MB 就够，不用整读 100 MB。
     """
@@ -164,7 +178,7 @@ def write_installer_script(setup_exe, install_dir, pid, bat_path,
 
     三重等待，缺一不可：
       1. 等主 PID 消失 —— Python 进程退出；
-      2. 等所有同名 wj5666619.exe 消失 —— PyInstaller 单文件模式的引导进程
+      2. 等新/旧名的 exe 镜像全部消失 —— PyInstaller 单文件模式的引导进程
          比 Python 进程晚退出几百毫秒，攥着 exe 句柄的正是它；
       3. 再空等 2 秒 —— 让文件句柄和 _MEI 解包目录彻底释放。
     少了第 2、3 步，安装包会因为「文件被占用」直接失败，这正是 1.0 的死法。
@@ -176,6 +190,8 @@ def write_installer_script(setup_exe, install_dir, pid, bat_path,
         f'set "TARGET={install_dir}"',
         f'set "OLD_PID={pid}"',
         f'set "LOG={updater_log}"',
+        f'set "NEW_EXE={CURRENT_EXE_NAME}"',
+        f'set "OLD_EXE={LEGACY_EXE_NAME}"',
         'echo [%DATE% %TIME%] updater start >> "%LOG%"',
         "set /a WAIT_N=0",
         ":wait_pid",
@@ -188,8 +204,11 @@ def write_installer_script(setup_exe, install_dir, pid, bat_path,
         ":wait_image",
         "set /a WAIT_M=0",
         ":wait_image_loop",
-        'tasklist /FI "IMAGENAME eq wj5666619.exe" 2>nul | findstr /I /C:"wj5666619.exe" >nul',
+        'tasklist /FI "IMAGENAME eq %NEW_EXE%" 2>nul | findstr /I /C:"%NEW_EXE%" >nul',
+        "if not errorlevel 1 goto wait_image_next",
+        'tasklist /FI "IMAGENAME eq %OLD_EXE%" 2>nul | findstr /I /C:"%OLD_EXE%" >nul',
         "if errorlevel 1 goto settle",
+        ":wait_image_next",
         "ping -n 2 127.0.0.1 >nul",
         "set /a WAIT_M+=1",
         "if %WAIT_M% LSS 15 goto wait_image_loop",
@@ -213,7 +232,8 @@ def write_installer_script(setup_exe, install_dir, pid, bat_path,
         'set "_MEIPASS2"=',
         # 装没装成都要把程序开回来：开回来是旧版至少还能用，
         # 比「点完更新窗口就消失、桌面什么都没有」强得多。
-        'if exist "%TARGET%\\wj5666619.exe" start "" "%TARGET%\\wj5666619.exe"',
+        'if exist "%TARGET%\\%NEW_EXE%" start "" "%TARGET%\\%NEW_EXE%"',
+        'if not exist "%TARGET%\\%NEW_EXE%" if exist "%TARGET%\\%OLD_EXE%" start "" "%TARGET%\\%OLD_EXE%"',
         'echo [%DATE% %TIME%] reopened >> "%LOG%"',
         'del "%SETUP%" >nul 2>&1',
         'del "%~f0" >nul 2>&1',

@@ -3,17 +3,12 @@
 不负责：不改业务数据。
 调用方：app.shell"""
 
-import os
 import sys
 
 from PySide6.QtCore import QUrl
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
 from PySide6.QtGui import QCursor
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtGui import QPainter
-from PySide6.QtGui import QPainterPath
-from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWidgets import QCheckBox
 from PySide6.QtWidgets import QDialog
@@ -35,7 +30,6 @@ from PySide6.QtWidgets import QWidget
 from wj5666619.common import autostart
 from wj5666619.common import runtime
 from wj5666619.common.paths import app_root_dir
-from wj5666619.common.paths import resource_path
 from wj5666619.common.preference import get_bool, get_pref, set_pref
 from wj5666619.jobs.update_jobs import UpdateCheckWorker
 from wj5666619.jobs.update_jobs import UpdateDownloadWorker
@@ -45,6 +39,7 @@ from wj5666619.ui.theme.apply import apply_theme
 from wj5666619.ui.theme.apply import current_theme
 from wj5666619.ui.theme.apply import save_theme_pref
 from wj5666619.ui.theme.palette import THEMES
+from wj5666619.ui.widgets.avatar import avatar_pixmap
 from wj5666619.updater.manifest import load_update_config
 from wj5666619.updater.manifest import update_config_ready
 from wj5666619.updater.script import is_inno_setup
@@ -255,21 +250,8 @@ class SettingsDialog(QDialog):
         avatar = QLabel()
         avatar.setFixedSize(size, size)
         avatar.setAlignment(Qt.AlignCenter)
-        pic = resource_path(os.path.join("data", "resource", "app.png"))
-        if os.path.exists(pic):
-            pm = QPixmap(pic).scaled(size, size, Qt.KeepAspectRatioByExpanding,
-                                     Qt.SmoothTransformation)
-            pm = pm.copy((pm.width() - size) // 2, (pm.height() - size) // 2,
-                         size, size)
-            mask = QPixmap(size, size)
-            mask.fill(Qt.transparent)
-            mp = QPainter(mask)
-            mp.setRenderHint(QPainter.Antialiasing)
-            shape = QPainterPath()
-            shape.addEllipse(0, 0, size, size)
-            mp.fillPath(shape, QColor(Qt.white))
-            mp.end()
-            pm.setMask(mask.mask())
+        pm = avatar_pixmap(size)
+        if pm is not None:
             avatar.setPixmap(pm)
         else:
             avatar.setText("（头像缺失）")

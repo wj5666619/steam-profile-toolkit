@@ -10,7 +10,7 @@ import time
 from PySide6.QtCore import QThread
 from PySide6.QtCore import Signal
 
-from wj5666619.common.net import describe
+from wj5666619.common.net import describe, proxies
 from wj5666619.common.paths import app_root_dir
 from wj5666619.common.paths import update_download_dir
 from wj5666619.updater.download import file_md5
@@ -35,9 +35,12 @@ class UpdateCheckWorker(QThread):
 
     def run(self):
         import urllib.request
-        from wj5666619.updater.manifest import candidate_urls
+        from wj5666619.updater.manifest import check_candidate_urls
+        from wj5666619.common.net import proxies
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler(proxies()))
         last_err = ""
-        for u in candidate_urls(self.url):
+        for u in check_candidate_urls(self.url):
             try:
                 # 加随机参数绕开 CDN 缓存（nginx 静态站会忽略它），
                 # 确保发版后立刻拿到新版本号而不是缓存里那份
@@ -45,7 +48,7 @@ class UpdateCheckWorker(QThread):
                 req = urllib.request.Request(
                     f"{u}{sep}_t={int(time.time() * 1000)}",
                     headers={"User-Agent": "SteamCanvas/" + APP_VERSION})
-                with urllib.request.urlopen(req, timeout=8) as resp:
+                with opener.open(req, timeout=8) as resp:
                     raw = resp.read(256 * 1024)
                 data = json.loads(raw.decode("utf-8", "replace"))
                 if not isinstance(data, dict):
@@ -97,9 +100,11 @@ class UpdateDownloadWorker(QThread):
         清单里同时给 sha256 和 md5 时以 sha256 为准（MD5 已可人为构造碰撞）。
         """
         import urllib.request
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler(proxies()))
         tmp = dest + ".part"
         req = urllib.request.Request(url, headers={"User-Agent": "SteamCanvas/" + APP_VERSION})
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp, \
+        with opener.open(req, timeout=self.timeout) as resp, \
                 open(tmp, "wb") as f:
             length = int(resp.headers.get("Content-Length") or 0)
             got = 0

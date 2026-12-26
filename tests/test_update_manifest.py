@@ -9,6 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from wj5666619.updater.manifest import MIRROR_PREFIXES, candidate_urls
+from wj5666619.updater.manifest import check_candidate_urls, RAW_MAIN_CHECK_URL
 from wj5666619.updater.manifest import source_url, update_sources
 
 
@@ -78,3 +79,20 @@ def test_update_sources_filter_invalid():
 def test_update_sources_empty():
     assert update_sources(None) == []
     assert update_sources({}) == []
+
+
+def test_check_candidates_primary_then_fallback():
+    url = "https://github.com/owner/repo/releases/latest/download/version.json"
+    urls = check_candidate_urls(url)
+    primary = candidate_urls(url)
+    fallback = candidate_urls(RAW_MAIN_CHECK_URL)
+    assert urls[:len(primary)] == primary          # 配置源在前
+    assert urls[len(primary):] == fallback         # main raw 兜底在后
+    assert len(urls) == len(set(urls))            # 去重
+
+
+def test_check_candidates_invalid_primary_only_fallback():
+    urls = check_candidate_urls("")
+    assert urls == candidate_urls(RAW_MAIN_CHECK_URL)
+    urls = check_candidate_urls("ftp://example.com/x")
+    assert urls == candidate_urls(RAW_MAIN_CHECK_URL)

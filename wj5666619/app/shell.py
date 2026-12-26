@@ -17,9 +17,6 @@ from PySide6.QtGui import QDropEvent
 from PySide6.QtGui import QFont
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtGui import QIcon
-from PySide6.QtGui import QPainter
-from PySide6.QtGui import QPainterPath
-from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWidgets import QHBoxLayout
 from PySide6.QtWidgets import QLabel
@@ -38,6 +35,7 @@ from wj5666619.common.json_store import load_text_templates
 from wj5666619.common.preference import get_bool
 from wj5666619.common.paths import app_root_dir
 from wj5666619.common.paths import resource_path
+from wj5666619.ui.widgets.avatar import avatar_icon
 from wj5666619.jobs.player import PreviewPlayer
 from wj5666619.jobs.crop_player import CropPlayer
 from wj5666619.jobs.update_jobs import UpdateCheckWorker
@@ -371,25 +369,8 @@ class ShellMixin:
             edit.setText(default_out)
 
     def _avatar_icon(self, side=38):
-        """把 app.png 裁成正圆当头像用。
-
-        QSS 的 border-radius 只裁控件自己的背景，裁不到 setIcon 画上去的位图，
-        所以圆在这里直接做：缩放到覆盖 → 用椭圆路径剪裁 → 居中裁掉多余的部分。
-        """
-        pm = QPixmap(resource_path(os.path.join("data", "resource", "app.png")))
-        if pm.isNull():
-            return None
-        pm = pm.scaled(side, side, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
-        canvas = QPixmap(side, side)
-        canvas.fill(Qt.transparent)
-        painter = QPainter(canvas)
-        painter.setRenderHint(QPainter.Antialiasing, True)
-        circle = QPainterPath()
-        circle.addEllipse(0, 0, side, side)
-        painter.setClipPath(circle)
-        painter.drawPixmap((side - pm.width()) // 2, (side - pm.height()) // 2, pm)
-        painter.end()
-        return QIcon(canvas)
+        """右上角头像：复用公共正圆头像加载，资源缺失返回 None 由调用方兜底齿轮。"""
+        return avatar_icon(side)
 
     def open_settings(self):
         if self.settings_dialog is None:

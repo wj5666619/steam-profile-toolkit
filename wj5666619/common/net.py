@@ -14,6 +14,7 @@
 
 import errno
 import socket
+import ssl
 import sys
 import urllib.error
 import urllib.request
@@ -71,6 +72,21 @@ def is_timeout(exc):
         if isinstance(e, (TimeoutError, socket.timeout)):
             return True
     return False
+
+
+def _is_missing_file(exc):
+    """WinError 2 / FileNotFoundError：可执行程序或输入文件找不到。"""
+    for e in _chain(exc):
+        if isinstance(e, FileNotFoundError):
+            return True
+        if getattr(e, "winerror", None) == 2:
+            return True
+    return False
+
+
+def _is_ssl_handshake(exc):
+    """TLS 握手被对端/中间设备拒绝（SSLV3_ALERT_HANDSHAKE_FAILURE 等）。"""
+    return any(isinstance(e, ssl.SSLError) for e in _chain(exc))
 
 
 def proxies():
@@ -159,6 +175,10 @@ def describe(exc):
         return msg
     if is_timeout(exc):
         return "连接超时（等待响应超时）：网络不可达，或被防火墙/代理丢弃了请求"
+    if _is_missing_file(exc):
+        return "找不到程序或文件（WinError 2）：可能是 ffmpeg 等组件缺失，或输入文件已被移动/删除"
+    if _is_ssl_handshake(exc):
+        return "TLS/SSL 握手失败：代理或网络拦截了加密连接，请关闭或更换代理后重试"
     if isinstance(exc, urllib.error.HTTPError):
         return f"HTTP {exc.code} {exc.reason}"
     text = str(exc).strip()

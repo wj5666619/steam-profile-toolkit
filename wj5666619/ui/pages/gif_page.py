@@ -236,9 +236,15 @@ class GifPageMixin:
             self.gif_budget.setCurrentIndex(self.gif_budget.findData(mb))
         known = {os.path.normcase(p) for p in self.gif_paths}
         for path in paths:
-            if path.lower().endswith(GIF_INPUT_EXTS) and os.path.normcase(path) not in known:
-                self.gif_paths.append(path)
-                known.add(os.path.normcase(path))
+            if not path.lower().endswith(GIF_INPUT_EXTS):
+                continue
+            if os.path.normcase(path) in known:
+                continue
+            if mb and not os.path.isfile(path):
+                self.gif_log_append(f"文件不存在，已跳过：{os.path.basename(path)}")
+                continue
+            self.gif_paths.append(path)
+            known.add(os.path.normcase(path))
         self.refresh_gif_list()
         if mb:
             if len(paths) != len(self.gif_paths) or not self.gif_paths:
@@ -292,7 +298,8 @@ class GifPageMixin:
         self.gif_index = index
         self.gif_list.item(index).setText(f"{os.path.basename(self.gif_paths[index])}    ·    {status}")
         self.gif_list.scrollToItem(self.gif_list.item(index))
-        self.on_gif_progress(0 if status=="处理中" else 100,status)
+        done = status.startswith("完成") or status.startswith("仍超限")
+        self.on_gif_progress(100 if done else 0,status)
 
     def on_gif_progress(self, pct, text):
         total = len(self.gif_paths)

@@ -42,6 +42,27 @@ def _is_github_url(url):
     return any(h in u for h in _GITHUB_HOSTS)
 
 
+# 兜底清单：Release 未把 version.json 作为资产上传时，回退 main 分支 raw 源。
+RAW_MAIN_CHECK_URL = (
+    "https://raw.githubusercontent.com/wj5666619/steam-profile-toolkit/main/version.json"
+)
+
+
+def check_candidate_urls(url):
+    """检查更新清单候选：配置源（直连 + 镜像）在前，main 分支 raw 兜底在后，去重。
+
+    配置源非法/为空时只返回兜底源。与下载候选分开：检查清单允许退回到 main
+    分支那份，下载可执行包仍只认清单里给的直链。
+    """
+    primary = candidate_urls(url)
+    fallback = candidate_urls(RAW_MAIN_CHECK_URL)
+    out = []
+    for u in primary + fallback:
+        if u and u not in out:
+            out.append(u)
+    return out
+
+
 def candidate_urls(url):
     """生成检查/下载的候选地址：直连优先，连接失败再依次走加速镜像。
 

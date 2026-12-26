@@ -13,6 +13,7 @@ from PySide6.QtCore import Signal
 from wj5666619.media.ffmpeg.args import build_gif_args, build_extreme_gif_args, extreme_gif_filters
 from wj5666619.media.ffmpeg.run import parse_progress
 from wj5666619.media.ffmpeg.run import run_ffmpeg
+from wj5666619.common.net import describe
 
 
 
@@ -87,7 +88,7 @@ class GifWorker(QThread):
             self.progress_sig.emit(100, "100%")
             self.done_sig.emit(self.output, "")
         except Exception as e:
-            self.done_sig.emit("", str(e))
+            self.done_sig.emit("", describe(e))
 
 
 class BatchGifWorker(GifWorker):
@@ -107,6 +108,8 @@ class BatchGifWorker(GifWorker):
         from wj5666619.media.ffmpeg.probe import probe_media
         from wj5666619.media.image.batch_image import compress_picture, optimize_animation
         src = Path(path)
+        if not src.is_file():
+            raise FileNotFoundError(f"文件不存在：{path}")
         ext = src.suffix.lower()
         with tempfile.TemporaryDirectory(dir=self.folder) as tmp:
             result = Path(tmp)/("result"+ext)
@@ -159,7 +162,7 @@ class BatchGifWorker(GifWorker):
                 self.item.emit(index,("仍超限" if big else "完成")+f" · {size/1048576:.2f} MB")
             except Exception as exc:
                 self.item.emit(index,"已取消" if self._cancelled else "失败")
-                self.log_sig.emit(os.path.basename(path)+" · "+str(exc))
+                self.log_sig.emit(os.path.basename(path)+" · "+describe(exc))
         if self.exchange is not None:
             self.exchange["results"] = results
             self.exchange = None

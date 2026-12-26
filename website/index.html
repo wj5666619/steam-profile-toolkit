@@ -421,7 +421,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <nav>
   <a class="brand" href="#home">
     <img src="assets/logo.png" alt="SteamCanvas">
-    <span>SteamCanvas<small>Steam 主页美化社区 v2.1.4</small></span>
+    <span>SteamCanvas<small>Steam 主页美化社区 v2.1.5</small></span>
   </a>
   <div class="nav-links" id="nav-links">
     <a href="#home" data-view="home">首页</a>
@@ -891,6 +891,9 @@ const FEATURES = [
 
 /* ===================== 静态更新日志 ===================== */
 const CHANGELOGS = [
+  {version:"v2.1.5", date:"2026-12-26", tags:["修复"], items:[
+    "社区账号登录：账号或密码不正确时明确提示「邮箱或密码不正确」，不再只显示裸 HTTP 400；其它服务端错误回传后端可读原因。"
+  ]},
   {version:"v2.1.4", date:"2026-12-26", tags:["功能","后台"], items:[
     "桌面端设置 → 账号页登录官网社区账号，同步官网头像到关于页与右上角，启动静默刷新。",
     "官网新增隐藏管理员后台：作品隐藏 / 公开 / 删除、评论删除、举报处理、用户封禁解禁。",

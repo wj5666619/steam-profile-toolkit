@@ -1,15 +1,13 @@
 {
-  "version": "2.1.4",
+  "version": "2.1.5",
   "date": "2026-12-26",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.4/SteamCanvas-2.1.4.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.4/SteamCanvas-2.1.4.exe",
-  "sha256": "cb013fc86a2b1fa50f0eb29abc2ce1edb8e936c385386e281cd61e53688e133a",
-  "size": 65744699,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.5/SteamCanvas-2.1.5.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.5/SteamCanvas-2.1.5.exe",
+  "sha256": "2b3093e374dd8c941f5d3d7a1482df35ccc6f251be2b16704c0888dc43cfe33f",
+  "size": 65744703,
   "kind": "exe",
   "changelog": [
-    "桌面端设置→账号页登录官网社区账号，同步官网头像到关于页与右上角，启动静默刷新。",
-    "官网新增隐藏管理员后台：作品隐藏/公开/删除、评论删除、举报处理、用户封禁解禁。",
-    "移除内置演示背景；桌面端裁剪冗余模块并量化模型，便携包瘦身。"
+    "社区账号登录：账号或密码不正确时明确提示「邮箱或密码不正确」，不再只显示裸 HTTP 400；其它服务端错误回传后端可读原因。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

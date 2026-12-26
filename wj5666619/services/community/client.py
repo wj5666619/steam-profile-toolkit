@@ -5,6 +5,7 @@
 """
 import json
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -47,6 +48,20 @@ def _request(method, url, payload=None, token=None, timeout=15):
     if not raw:
         return None
     return json.loads(raw.decode("utf-8", "replace"))
+
+
+def _supabase_msg(exc):
+    """从 Supabase HTTPError 响应体里提取可读原因；取不到返回空串。"""
+    if not isinstance(exc, urllib.error.HTTPError):
+        return ""
+    try:
+        body = exc.read().decode("utf-8", "replace")
+        if not body:
+            return ""
+        info = json.loads(body)
+        return info.get("msg") or info.get("error_description") or info.get("error") or ""
+    except Exception:
+        return ""
 
 
 def _avatar_ext(url):
@@ -119,6 +134,11 @@ def login(email, password):
             f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
             {"email": email, "password": password},
         )
+    except urllib.error.HTTPError as e:
+        detail = _supabase_msg(e)
+        if e.code == 400 and "credential" in (detail or "").lower():
+            raise RuntimeError("登录失败：邮箱或密码不正确")
+        raise RuntimeError("登录失败：" + (detail or describe(e))) from e
     except Exception as e:
         raise RuntimeError("登录失败：" + describe(e)) from e
 

@@ -283,22 +283,12 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .card p{color:var(--muted);font-size:14px}
 .card .more{margin-top:14px;color:var(--acc);font-size:13px;font-weight:600}
 
-/* ===================== 素材画廊 ===================== */
-.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:34px}
-.g-item{border:1px solid var(--line-soft);border-radius:18px;overflow:hidden;background:var(--panel-bg);cursor:pointer;transition:transform .25s,box-shadow .25s,border-color .25s,background .25s}
-.g-item:hover{transform:translateY(-4px);border-color:var(--line);background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));box-shadow:var(--lift-shadow)}
-.g-item .frame{aspect-ratio:4/3;overflow:hidden}
-.g-item img{width:100%;height:100%;object-fit:cover;transition:.4s}
-.g-item:hover img{transform:scale(1.05)}
-.g-item .cap{padding:13px 16px;font-size:14px;color:var(--muted)}
-
 /* ===================== 空态 / 加载 / 失败 ===================== */
 .c-empty{grid-column:1/-1;text-align:center;padding:54px 20px;color:var(--muted);border:1px dashed var(--line-soft);border-radius:18px;background:var(--glass)}
 .c-empty .big{font-size:34px;margin-bottom:10px;opacity:.5}
 .c-empty .retry{margin-top:14px}
 
 /* ===================== 关于 ===================== */
-.about-wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:28px;margin-top:34px}
 .panel{border:1px solid var(--line-soft);border-radius:var(--radius);background:var(--panel-bg);backdrop-filter:blur(18px);padding:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
 .panel h3{margin-bottom:14px;font-size:17px}
 .stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -306,13 +296,6 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tag-chip{padding:4px 10px;border-radius:9px;background:var(--glass);border:1px solid var(--line-soft);font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s}
 .tag-chip:hover{color:var(--acc-light);border-color:var(--acc)}
-.meta-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line-soft);font-size:14px}
-.meta-row:last-child{border-bottom:none}
-.meta-row span{color:var(--muted)}
-.mascot{border-radius:18px;border:1px solid var(--line-soft);overflow:hidden;background:var(--bg-1)}
-.mascot img{width:100%;aspect-ratio:1;object-fit:contain;display:block;padding:14px}
-.src-list{margin-top:14px;display:grid;gap:10px}
-.src-list a{color:var(--acc);font-size:14px}
 .note{margin-top:20px;padding:16px 18px;border-radius:14px;background:var(--glass-2);border:1px solid var(--line-soft);color:var(--muted);font-size:13.5px}
 
 /* ===================== 模态 / 灯箱 ===================== */
@@ -390,7 +373,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 
 /* ===================== 响应式 ===================== */
 @media (max-width:960px){
-  .about-wrap{grid-template-columns:1fr}
   .nav-menu-btn{display:inline-flex}
   .nav-links{position:absolute;top:calc(100% + 10px);right:clamp(18px,5vw,56px);flex-direction:column;align-items:stretch;
     gap:4px;min-width:200px;background:var(--bg-1);border:1px solid var(--line);border-radius:16px;
@@ -432,8 +414,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <a href="#works" data-view="works">作品广场</a>
     <a href="#steam" data-view="steam">Steam背景</a>
     <a href="#features" data-view="features">功能</a>
-    <a href="#gallery" data-view="gallery">素材预览</a>
-    <a href="#about" data-view="about">使用指南</a>
   </div>
   <button class="nav-menu-btn" id="nav-menu-btn" aria-label="菜单">☰</button>
   <div class="nav-tools">
@@ -475,7 +455,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <p>发现精美展柜模板，创作并分享你的个性化作品。背景切割、GIF 压缩、五等分展柜、AI 智能抠图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。</p>
     <div class="hero-actions">
       <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">下载客户端</a>
-      <a class="btn ghost" href="#about" data-view="about">使用指南</a>
     </div>
     <div class="hero-stats">
       <div class="stat"><b>6</b><span>核心功能模块</span></div>
@@ -559,53 +538,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <div class="grid" id="feature-grid"></div>
 </section>
 
-<!-- ===================== 视图：素材预览 ===================== -->
-<section class="view" id="view-gallery">
-  <span class="eyebrow">Gallery</span>
-  <h2>素材与界面预览</h2>
-  <p class="lead">程序徽章、首页横幅与主界面效果，点击可放大查看。</p>
-  <div class="gallery" id="gallery"></div>
-</section>
-
-<!-- ===================== 视图：关于 ===================== -->
-<section class="view" id="view-about">
-  <span class="eyebrow">About</span>
-  <h2>关于 SteamCanvas</h2>
-  <div class="about-wrap">
-    <div class="panel">
-      <h3>项目介绍</h3>
-      <p style="color:var(--muted);font-size:14.5px">
-        SteamCanvas 是一套本地运行的 Steam 个人资料美化桌面工具箱：内置背景切割、GIF 压缩、
-        五等分展柜、AI 主体分割抠图、批量获取背景与一键上传，自检覆盖模型 / 运行库 /
-        浏览器环境，抠图缺资产时给出友好提示，更新检查默认关闭并可在设置中开关。
-      </p>
-      <div class="stack">
-        <span class="tag">PySide6</span><span class="tag">Pillow</span><span class="tag">NumPy</span>
-        <span class="tag">ONNX Runtime</span><span class="tag">Selenium</span><span class="tag">FFmpeg</span>
-      </div>
-      <div class="src-list">
-        <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">源码仓库 · wj5666619/steam-profile-toolkit</a>
-        <a href="https://github.com/wj5666619/" target="_blank" rel="noopener">GitHub 主页 · github.com/wj5666619</a>
-      </div>
-      <div class="note">
-        站内注册登录、发布创作、点赞收藏、评论回复、@提及、关注、私信与通知均已接入后端，作品可挂视频链接在线预览或模板包下载；上传与作品管理需本机 Chrome / Edge，并在浏览器内登录 Steam。账号邮箱验证、后台封禁管理等需后续补充后端能力。
-      </div>
-    </div>
-    <div class="panel">
-      <div class="mascot"><img src="assets/logo.png" alt="品牌徽章"></div>
-      <div style="margin-top:18px">
-        <div class="meta-row"><span>版本</span><b>v2.1.1</b></div>
-        <div class="meta-row"><span>形态</span><span>Windows 单文件 EXE + data/ 目录</span></div>
-        <div class="meta-row"><span>运行</span><span>Python 3.13 · x64</span></div>
-        <div class="meta-row"><span>许可</span><span>MIT</span></div>
-        <div class="meta-row"><span>作者</span><span>GitHub · wj5666619</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
 <footer>
-  SteamCanvas · Steam 主页美化社区 · 源码与说明见「关于」板块
+  SteamCanvas · Steam 主页美化社区 · <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">源码仓库</a>
 </footer>
 
 <!-- ===================== 功能详情模态 ===================== -->
@@ -794,12 +728,6 @@ const FEATURES = [
    brief:"Selenium 上传作品 / 工坊 / 指南，批量预览删除。",
    detail:"通过浏览器自动化完成艺术作品、创意工坊与指南上传；可在管理器中批量预览自己的三类作品并删除。需本机 Chrome / Edge 并登录 Steam。",
    tags:["Selenium","作品/工坊/指南","批量预览","批量删除"]}
-];
-
-const GALLERY = [
-  { src:"assets/logo.png",     cap:"程序徽章 · SteamCanvas" },
-  { src:"assets/hero.jpg",     cap:"首页横幅 · 琉璃主视觉" },
-  { src:"assets/app-shot.png", cap:"主界面 · 液体琉璃主题" }
 ];
 
 /* ===================== 状态 ===================== */
@@ -1719,15 +1647,6 @@ function openModal(i){
 el("modal-close").addEventListener("click", function(){ modalMask.classList.remove("open"); });
 modalMask.addEventListener("click", function(e){ if(e.target === modalMask) modalMask.classList.remove("open"); });
 
-var gallery = el("gallery");
-GALLERY.forEach(function(g){
-  var it = document.createElement("div");
-  it.className = "g-item";
-  it.innerHTML = '<div class="frame"><img src="' + g.src + '" alt="' + g.cap + '" loading="lazy"></div><div class="cap">' + g.cap + "</div>";
-  it.addEventListener("click", function(){ openLightbox(g.src, g.cap); });
-  gallery.appendChild(it);
-});
-
 var lightbox = el("lightbox");
 function openLightbox(src, cap){ el("lb-img").src = src; lightbox.classList.add("open"); }
 el("lb-close").addEventListener("click", function(){ lightbox.classList.remove("open"); });
@@ -2294,7 +2213,7 @@ el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter")
 ["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
 
 /* ===================== 路由 ===================== */
-var views = ["home","templates","works","steam","profile","features","gallery","about"];
+var views = ["home","templates","works","steam","profile","features"];
 var pendingPostId = null;
 function showView(name){
   if(views.indexOf(name) < 0) name = "home";

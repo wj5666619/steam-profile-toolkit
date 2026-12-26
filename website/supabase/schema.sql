@@ -109,11 +109,30 @@ create table public.messages (
   recipient_id  uuid not null references public.profiles(id) on delete cascade,
   body          text not null,
   read          boolean not null default false,
+  recalled      boolean not null default false,   -- 发送方撤回；接收方看到「消息已撤回」
   created_at    timestamptz not null default now(),
   check (sender_id <> recipient_id)
 );
 
 create index messages_thread_idx on public.messages (sender_id, recipient_id, created_at desc);
+
+-- ----------------------------------------------------------------------------
+-- 7. 互动通知表：点赞 / 收藏 / 评论 / 关注，推给作品作者或被关注者
+-- ----------------------------------------------------------------------------
+create table public.notifications (
+  id          uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references public.profiles(id) on delete cascade,
+  actor_id    uuid not null references public.profiles(id) on delete cascade,
+  type        text not null check (type in ('like','fav','comment','follow')),
+  post_id     uuid references public.posts(id) on delete cascade,
+  comment_id  uuid references public.comments(id) on delete cascade,
+  body        text,                              -- 评论内容 / 通知摘要
+  read        boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+create index notifications_recipient_idx on public.notifications (recipient_id, created_at desc);
+create index notifications_unread_idx on public.notifications (recipient_id, read);
 
 -- ============================================================================
 -- RLS：公开可读公开作品；本人可写自己的资料 / 作品 / 互动；评论公开读、本人写
@@ -126,6 +145,7 @@ alter table public.follows  enable row level security;
 alter table public.comments enable row level security;
 alter table public.reports  enable row level security;
 alter table public.messages enable row level security;
+alter table public.notifications enable row level security;
 
 -- profiles：所有人可读，本人可改
 create policy "profiles: read public"   on public.profiles for select using (true);
@@ -168,6 +188,17 @@ create policy "messages: insert own"  on public.messages for insert
   with check (auth.uid() = sender_id);
 create policy "messages: read mark"    on public.messages for update
   using (auth.uid() = recipient_id) with check (auth.uid() = recipient_id);
+-- 发送方可撤回自己发出的消息
+create policy "messages: recall own" on public.messages for update
+  using (auth.uid() = sender_id) with check (auth.uid() = sender_id);
+
+-- notifications：收件人读自己收到的；触发者写入；收件人标记已读
+create policy "notifications: read own"  on public.notifications for select
+  using (auth.uid() = recipient_id);
+create policy "notifications: insert actor" on public.notifications for insert
+  with check (auth.uid() = actor_id);
+create policy "notifications: mark read" on public.notifications for update
+  using (auth.uid() = recipient_id) with check (auth.uid() = recipient_id);
 
 -- ----------------------------------------------------------------------------
 -- 基础角色授权：anon 公开读，authenticated 写；上方 RLS 策略再限定本人
@@ -175,10 +206,12 @@ create policy "messages: read mark"    on public.messages for update
 -- ----------------------------------------------------------------------------
 grant usage on schema public to anon, authenticated;
 grant select on public.profiles, posts, likes, favorites, follows, comments, reports, messages to anon, authenticated;
+grant select on public.notifications to authenticated;
 grant insert, update, delete on public.posts to authenticated;
 grant insert, update, delete on public.likes, favorites, follows, comments to authenticated;
 grant insert on public.reports to authenticated;
 grant insert, update on public.messages to authenticated;
+grant insert, update on public.notifications to authenticated;
 grant insert, update on public.profiles to authenticated;
 
 -- ============================================================================

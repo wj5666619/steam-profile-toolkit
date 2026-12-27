@@ -122,3 +122,62 @@ create policy "messages: admin read all" on public.messages
   for select using (public.is_admin());
 
 grant select on public.notifications, public.messages to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 8. 作品图集字段 + 计数原子自增 RPC + 服务端写限流
+--    （前端先按读改写兜底；RPC / 触发器执行后可消除并发丢计数与刷帖）
+-- ----------------------------------------------------------------------------
+alter table public.posts
+  add column if not exists images text[] not null default '{}';
+
+-- 浏览量原子 +1（security definer，避免前端读改写并发丢更新）
+create or replace function public.bump_post_views(p_id uuid)
+returns void
+language sql security definer set search_path = public as $$
+  update public.posts set views = views + 1 where id = p_id;
+$$;
+grant execute on function public.bump_post_views(uuid) to anon, authenticated;
+
+-- 下载计数原子 +1
+create or replace function public.bump_post_downloads(p_id uuid)
+returns void
+language sql security definer set search_path = public as $$
+  update public.posts set downloads = downloads + 1 where id = p_id;
+$$;
+grant execute on function public.bump_post_downloads(uuid) to anon, authenticated;
+
+-- 发帖限流：同一作者 10 秒内仅允许一条新作品
+create or replace function public.rate_limit_post()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.posts
+             where author_id = new.author_id
+               and created_at > now() - interval '10 seconds') then
+    raise exception '发布太频繁，请稍后再试';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists posts_rate_limit on public.posts;
+create trigger posts_rate_limit before insert on public.posts
+  for each row execute function public.rate_limit_post();
+
+-- 评论限流：同一作者 8 秒内仅允许一条新评论
+create or replace function public.rate_limit_comment()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.comments
+             where author_id = new.author_id
+               and created_at > now() - interval '8 seconds') then
+    raise exception '评论太快，请稍后再发';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists comments_rate_limit on public.comments;
+create trigger comments_rate_limit before insert on public.comments
+  for each row execute function public.rate_limit_comment();
+
+-- 存储桶收紧复核：post-images 仅允许写本人目录（folder 第一级 = 用户 id），
+-- 读保持公共；策略在 Storage → Policies 配置，与 schema.sql 末尾注释一致。
+

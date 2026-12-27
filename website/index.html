@@ -12,12 +12,13 @@
 <meta property="og:site_name" content="SteamCanvas">
 <meta property="og:title" content="SteamCanvas · Steam 主页美化社区">
 <meta property="og:description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。">
-<meta property="og:url" content="https://wj5666619.github.io/steam-profile-toolkit/">
-<meta property="og:image" content="https://wj5666619.github.io/steam-profile-toolkit/assets/hero.jpg">
+<link rel="canonical" id="canonical" href="https://wj5666619.github.io/steam-profile-toolkit/">
+<meta property="og:url" id="og-url" content="https://wj5666619.github.io/steam-profile-toolkit/">
+<meta property="og:image" id="og-image" content="https://wj5666619.github.io/steam-profile-toolkit/assets/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SteamCanvas · Steam 主页美化社区">
 <meta name="twitter:description" content="Steam 个人主页美化工具箱与互动社区。">
-<meta name="twitter:image" content="https://wj5666619.github.io/steam-profile-toolkit/assets/hero.jpg">
+<meta name="twitter:image" id="tw-image" content="https://wj5666619.github.io/steam-profile-toolkit/assets/hero.jpg">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
 <style>
@@ -239,6 +240,7 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .level-1{background:rgba(196,157,107,.2);color:#e6c89a}
 .level-2{background:rgba(203,213,225,.22);color:#e2e8f0}
 .level-3{background:rgba(251,191,36,.2);color:#fcd34d}
+.vis-tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:8px;font-size:11px;font-weight:600;background:rgba(148,163,184,.18);color:#cbd5e1;margin-left:6px}
 .p-stats{display:flex;gap:14px;color:var(--muted);font-size:12.5px}
 .p-stats b{color:var(--text);font-weight:600}
 
@@ -329,6 +331,13 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .cover-pick img{max-height:120px;margin:0 auto 8px;border-radius:10px}
 .detail-cover{border-radius:16px;overflow:hidden;margin-bottom:16px;max-height:300px;background:var(--bg-1)}
 .detail-cover img{width:100%;object-fit:cover}
+.detail-gallery{position:relative;border-radius:16px;overflow:hidden;margin-bottom:16px;max-height:300px;background:var(--bg-1)}
+.detail-gallery img{width:100%;height:100%;object-fit:cover;max-height:300px}
+.gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:none;background:rgba(14,22,34,.55);color:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
+.gal-nav.prev{left:10px}.gal-nav.next{right:10px}
+.gal-dots{position:absolute;bottom:10px;left:0;right:0;display:flex;gap:6px;justify-content:center}
+.gal-dot{width:7px;height:7px;border-radius:50%;border:none;background:rgba(255,255,255,.45);padding:0}
+.gal-dot.on{background:#fff}
 .detail-video{width:100%;border-radius:16px;margin-bottom:16px;max-height:360px;background:#000}
 .detail-author{display:flex;align-items:center;gap:10px;margin:12px 0}
 .detail-author .avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft)}
@@ -505,6 +514,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <button class="u-item" id="u-feed">🗂️ 关注动态</button>
         <button class="u-item" id="u-mine">🖼️ 我的作品</button>
         <button class="u-item" id="u-favs">★ 我的收藏</button>
+        <button class="u-item" id="u-history">🕘 最近看过</button>
         <button class="u-item" id="u-admin" hidden>🛠️ 管理后台</button>
         <button class="u-item danger" id="u-logout">⎋ 退出登录</button>
       </div>
@@ -922,6 +932,20 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 const SUPABASE_URL = "https://ujdfmmzvjppxigxspiou.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVqZGZtbXp2anBweGlneHNwaW91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMDA2MzMsImV4cCI6MjExMzc3NjYzM30.zYpM4rQxgUlnwrgtrYlSklglTcqiXuHv9sykM22EDRM";
 const SB_ENABLED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+/* SEO：canonical / OG 域名按当前部署源运行时回填，并补结构化数据 */
+(function(){
+  var path = location.pathname;
+  var base = path.endsWith("/") ? location.origin + path : location.origin + path.slice(0, path.lastIndexOf("/") + 1);
+  var hero = base + "assets/hero.jpg";
+  var set = function(id, prop, val){ var el = document.getElementById(id); if(el) el.setAttribute(prop, val); };
+  set("canonical", "href", base); set("og-url", "content", base);
+  set("og-image", "content", hero); set("tw-image", "content", hero);
+  var ld = { "@context": "https://schema.org", "@type": "SoftwareApplication",
+    "name": "SteamCanvas", "applicationCategory": "DesignApplication", "operatingSystem": "Windows",
+    "url": base, "description": "Steam 个人主页美化工具箱与互动社区：背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画与作品分享。" };
+  var s = document.createElement("script"); s.type = "application/ld+json";
+  s.textContent = JSON.stringify(ld); document.head.appendChild(s);
+})();
 /* Supabase 客户端 ESM 多源回落：主 jsdelivr 加速，备 esm.sh，避免单一 CDN 不可达时社区空白 */
 const SB_ESM_SOURCES = [
   "https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",
@@ -1081,6 +1105,7 @@ const plazaState = {};
 Object.keys(PLAZAS).forEach(function(p){ plazaState[p] = { filter:"all", sort:"recommend", q:"" }; });
 let profileUserId = null;       // 作者主页正在查看的 author_id
 let profileAuthor = { name:"", avatar:"", level:0 };
+let minePosts = [];            // 当前用户自己的全部作品（含私密/草稿），仅本人可见
 
 /* ===================== 工具 ===================== */
 function escapeHtml(s){
@@ -1143,6 +1168,31 @@ async function loadFromIssues(){
   return (data || []).filter(function(it){ return !it.pull_request; }).map(normalizeIssue);
 }
 
+function normalizePost(p, pf){
+  pf = pf || {};
+  return {
+    id: "sb-" + p.id,
+    type: p.type,
+    title: p.title,
+    cover: p.cover || "",
+    images: p.images || [],
+    author_id: p.author_id,
+    author: pf.nickname || pf.username || "guest",
+    avatar: pf.avatar,
+    level: pf.level || 0,
+    bio: pf.bio || "",
+    status: pf.status || "",
+    visibility: p.status || "public",   // public | private | draft
+    likes: p.likes || 0, downloads: p.downloads || 0, favs: p.favs || 0,
+    views: p.views || 0,
+    tags: p.tags || [],
+    desc: p.body || "",
+    body: p.body || "",
+    url: p.url || "#",
+    createdAt: p.created_at || "",
+    source: "supabase"
+  };
+}
 async function loadFromSupabase(){
   const { createClient } = await importSb();
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -1152,29 +1202,18 @@ async function loadFromSupabase(){
     .eq("status", "public")
     .order("created_at", { desc: true });
   if(error) throw new Error(error.message);
-  return (data || []).map(function(p){
-    const pf = p.profiles || {};
-    return {
-      id: "sb-" + p.id,
-      type: p.type,
-      title: p.title,
-      cover: p.cover || "",
-      author_id: p.author_id,
-      author: pf.nickname || pf.username || "guest",
-      avatar: pf.avatar,
-      level: pf.level || 0,
-      bio: pf.bio || "",
-      status: pf.status || "",
-      likes: p.likes || 0, downloads: p.downloads || 0, favs: p.favs || 0,
-      views: p.views || 0,
-      tags: p.tags || [],
-      desc: p.body || "",
-      body: p.body || "",
-      url: p.url || "#",
-      createdAt: p.created_at || "",
-      source: "supabase"
-    };
-  });
+  return (data || []).map(function(p){ return normalizePost(p, p.profiles || {}); });
+}
+
+/* 拉取当前用户自己的全部作品（含私密/草稿），仅本人视图使用 */
+async function sbLoadMine(){
+  minePosts = [];
+  if(!SB_ENABLED || !sbUser || !sbClient) return;
+  const { data } = await sbClient.from("posts")
+    .select("*, profiles!author_id(username,nickname,avatar,level,bio,status)")
+    .eq("author_id", sbUser.id)
+    .order("created_at", { desc: true });
+  minePosts = (data || []).map(function(p){ return normalizePost(p, p.profiles || {}); });
 }
 
 async function loadPosts(){
@@ -1186,6 +1225,7 @@ async function loadPosts(){
     try { posts = await loadFromIssues(); computeLevels(); window.__dataError = null; }
     catch(e){ posts = []; window.__dataError = e; }
   }
+  if(SB_ENABLED) await sbLoadMine();
   postsLoading = false; renderAll();
 }
 
@@ -1221,7 +1261,8 @@ let favPostIds = new Set(); // 当前用户收藏的作品 post_id 集合
 let followIds = new Set();  // 当前用户关注的 following_id 集合
 let followCount = { following:0, followers:0 };
 let viewScope = "";        // "" | "mine" | "favs"
-let tagFilter = "";        // 点击标签后的标签过滤
+let tagFilter = "";        // 类型下拉选中的单个标签
+let tagFilters = new Set(); // 卡片标签 chip 多选集合
 
 async function getSb(){
   if(sbClient) return sbClient;
@@ -1244,6 +1285,8 @@ function startPolling(){
 function stopPolling(){ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
 
 function isAdmin(){ return !!(sbProfile && sbProfile.is_admin); }
+function isBanned(){ return !!(sbProfile && sbProfile.banned); }
+function bannedHint(){ return "账号已被封禁，暂不能发布作品或发表评论；如有疑问请联系管理员。"; }
 
 /* 校验当前会话在 profiles 中有对应资料；资料缺失（用户被删/会话失效）时清掉脏会话 */
 async function sbEnsureProfile(){
@@ -1260,6 +1303,7 @@ async function sbEnsureProfile(){
     sbProfile = data;
     await sbLoadFavorites();
     await sbLoadFollows();
+    await sbLoadMine();
     syncAuthBtn();
     refreshNotifBadge();
     startPolling();
@@ -1570,19 +1614,24 @@ async function submitReport(){
 
 
 /* 发布：封面先上传到 post-images 桶，再写 posts 表 */
+async function uploadPostImage(file){
+  const sb = await getSb();
+  const ext = file.name.split(".").pop() || "png";
+  const path = sbUser.id + "/" + Date.now() + "." + ext;
+  const up = await sb.storage.from("post-images").upload(path, file, { upsert: false });
+  if(up.error) throw up.error;
+  return sb.storage.from("post-images").getPublicUrl(path).data.publicUrl;
+}
 async function sbPublishPost(payload, coverFile){
   const sb = await getSb();
   let cover = payload.cover || "";
   if(coverFile){
-    const ext = coverFile.name.split(".").pop() || "png";
-    const path = sbUser.id + "/" + Date.now() + "." + ext;
-    const up = await sb.storage.from("post-images").upload(path, coverFile, { upsert: false });
-    if(up.error) throw up.error;
-    cover = sb.storage.from("post-images").getPublicUrl(path).data.publicUrl;
+    cover = await uploadPostImage(coverFile);
   }
   const { data, error } = await sb.from("posts").insert({
     author_id: sbUser.id, type: payload.type, title: payload.title,
-    cover: cover, body: payload.body, url: payload.url || null, tags: payload.tags || [], status: "public"
+    cover: cover, body: payload.body, url: payload.url || null, tags: payload.tags || [],
+    status: payload.visibility || "public", images: payload.images || []
   }).select().single();
   if(error) throw error;
   return data;
@@ -1592,15 +1641,12 @@ async function sbUpdatePost(post, payload, coverFile){
   const pid = String(post.id).replace(/^sb-/, "");
   let cover = post.cover || "";
   if(coverFile){
-    const ext = coverFile.name.split(".").pop() || "png";
-    const path = sbUser.id + "/" + Date.now() + "." + ext;
-    const up = await sb.storage.from("post-images").upload(path, coverFile, { upsert: false });
-    if(up.error) throw up.error;
-    cover = sb.storage.from("post-images").getPublicUrl(path).data.publicUrl;
+    cover = await uploadPostImage(coverFile);
   }
   const { error } = await sb.from("posts").update({
     type: payload.type, title: payload.title, body: payload.body,
-    url: payload.url || null, tags: payload.tags || [], cover: cover
+    url: payload.url || null, tags: payload.tags || [], cover: cover,
+    status: payload.visibility || "public", images: payload.images || post.images || []
   }).eq("id", pid);
   if(error) throw error;
 }
@@ -1611,9 +1657,23 @@ async function sbDeletePost(post){
   if(error) throw error;
 }
 
+/* ===================== 浏览历史（本地 localStorage） ===================== */
+function loadHistory(){
+  try{ return JSON.parse(localStorage.getItem("community_history") || "[]"); }catch(e){ return []; }
+}
+function recordHistory(p){
+  if(!p || !p.id) return;
+  var list = loadHistory().filter(function(x){ return x.id !== p.id; });
+  list.unshift({ id: p.id, type: p.type, title: p.title, cover: p.cover, images: p.images || [],
+    author_id: p.author_id, author: p.author, avatar: p.avatar, level: p.level, desc: p.desc,
+    tags: p.tags || [], likes: p.likes, favs: p.favs, views: p.views || 0, downloads: p.downloads || 0,
+    url: p.url, visibility: p.visibility || "public", createdAt: p.createdAt, source: p.source });
+  try{ localStorage.setItem("community_history", JSON.stringify(list.slice(0, 12))); }catch(e){}
+}
+
 /* ===================== 排序 / 过滤 / 搜索 ===================== */
 function setTagFilter(tag){
-  tagFilter = (tagFilter === tag) ? "" : tag;
+  if(tagFilters.has(tag)) tagFilters.delete(tag); else tagFilters.add(tag);
   viewScope = "";
   showView("works"); renderAll();
 }
@@ -1638,11 +1698,13 @@ function plazaPosts(plaza){
   var st = plazaState[plaza];
   var cfg = PLAZAS[plaza];
   var list = posts.filter(function(p){ return cfg.types.indexOf(p.type) >= 0; });
-  if(viewScope === "follow") list = posts.slice();
-  if(viewScope === "mine") list = list.filter(function(p){ return p.author_id && sbUser && p.author_id === sbUser.id; });
+  if(viewScope === "history") list = loadHistory();
+  var viewingMine = viewScope === "mine" || (viewScope === "author" && sbUser && String(profileUserId) === String(sbUser.id));
+  if(viewingMine) list = minePosts.slice();
+  else if(viewScope === "follow") list = posts.slice();
   if(viewScope === "favs") list = list.filter(function(p){ return favPostIds.has(String(String(p.id).replace(/^sb-/, ""))); });
   if(viewScope === "follow") list = list.filter(function(p){ return p.author_id && followIds.has(String(p.author_id)); });
-  if(viewScope === "author") list = list.filter(function(p){ return p.author_id && p.author_id === profileUserId; });
+  if(viewScope === "author" && !viewingMine) list = list.filter(function(p){ return p.author_id && p.author_id === profileUserId; });
   if(st.filter !== "all"){
     if(cfg.subfilters){
       list = list.filter(function(p){
@@ -1654,6 +1716,9 @@ function plazaPosts(plaza){
     }
   }
   if(tagFilter) list = list.filter(function(p){ return (p.tags || []).indexOf(tagFilter) >= 0; });
+  if(tagFilters.size) list = list.filter(function(p){
+    return (p.tags || []).some(function(t){ return tagFilters.has(t); });
+  });
   list = list.filter(function(p){ return matchQuery(p, st.q); });
   return sortPosts(list, st.sort);
 }
@@ -1670,6 +1735,11 @@ function levelBadge(level){
 function isVideoUrl(u){
   if(!u || u === "#") return false;
   return /\.(mp4|webm|ogg|mov|m4v|webm)(\?|#|$)/i.test(u);
+}
+function visTag(p){
+  if(p.visibility === "private") return '<span class="vis-tag" title="仅自己可见">🔒 私密</span>';
+  if(p.visibility === "draft") return '<span class="vis-tag" title="草稿，未发布">📝 草稿</span>';
+  return "";
 }
 function tagTagsHtml(p){
   if(!(p.tags && p.tags.length)) return "";
@@ -1697,7 +1767,7 @@ function cardHtml(p){
   var authorLink = p.author_id
     ? '<button class="author-link" data-author-id="' + p.author_id + '" data-author-name="' + escapeHtml(p.author) + '" data-author-avatar="' + escapeHtml(p.avatar || "") + '" data-author-level="' + p.level + '">' + avatar + '<span>' + escapeHtml(p.author) + "</span></button>"
     : avatar + '<span class="author">' + escapeHtml(p.author) + "</span>";
-  return frame + '<div class="body"><h3>' + escapeHtml(p.title) + "</h3>" + desc + tagTagsHtml(p) +
+  return frame + '<div class="body"><h3>' + escapeHtml(p.title) + " " + visTag(p) + "</h3>" + desc + tagTagsHtml(p) +
     '<div class="p-meta">' + authorLink + levelBadge(p.level) + "</div>" + stats + "</div>";
 }
 
@@ -1726,6 +1796,7 @@ function renderPlaza(plaza){
     else if(viewScope === "follow") emptyText = "还没有关注的创作者，去商店逛逛吧。";
     else if(viewScope === "mine") emptyText = "你还没有发布作品。";
     else if(viewScope === "favs") emptyText = "还没有收藏的作品。";
+    else if(viewScope === "history") emptyText = "还没有浏览记录，去商店逛逛吧。";
     else if(viewScope === "author") emptyText = "该作者暂无作品。";
     grid.innerHTML = '<div class="c-empty"><div class="big">🎨</div><div>' + emptyText + "</div></div>";
     return;
@@ -1962,6 +2033,8 @@ async function copyText(text){
 function sharePost(p){
   var pid = String(p.id).replace(/^sb-/, "");
   var url = location.origin + location.pathname + "#post=" + encodeURIComponent(pid);
+  var data = { title: p.title, text: "SteamCanvas 作品：" + p.title, url: url };
+  if(navigator.share){ navigator.share(data).catch(function(){}); return; }
   copyText(url).then(function(){ alert("作品链接已复制：\n" + url); });
 }
 function issueShareUrl(){
@@ -1996,6 +2069,8 @@ function syncAuthBtn(){
     var adm0 = el("u-admin"); if(adm0) adm0.hidden = false;
     closeUserDrop();
   }
+  var pub = el("nav-publish");
+  if(pub) pub.hidden = !!(SB_ENABLED && sbUser && isBanned());
   syncFollowStats();
 }
 
@@ -2064,6 +2139,7 @@ let editingPost = null;
 function openPublish(presetType, post){
   if(!SB_ENABLED){ window.open(issueShareUrl(), "_blank", "noopener"); return; }
   if(!sbUser){ openAuth("signin"); return; }
+  if(isBanned()){ alert(bannedHint()); return; }
   editingPost = post || null;
   renderPublish(presetType, post);
   el("publish-mask").classList.add("open");
@@ -2071,17 +2147,23 @@ function openPublish(presetType, post){
 function renderPublish(preset, post){
   var p = post || {};
   var curType = p.type || preset || "artwork";
+  var curVis = p.visibility || "public";
   var opts = Object.keys(TYPES).map(function(t){
     return '<option value="' + t + '"' + (t === curType ? " selected" : "") + ">" + TYPES[t].label + "</option>";
+  }).join("");
+  var visOpts = [["public","公开"],["private","私密"],["draft","草稿"]].map(function(v){
+    return '<option value="' + v[0] + '"' + (v[0] === curVis ? " selected" : "") + ">" + v[1] + "</option>";
   }).join("");
   el("publish-title").textContent = post ? "编辑作品" : "发布创作";
   el("publish-body").innerHTML =
     '<div class="form-row"><label>作品类型</label><select id="pub-type">' + opts + "</select></div>" +
+    '<div class="form-row"><label>可见性</label><select id="pub-vis">' + visOpts + "</select></div>" +
     '<div class="form-row"><label>标题</label><input id="pub-title" maxlength="60" placeholder="给作品起个名字" value="' + escapeHtml(p.title || "") + '"></div>' +
     '<div class="form-row"><label>简介</label><textarea id="pub-body" maxlength="500" placeholder="介绍主页美化思路、素材来源与使用方式">' + escapeHtml(p.body || p.desc || "") + "</textarea></div>" +
     '<div class="form-row"><label>标签（逗号分隔）</label><input id="pub-tags" maxlength="120" placeholder="唱片, 蓝紫, 极简" value="' + escapeHtml((p.tags || []).join(", ")) + '"></div>' +
     '<div class="form-row"><label>视频 / 下载链接（可选）</label><input id="pub-url" type="url" maxlength="300" placeholder="https://…（视频链接或模板包下载地址）" value="' + escapeHtml(p.url && p.url !== "#" ? p.url : "") + '"></div>' +
     '<div class="form-row"><label>封面图</label><div class="cover-pick" id="pub-cover-pick"><input id="pub-cover" type="file" accept="image/*" hidden><div id="pub-cover-preview">' + (p.cover ? '<img src="' + p.cover + '" alt="封面预览">' : "点击选择封面图（可选）") + "</div></div></div>" +
+    '<div class="form-row"><label>图集（可选，可多选，补充封面以外的图）</label><input id="pub-imgs" type="file" accept="image/*" multiple></div>' +
     '<div class="form-err" id="pub-err"></div>' +
     '<div class="form-actions"><button class="btn primary" id="pub-submit">' + (post ? "保存修改" : "发布") + '</button><button class="btn ghost" id="pub-cancel">取消</button></div>';
   var coverInput = el("pub-cover");
@@ -2101,18 +2183,23 @@ async function submitPublish(){
   var body = el("pub-body").value.trim();
   var tagsRaw = el("pub-tags").value.trim();
   var urlRaw = (el("pub-url").value || "").trim();
+  var vis = el("pub-vis").value;
   var errEl = el("pub-err");
   if(!title){ errEl.textContent = "请填写标题"; return; }
   var tags = tagsRaw ? tagsRaw.split(/[,，、\s]+/).filter(Boolean).slice(0, 8) : [];
   if(urlRaw && !/^https?:\/\//i.test(urlRaw)){ errEl.textContent = "链接需以 http:// 或 https:// 开头"; return; }
   if(!editingPost && Date.now() - lastPostAt < POST_INTERVAL){ errEl.textContent = "发布太频繁，请 " + Math.ceil((POST_INTERVAL - (Date.now() - lastPostAt)) / 1000) + " 秒后再试"; return; }
   var coverFile = el("pub-cover").files[0] || null;
+  var extraFiles = Array.prototype.slice.call((el("pub-imgs").files || []));
+  var extraUrls = [];
+  for(var f of extraFiles){ extraUrls.push(await uploadPostImage(f)); }
+  var images = editingPost ? (extraUrls.length ? extraUrls : (editingPost.images || [])) : extraUrls;
   var btn = el("pub-submit"); btn.disabled = true; btn.textContent = editingPost ? "保存中…" : "发布中…";
   try{
     if(editingPost){
-      await sbUpdatePost(editingPost, { type: type, title: title, body: body, url: urlRaw, tags: tags }, coverFile);
+      await sbUpdatePost(editingPost, { type: type, title: title, body: body, url: urlRaw, tags: tags, visibility: vis, images: images }, coverFile);
     } else {
-      await sbPublishPost({ type: type, title: title, body: body, url: urlRaw, tags: tags, cover: "" }, coverFile);
+      await sbPublishPost({ type: type, title: title, body: body, url: urlRaw, tags: tags, visibility: vis, images: images, cover: "" }, coverFile);
       lastPostAt = Date.now();
     }
     closeMask("publish-mask");
@@ -2123,8 +2210,39 @@ async function submitPublish(){
 
 /* ===================== 作品详情 / 评论 ===================== */
 let detailPost = null;
+let detailGalIdx = 0;
+function galleryImages(p){
+  var imgs = (p.images && p.images.length) ? p.images.slice() : [];
+  if(p.cover && imgs.indexOf(p.cover) < 0) imgs.unshift(p.cover);
+  return imgs.filter(Boolean);
+}
+function renderGallery(){
+  var p = detailPost; if(!p) return;
+  var imgs = galleryImages(p);
+  if(imgs.length < 2){
+    var one = imgs[0];
+    return one ? '<div class="detail-cover"><img src="' + one + '" alt="' + escapeHtml(p.title) + '"></div>' : "";
+  }
+  detailGalIdx = Math.max(0, Math.min(detailGalIdx, imgs.length - 1));
+  var dots = imgs.map(function(_, i){
+    return '<button class="gal-dot' + (i === detailGalIdx ? " on" : "") + '" data-i="' + i + '"></button>';
+  }).join("");
+  return '<div class="detail-gallery">' +
+    '<img id="d-gal-img" src="' + imgs[detailGalIdx] + '" alt="' + escapeHtml(p.title) + '">' +
+    '<button class="gal-nav prev" id="d-gal-prev" aria-label="上一张">‹</button>' +
+    '<button class="gal-nav next" id="d-gal-next" aria-label="下一张">›</button>' +
+    '<div class="gal-dots">' + dots + "</div></div>";
+}
+function repaintGallery(imgs){
+  var gImg = el("d-gal-img");
+  if(gImg) gImg.src = imgs[detailGalIdx];
+  document.querySelectorAll(".gal-dot").forEach(function(dot, i){
+    dot.classList.toggle("on", i === detailGalIdx);
+  });
+}
 function openDetail(p){
   detailPost = p;
+  recordHistory(p);
   renderDetail();
   el("detail-mask").classList.add("open");
   if(p.source === "supabase"){ loadDetailComments(); loadDetailState(); bumpViews(); }
@@ -2140,9 +2258,19 @@ async function bumpViews(){
     const v = el("d-views-cnt"); if(v) v.textContent = nv;
   }catch(e){ /* 浏览量失败静默，不影响浏览 */ }
 }
+async function bumpDownloads(){
+  var p = detailPost; if(!p || p.source !== "supabase") return;
+  try{
+    const sb = await getSb();
+    const pid = String(p.id).replace(/^sb-/, "");
+    const nv = (p.downloads || 0) + 1;
+    await sb.from("posts").update({ downloads: nv }).eq("id", pid);
+    p.downloads = nv;
+  }catch(e){ /* 下载计数失败静默，不影响下载 */ }
+}
 function renderDetail(){
   var p = detailPost; if(!p) return;
-  var cover = p.cover ? '<div class="detail-cover"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '"></div>' : "";
+  var cover = renderGallery();
   var video = isVideoUrl(p.url) ? '<video class="detail-video" controls preload="metadata" src="' + escapeHtml(p.url) + '"></video>' : "";
   var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
   var typeTag = TYPES[p.type] ? '<span class="type-tag" style="position:static;background:' + TYPES[p.type].color + '">' + TYPES[p.type].label + "</span>" : "";
@@ -2160,7 +2288,7 @@ function renderDetail(){
   el("detail-body").innerHTML =
     cover + video +
     '<div class="detail-author">' + authorBlock + followBtn + "</div>" +
-    "<h3>" + escapeHtml(p.title) + "</h3>" +
+    "<h3>" + escapeHtml(p.title) + " " + visTag(p) + "</h3>" +
     (p.desc ? '<p style="color:var(--muted);font-size:14.5px;margin-top:10px">' + escapeHtml(p.desc) + "</p>" : "") +
     tagTagsHtml(p) +
     '<div class="detail-actions">' +
@@ -2175,8 +2303,20 @@ function renderDetail(){
     '<div class="comments" id="d-comments"></div>';
   el("d-like").addEventListener("click", onToggleLike);
   el("d-fav").addEventListener("click", onToggleFav);
+  var gPrev = el("d-gal-prev");
+  if(gPrev){
+    var gImgs = galleryImages(p);
+    var step = function(d){ detailGalIdx = (detailGalIdx + d + gImgs.length) % gImgs.length; repaintGallery(gImgs); };
+    gPrev.addEventListener("click", function(){ step(-1); });
+    el("d-gal-next").addEventListener("click", function(){ step(1); });
+    el("detail-body").querySelectorAll(".gal-dot").forEach(function(dot){
+      dot.addEventListener("click", function(){ detailGalIdx = Number(dot.dataset.i); repaintGallery(gImgs); });
+    });
+  }
   var dl = el("d-dl");
-  if(dl) dl.addEventListener("click", function(){ if(p.url && p.url !== "#") window.open(p.url, "_blank", "noopener"); });
+  if(dl) dl.addEventListener("click", function(){
+    if(p.url && p.url !== "#"){ bumpDownloads(); window.open(p.url, "_blank", "noopener"); }
+  });
   var dr = el("d-report");
   if(dr) dr.addEventListener("click", function(){
     openReport({ postId: String(p.id).replace(/^sb-/, ""), commentId: null, label: "作品《" + p.title + "》" });
@@ -2258,6 +2398,7 @@ function highlightMentions(text){
 }
 function commentsBox(){
   if(!(SB_ENABLED && sbUser)) return '<div class="form-hint">登录后可发表评论。</div>';
+  if(isBanned()) return '<div class="form-hint" style="color:#f87171">' + escapeHtml(bannedHint()) + "</div>";
   var ph = replyingTo ? "回复 @" + replyingTo.name + "：" : "写下你的评论…（@ 可提及作者）";
   return '<div class="comment-box-wrap">' +
     '<div class="mention-pop" id="mention-pop" hidden></div>' +
@@ -2339,6 +2480,7 @@ function renderComments(rows){
 async function submitComment(){
   var inp = el("d-comment"); var text = inp.value.trim();
   if(!text) return;
+  if(isBanned()){ alert(bannedHint()); return; }
   if(Date.now() - lastCommentAt < COMMENT_INTERVAL){ alert("评论太快，请稍后再发"); return; }
   try{
     var parentId = replyingTo ? replyingTo.id : null;
@@ -2422,6 +2564,11 @@ el("u-favs").addEventListener("click", function(){
     status: (sbProfile && sbProfile.status) || ""
   };
   viewScope = "favs";
+  renderProfile();
+  closeUserDrop(); showView("profile"); renderAll();
+});
+el("u-history").addEventListener("click", function(){
+  viewScope = "history";
   renderProfile();
   closeUserDrop(); showView("profile"); renderAll();
 });

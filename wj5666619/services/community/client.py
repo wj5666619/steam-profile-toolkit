@@ -6,6 +6,7 @@
 import io
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 
@@ -276,3 +277,162 @@ def logout():
         except OSError:
             pass
     preference.set_pref(SESSION_KEY, None)
+
+
+# ----------------------------------------------------------------------------
+# 社区浏览 / 互动 / 发布 / 下载（纯 HTTP，不碰 Qt 控件）
+# ----------------------------------------------------------------------------
+def _authed_request(method, url, payload=None):
+    """带登录态请求；token 过期先静默续期再重试一次。失败抛 RuntimeError。"""
+    session = current_session()
+    if not session:
+        raise RuntimeError("未登录社区账号")
+    token = session.get("token")
+    try:
+        return _request(method, url, payload=payload, token=token)
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            new_token = _renew_token(session)
+            if new_token:
+                return _request(method, url, payload=payload, token=new_token)
+        raise RuntimeError("社区请求失败：" + (_supabase_msg(e) or describe(e))) from e
+    except Exception as e:
+        raise RuntimeError("社区请求失败：" + describe(e)) from e
+
+
+def _normalize_post(p):
+    """把 Supabase 行归一化为桌面端展示用 dict。"""
+    pf = p.get("profiles") or {}
+    return {
+        "id": p.get("id"),
+        "type": p.get("type", "artwork"),
+        "title": p.get("title") or "未命名作品",
+        "cover": p.get("cover") or "",
+        "images": p.get("images") or [],
+        "author_id": p.get("author_id"),
+        "author": pf.get("nickname") or pf.get("username") or "guest",
+        "avatar": pf.get("avatar") or "",
+        "level": pf.get("level", 0),
+        "body": p.get("body") or "",
+        "url": p.get("url") or "",
+        "tags": p.get("tags") or [],
+        "visibility": p.get("status") or "public",
+        "likes": p.get("likes") or 0,
+        "favs": p.get("favs") or 0,
+        "views": p.get("views") or 0,
+        "downloads": p.get("downloads") or 0,
+        "created_at": p.get("created_at") or "",
+    }
+
+
+def list_posts(limit=30, ptype=None):
+    """拉取公开作品列表（无需登录）；可按类型过滤。返回归一化 dict 列表。"""
+    select = "*,profiles:author_id(username,nickname,avatar,level)"
+    url = (f"{SUPABASE_URL}/rest/v1/posts?select={select}&status=eq.public"
+           f"&order=created_at.desc&limit={int(limit)}")
+    if ptype:
+        url += f"&type=eq.{ptype}"
+    rows = _request("GET", url)
+    if not isinstance(rows, list):
+        return []
+    return [_normalize_post(p) for p in rows]
+
+
+def my_posts():
+    """拉取当前登录用户自己的全部作品（含私密 / 草稿）。"""
+    session = current_session()
+    if not session:
+        return []
+    select = "*,profiles:author_id(username,nickname,avatar,level)"
+    url = (f"{SUPABASE_URL}/rest/v1/posts?select={select}"
+           f"&author_id=eq.{session.get('user_id')}&order=created_at.desc")
+    rows = _authed_request("GET", url)
+    if not isinstance(rows, list):
+        return []
+    return [_normalize_post(p) for p in rows]
+
+
+def _toggle(table, post_id):
+    """点赞 / 收藏通用开关：已存在则删除，否则插入；返回切换后的状态（True=已赞/已藏）。"""
+    session = current_session()
+    if not session:
+        raise RuntimeError("未登录社区账号")
+    uid = session.get("user_id")
+    existing = _authed_request(
+        "GET",
+        f"{SUPABASE_URL}/rest/v1/{table}?post_id=eq.{post_id}&user_id=eq.{uid}",
+    )
+    if isinstance(existing, list) and existing:
+        _authed_request(
+            "DELETE",
+            f"{SUPABASE_URL}/rest/v1/{table}?post_id=eq.{post_id}&user_id=eq.{uid}",
+        )
+        return False
+    _authed_request("POST", f"{SUPABASE_URL}/rest/v1/{table}",
+                    {"post_id": post_id, "user_id": uid})
+    return True
+
+
+def toggle_like(post_id):
+    """点赞开关，返回切换后是否已点赞。"""
+    return _toggle("likes", post_id)
+
+
+def toggle_fav(post_id):
+    """收藏开关，返回切换后是否已收藏。"""
+    return _toggle("favorites", post_id)
+
+
+def _upload_image(file_path):
+    """上传本地图片到 post-images 本人目录，返回公共 URL。"""
+    with open(file_path, "rb") as f:
+        raw = f.read()
+    ext = os.path.splitext(file_path)[1].lstrip(".").lower() or "png"
+    session = current_session()
+    uid = session.get("user_id")
+    path = f"{uid}/{int(time.time() * 1000)}.{ext}"
+    # Storage 上传走原始字节，复用 REST 之外的直传
+    req = urllib.request.Request(
+        f"{SUPABASE_URL}/storage/v1/object/post-images/{path}",
+        data=raw, headers=_headers(session.get("token")), method="POST",
+    )
+    with _opener().open(req, timeout=20) as resp:
+        resp.read()
+    return f"{SUPABASE_URL}/storage/v1/object/public/post-images/{path}"
+
+
+def publish_post(title, body, ptype="artwork", tags=None, url="",
+                 visibility="public", cover_path=None, images=None):
+    """发布作品到社区；封面 / 图集可选本地文件。返回新作品 id。"""
+    session = current_session()
+    if not session:
+        raise RuntimeError("未登录社区账号")
+    cover = ""
+    if cover_path and os.path.isfile(cover_path):
+        cover = _upload_image(cover_path)
+    image_urls = []
+    for img in (images or []):
+        if img and os.path.isfile(img):
+            image_urls.append(_upload_image(img))
+    payload = {
+        "author_id": session.get("user_id"),
+        "type": ptype, "title": title, "body": body, "url": url or None,
+        "tags": tags or [], "status": visibility or "public",
+        "cover": cover or None, "images": image_urls,
+    }
+    row = _authed_request("POST", f"{SUPABASE_URL}/rest/v1/posts", payload)
+    return (row or {}).get("id")
+
+
+def download_to(file_url, dest_path):
+    """下载社区文件（模板包 / 图片）到本地路径；返回落盘路径。"""
+    if not file_url:
+        raise RuntimeError("下载链接为空")
+    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+    with _opener().open(file_url, timeout=30) as resp, open(dest_path, "wb") as f:
+        while True:
+            chunk = resp.read(1024 * 1024)
+            if not chunk:
+                break
+            f.write(chunk)
+    return dest_path

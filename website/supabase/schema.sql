@@ -35,6 +35,7 @@ create table public.posts (
   body        text,                          -- 简介 / Markdown 正文
   url         text,                          -- 视频 / 模板包 / 成品下载链接
   tags        text[] not null default '{}',
+  images      text[] not null default '{}',  -- 图集补充图（封面 cover 单独存）
   downloads   int not null default 0,
   likes       int not null default 0,
   favs        int not null default 0,

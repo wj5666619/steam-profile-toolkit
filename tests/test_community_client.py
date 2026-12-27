@@ -141,6 +141,74 @@ class AvatarCache(unittest.TestCase):
         self.assertEqual(out["refresh"], "rt2")
         self.assertIsNotNone(client.cached_avatar_file())
 
+    def test_list_posts_normalizes(self):
+        rows = [{"id": "p1", "type": "template", "title": "T", "cover": "c", "images": [],
+                 "body": "b", "url": "u", "tags": ["x"], "status": "public",
+                 "likes": 3, "favs": 2, "views": 11, "downloads": 5,
+                 "profiles": {"username": "u1", "nickname": "N", "avatar": "a", "level": 1}}]
+        client._request = lambda *a, **k: rows
+        out = client.list_posts()
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["author"], "N")
+        self.assertEqual(out[0]["visibility"], "public")
+        self.assertEqual(out[0]["tags"], ["x"])
+
+    def test_toggle_like_inserts_then_deletes(self):
+        self._seed_session()
+        calls = []
+
+        def fake(method, url, payload=None, token=None, timeout=15):
+            calls.append((method, url))
+            if method == "GET":
+                return [] if len(calls) == 1 else [{"id": 1}]
+            return []
+
+        client._request = fake
+        self.assertTrue(client.toggle_like("p1"))
+        self.assertFalse(client.toggle_like("p1"))
+        methods = [m for m, _ in calls]
+        self.assertIn("POST", methods)
+        self.assertIn("DELETE", methods)
+
+    def test_my_posts_empty_when_logged_out(self):
+        client.preference.set_pref(client.SESSION_KEY, None)
+        self.assertEqual(client.my_posts(), [])
+
+    def test_publish_post_builds_payload(self):
+        self._seed_session()
+        captured = {}
+
+        def fake(method, url, payload=None, token=None, timeout=15):
+            captured["method"] = method
+            captured["url"] = url
+            captured["payload"] = payload
+            return {"id": "p9"}
+
+        client._request = fake
+        pid = client.publish_post("标题", "简介", "template", ["x"], "https://x", "public")
+        self.assertEqual(pid, "p9")
+        self.assertEqual(captured["payload"]["title"], "标题")
+        self.assertEqual(captured["payload"]["status"], "public")
+        self.assertEqual(captured["payload"]["tags"], ["x"])
+
+    def test_download_to_writes_file(self):
+        dest = os.path.join(self.tmp.name, "pkg.neko")
+
+        class R:
+            _first = True
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self, n=-1):
+                if self._first:
+                    self._first = False
+                    return b"neko-bytes"
+                return b""
+
+        client._opener = lambda: type("O", (), {"open": lambda *a, **k: R()})()
+        out = client.download_to("https://example.com/pkg.neko", dest)
+        self.assertTrue(os.path.isfile(out))
+        self.assertEqual(Path(out).read_bytes(), b"neko-bytes")
+
 
 if __name__ == "__main__":
     unittest.main()

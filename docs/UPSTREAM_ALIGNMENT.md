@@ -10,6 +10,7 @@
 - 上游仓库：`NYAGO666/SteamNeko`，default branch `main`（源码停在 v2.1）。
 - release：v2.3（`SteamNeko-2.3-setup.exe` 216457016 B）、`SteamNeko-2.2-to-2.3.patch`（zip：`plan.json` + `exe.delta`）、`version.json`。
 - 协议：MIT（Copyright 2026 五步猫 NYAGO666），本地 `LICENSE` 已保留上游版权声明。
+- 复核（2026-12-27）：上游仍只有 `main` 一个分支（最新提交 `404830a` = v2.1），release 最新仍 v2.3，无 v2.4 / draft / prerelease；v2.3 五条更新本地已逐项对齐，本轮无新内容需同步。
 
 ## v2.2 / v2.3 功能点 → 本地落点
 

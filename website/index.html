@@ -539,7 +539,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .ap-cover-preview img{max-height:120px;border-radius:10px;object-fit:cover;background:var(--bg-1)}
 
 /* ===================== 成就展柜编辑器 ===================== */
-.sc-editor{display:grid;grid-template-columns:300px 1fr;gap:20px;margin-top:24px}
+.sc-editor{display:grid;grid-template-columns:320px 1fr;gap:20px;margin-top:24px}
 @media(max-width:900px){.sc-editor{grid-template-columns:1fr}}
 .sc-import{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .sc-import input[type=text]{flex:1;min-width:120px;background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:8px 12px;color:var(--text);font-size:13px;outline:none;font-family:inherit}
@@ -554,12 +554,18 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .sc-asset.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--ring)}
 .sc-asset .sc-del{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.62);color:#fca5a5;font-size:12px;line-height:18px;text-align:center;cursor:pointer}
 .sc-hint{color:var(--muted);font-size:13px;margin-top:10px}
-.sc-src{margin:14px 0 4px;display:flex;flex-direction:column;gap:6px}
-.sc-src-title{font-size:12.5px;color:var(--muted);letter-spacing:.04em;margin-bottom:2px}
+.sc-src{margin:12px 0 0;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line-soft);padding-top:10px}
+.sc-src summary{font-size:12.5px;color:var(--muted);letter-spacing:.04em;cursor:pointer;list-style:none}
+.sc-src summary::before{content:"▸ ";color:var(--acc)}
+.sc-src[open] summary::before{content:"▾ "}
+.sc-src .sc-src-link{margin-top:6px}
 .sc-src-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--glass);font-size:13px;color:var(--text);transition:border-color var(--t-fast),background var(--t-fast)}
 .sc-src-link:hover{border-color:var(--acc);background:var(--glass-2)}
 .sc-src-link .repo-link{color:var(--acc);font-size:12px;flex:none}
 .sc-src-link small{color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-asset{cursor:grab}
+.sc-asset.dragging{opacity:.35}
+.sc-cell.drop-hint{border-color:var(--acc);box-shadow:0 0 0 2px var(--ring)}
 .sc-game-results{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .sc-game-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--glass);cursor:pointer}
 .sc-game-item:hover{border-color:var(--acc)}
@@ -746,8 +752,10 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       </div>
       <div class="sc-game-results" id="sc-game-results"></div>
       <div class="sc-hint" id="sc-remote-status"></div>
-      <div class="sc-src">
-        <div class="sc-src-title">第三方成就站（新窗口打开；站点有反爬，自动解析常被拦截，请复制图标直链粘贴到上方）</div>
+      <div class="sc-asset-box" id="sc-assets"></div>
+      <div class="sc-hint" id="sc-asset-empty">上传或粘贴图标加入素材池；双击图标直接摆到展柜，或拖到右侧格子；单击选中后点格摆放，点两个已占格可互换位置。</div>
+      <details class="sc-src">
+        <summary>第三方成就站（站点有反爬，自动解析常被拦截，建议复制图标直链粘贴到上方）</summary>
         <a class="sc-src-link" href="https://steamhunters.com" target="_blank" rel="noopener">
           <span>SteamHunters <small>成就稀有度 · 完成度追踪</small></span><span class="repo-link">→</span>
         </a>
@@ -760,9 +768,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <a class="sc-src-link" href="https://www.exophase.com" target="_blank" rel="noopener">
           <span>Exophase <small>多平台成就库</small></span><span class="repo-link">→</span>
         </a>
-      </div>
-      <div class="sc-asset-box" id="sc-assets"></div>
-      <div class="sc-hint" id="sc-asset-empty">上传或粘贴图标加入素材池（可填游戏名分组）；点选素材后点格摆放，点两个已占格可互换位置。</div>
+      </details>
     </div>
 
     <div class="sc-main panel">
@@ -3511,7 +3517,7 @@ el("admin-export").addEventListener("click", adminExportCSV);
 el("admin-code").addEventListener("keydown", function(e){ if(e.key === "Enter") redeemAdmin(); });
 
 /* ===================== 成就展柜编辑器 ===================== */
-let scAssets = [], scSlots = [], scSel = null, scAid = 0, scSwapFrom = null;
+let scAssets = [], scSlots = [], scSel = null, scAid = 0, scSwapFrom = null, scDragAsset = null;
 function scAssetById(id){ return scAssets.find(function(a){ return a.id === id; }); }
 function scCurrentGroup(){ return (el("sc-group").value || "").trim() || "未分组"; }
 function addScAsset(src, name, group){
@@ -3529,7 +3535,7 @@ function renderScAssets(){
   box.innerHTML = groups.map(function(g){
     const items = byGroup[g];
     const cells = items.map(function(a){
-      return '<div class="sc-asset'+(scSel === a.id ? " sel" : "")+'" data-asset="'+a.id+'">'+
+      return '<div class="sc-asset'+(scSel === a.id ? " sel" : "")+'" draggable="true" data-asset="'+a.id+'">'+
         '<img src="'+escapeHtml(a.src)+'" alt="'+escapeHtml(a.name)+'" title="'+escapeHtml(a.name)+'">'+
         '<div class="sc-del" data-del="'+a.id+'" title="移除">×</div></div>';
     }).join("");
@@ -3597,6 +3603,56 @@ document.addEventListener("click", function(e){
     }
     renderScPreview();
   }
+});
+
+function placeAsset(id){
+  const rows = +el("sc-rows").value, cols = +el("sc-cols").value, total = rows * cols;
+  while(scSlots.length < total) scSlots.push(null);
+  if(scSlots.indexOf(id) >= 0){ scRefresh(); return; }
+  const idx = scSlots.findIndex(function(s){ return !s; });
+  const status = el("sc-remote-status");
+  if(idx < 0){ if(status) status.textContent = "展柜已摆满，可先移除或互换已有图标"; return; }
+  scSlots[idx] = id;
+  scSel = null; scSwapFrom = null;
+  if(status) status.textContent = "";
+  scRefresh();
+}
+document.addEventListener("dblclick", function(e){
+  const ass = e.target.closest("#sc-assets [data-asset]");
+  if(ass) placeAsset(+ass.dataset.asset);
+});
+document.addEventListener("dragstart", function(e){
+  const ass = e.target.closest("#sc-assets [data-asset]");
+  if(!ass) return;
+  scDragAsset = +ass.dataset.asset;
+  ass.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  try{ e.dataTransfer.setData("text/plain", String(scDragAsset)); }catch(_){}
+});
+document.addEventListener("dragend", function(){
+  scDragAsset = null;
+  document.querySelectorAll(".sc-asset.dragging").forEach(function(n){ n.classList.remove("dragging"); });
+  document.querySelectorAll(".sc-cell.drop-hint").forEach(function(n){ n.classList.remove("drop-hint"); });
+});
+document.addEventListener("dragover", function(e){
+  const cell = e.target.closest("#sc-preview .sc-cell");
+  if(!cell) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  cell.classList.add("drop-hint");
+});
+document.addEventListener("dragleave", function(e){
+  const cell = e.target.closest("#sc-preview .sc-cell");
+  if(cell) cell.classList.remove("drop-hint");
+});
+document.addEventListener("drop", function(e){
+  const cell = e.target.closest("#sc-preview .sc-cell");
+  if(!cell || scDragAsset === null) return;
+  e.preventDefault();
+  const i = +cell.dataset.slot;
+  scSlots[i] = scDragAsset;
+  scSel = scDragAsset; scSwapFrom = null;
+  renderScPreview();
 });
 
 el("sc-upload-btn").addEventListener("click", function(){ el("sc-file").click(); });

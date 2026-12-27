@@ -177,7 +177,7 @@ class QuintPageMixin:
 
         self.btn_quint_start = QPushButton("开始切五等分")
         self.btn_quint_start.setEnabled(False)
-        self.btn_quint_start.setStyleSheet("padding:8px; font-weight:bold;")
+        self.btn_quint_start.setProperty("role", "primary")
         self.btn_quint_start.clicked.connect(self.do_quint)
         rv.addWidget(self.btn_quint_start)
         self.btn_quint_cancel = QPushButton("取消")

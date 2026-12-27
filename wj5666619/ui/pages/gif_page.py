@@ -81,7 +81,7 @@ class GifPageMixin:
         btn_row = QHBoxLayout()
         self.btn_gif_start = QPushButton("开始压缩 / 转换")
         self.btn_gif_start.setEnabled(False)
-        self.btn_gif_start.setStyleSheet("padding:8px; font-weight:bold;")
+        self.btn_gif_start.setProperty("role", "primary")
         self.btn_gif_start.clicked.connect(self.do_gif)
         btn_row.addWidget(self.btn_gif_start)
         self.btn_gif_cancel = QPushButton("取消")

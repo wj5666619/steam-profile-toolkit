@@ -3,6 +3,7 @@
 import os
 
 from PySide6.QtCore import QUrl
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog
 from PySide6.QtWidgets import QGroupBox
@@ -48,6 +49,24 @@ class FetchPageMixin:
         tip.setStyleSheet("color:#666; font-size:10pt;")
         cl.addWidget(tip)
 
+        # 第三方背景聚合站：应用内不内嵌网页（避免引入 WebEngine 增大体积），
+        # 点按钮用系统浏览器打开，挑好后回到本页粘贴资源链接下载。
+        online_libs = [
+            ("Backgrounds.Gallery", "https://backgrounds.gallery/zh-cn"),
+            ("Steam Design Tools", "https://steamdesigntools.com/zh-CN/backgrounds"),
+            ("Showcase Maker", "https://showcasemaker.com/en/backgrounds"),
+        ]
+        lib_row = QHBoxLayout()
+        lib_row.addWidget(QLabel("在线背景库："))
+        for name, url in online_libs:
+            b = QPushButton(name)
+            b.setCursor(Qt.PointingHandCursor)
+            b.setToolTip("在浏览器中打开第三方背景库")
+            b.clicked.connect(lambda _=False, u=url: QDesktopServices.openUrl(QUrl(u)))
+            lib_row.addWidget(b)
+        lib_row.addStretch(1)
+        cl.addLayout(lib_row)
+
         self.fetch_urls = QPlainTextEdit()
         self.fetch_urls.setPlaceholderText(
             "例如：\n"
@@ -77,10 +96,7 @@ class FetchPageMixin:
         # 获取 / 取消
         btn_row = QHBoxLayout()
         self.btn_fetch_start = QPushButton("获取")
-        self.btn_fetch_start.setStyleSheet(
-            "QPushButton { padding:8px 18px; font-weight:bold; background:#2a475e; "
-            "color:#fff; border:1px solid #66a3d2; border-radius:4px; }"
-            "QPushButton:disabled { background:#444; color:#999; border-color:#666; }")
+        self.btn_fetch_start.setProperty("role", "primary")
         self.btn_fetch_start.clicked.connect(self.do_fetch)
         btn_row.addWidget(self.btn_fetch_start)
         self.btn_fetch_cancel = QPushButton("取消")

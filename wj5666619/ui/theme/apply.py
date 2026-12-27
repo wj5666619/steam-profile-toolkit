@@ -133,6 +133,7 @@ def build_global_qss(t):
         "acc_soft": alpha(t["accent"], 0.18),
         "acc_mid": alpha(t["accent"], 0.45),
         "acc_edge": alpha(t["accent"], 0.55),
+        "on_accent": t["on_accent"],
         "input_soft": alpha(t["input"], 0.92),
         "scroll": alpha(t["text"], 0.13),
         "scroll_hover": alpha(t["text"], 0.22),
@@ -207,6 +208,22 @@ QPushButton:checked {
     border: 1px solid %(acc_edge)s;
 }
 QPushButton:disabled { background: %(faint)s; color: %(muted)s; border: 1px solid %(edge)s; }
+
+/* 主操作按钮：实心强调渐变，与玻璃描边的次要按钮拉开层级 */
+QPushButton[role="primary"] {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                                stop:0 %(acc_light)s, stop:1 %(acc)s);
+    color: %(on_accent)s;
+    border: none;
+    font-weight: bold;
+    border-radius: 10px;
+    padding: 7px 16px;
+}
+QPushButton[role="primary"]:hover { background: %(acc_mid)s; }
+QPushButton[role="primary"]:pressed { background: %(acc_edge)s; }
+QPushButton[role="primary"]:disabled {
+    background: %(faint)s; color: %(muted)s; border: 1px solid %(edge)s;
+}
 
 /* 顶栏导航：胶囊；当前页用强调色淡底 */
 QPushButton[role="tab"] { padding: 9px 14px; font-weight: bold; border-radius: 11px; color: %(muted)s; }

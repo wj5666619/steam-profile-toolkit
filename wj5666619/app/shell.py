@@ -34,6 +34,7 @@ from wj5666619.common.formats import QUINT_INPUT_EXTS
 from wj5666619.common.json_store import load_text_templates
 from wj5666619.common.preference import get_bool
 from wj5666619.common.paths import app_root_dir
+from wj5666619.common.paths import bundled_resource
 from wj5666619.common.paths import resource_path
 from wj5666619.ui.widgets.avatar import avatar_icon
 from wj5666619.jobs.player import PreviewPlayer
@@ -74,13 +75,31 @@ class ShellMixin:
     不负责：
     """
 
+    @staticmethod
+    def _window_icon():
+        """标题栏 / 任务栏图标：内置随 exe 的 ico/png 优先，外置 data/resource 兜底。
+
+        裸 exe（自动更新下载物）同级没有外置 data 目录，若只找外置资源，标题栏与
+        任务栏会退回系统默认空白图标；这里先读打进 exe 的内置图标，保证任何形态都有 logo。
+        """
+        for rel in ("data/resource/app.ico", "data/resource/app.png"):
+            p = bundled_resource(rel)
+            if p and os.path.isfile(p):
+                icon = QIcon(p)
+                if not icon.isNull():
+                    return icon
+        for rel in ("data/resource/app.png", "data/resource/app.ico"):
+            p = resource_path(rel)
+            if os.path.isfile(p):
+                icon = QIcon(p)
+                if not icon.isNull():
+                    return icon
+        return QIcon()
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle(APP_TITLE + ("  ·  作者版" if AUTHOR else ""))
-        # 窗口图标（标题栏 + 任务栏）：外置 data/resource/app.png，与 exe 图标同一张图
-        _icon = QIcon(resource_path(os.path.join("data", "resource", "app.png")))
-        if not _icon.isNull():
-            self.setWindowIcon(_icon)
+        self.setWindowIcon(self._window_icon())
         self.resize(1220, 830)
         self.setMinimumSize(900, 620)
         self.setAcceptDrops(True)

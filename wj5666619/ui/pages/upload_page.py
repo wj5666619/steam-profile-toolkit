@@ -239,10 +239,7 @@ class UploadPageMixin:
 
         self.btn_upload_start = QPushButton("登录并上传")
         self.btn_upload_start.setEnabled(False)
-        self.btn_upload_start.setStyleSheet(
-            "QPushButton { padding:8px; font-weight:bold; background:#0f766e; color:white; "
-            "border:1px solid #0c5f58; }"
-            "QPushButton:disabled { background:#e2e8f0; color:#94a3b8; border-color:#cbd5e1; }")
+        self.btn_upload_start.setProperty("role", "primary")
         self.btn_upload_start.clicked.connect(self.do_upload)
         rv.addWidget(self.btn_upload_start)
         self.btn_upload_cancel = QPushButton("取消")
@@ -356,9 +353,7 @@ class UploadPageMixin:
 
         guide_btn_row = QHBoxLayout()
         self.btn_guide_upload = QPushButton("上传指南")
-        self.btn_guide_upload.setStyleSheet(
-            "QPushButton { padding:9px; font-weight:bold; background:#0f766e; color:white; "
-            "border:1px solid #0c5f58; }")
+        self.btn_guide_upload.setProperty("role", "primary")
         self.btn_guide_upload.clicked.connect(self.do_guide_upload)
         self.btn_guide_cancel = QPushButton("取消上传")
         self.btn_guide_cancel.setEnabled(False)
@@ -416,6 +411,7 @@ class UploadPageMixin:
 
         capture_btn_row = QHBoxLayout()
         self.btn_capture_start = QPushButton("开始截图")
+        self.btn_capture_start.setProperty("role", "primary")
         self.btn_capture_start.clicked.connect(self.do_capture)
         self.btn_capture_cancel = QPushButton("取消")
         self.btn_capture_cancel.setEnabled(False)

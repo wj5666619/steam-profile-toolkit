@@ -305,6 +305,7 @@ class GuidePageMixin:
         lv.addLayout(gdir_row)
 
         self.btn_guide_export = QPushButton("导出 160×160 GIF")
+        self.btn_guide_export.setProperty("role", "primary")
         self.btn_guide_export.clicked.connect(self.export_guide_gif)
         lv.addWidget(self.btn_guide_export)
         self.guide_status = QLabel("")

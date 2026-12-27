@@ -52,6 +52,20 @@ def _load_qt_chinese(app):
 
 
 
+def _set_app_user_model_id():
+    """Windows 任务栏归组标识：未设置时任务栏可能按 PyInstaller 引导进程归类，
+    显示成系统默认空白图标。设一个稳定 AppUserModelID 后，任务栏正确显示 exe 自带 logo。
+    非 Windows 或调用失败一律静默，不影响启动。
+    """
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("wj5666619.SteamCanvas")
+    except Exception:
+        pass
+
+
 def _force_dark_scheme(app):
     """把界面基色钉死在深色，不跟随系统浅色模式。
 
@@ -104,6 +118,7 @@ def main():
     from PySide6.QtWidgets import QMessageBox
     link=next((v for v in sys.argv[1:] if v.startswith("wj5666619://")),"")
     app = QApplication([sys.argv[0]] if link else sys.argv)
+    _set_app_user_model_id()
     try:
         from wj5666619.common.edition import AUTHOR
         if not AUTHOR:

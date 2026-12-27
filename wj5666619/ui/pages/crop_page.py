@@ -176,7 +176,7 @@ class CropPageMixin:
         rv.addWidget(self.progress_label)
 
         self.btn_crop = QPushButton("开始切图")
-        self.btn_crop.setStyleSheet("padding:8px; font-weight:bold;")
+        self.btn_crop.setProperty("role", "primary")
         self.btn_crop.clicked.connect(self.do_crop)
         rv.addWidget(self.btn_crop)
         self.btn_cancel = QPushButton("取消")

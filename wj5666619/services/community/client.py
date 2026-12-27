@@ -3,11 +3,13 @@
 不负责：不碰 Qt 控件、不弹界面。会话凭据存 common.preference，头像图存 data/resource。
 调用方：ui.dialogs.settings
 """
+import io
 import json
 import os
 import urllib.error
-import urllib.parse
 import urllib.request
+
+from PIL import Image
 
 from wj5666619.common import preference
 from wj5666619.common.net import describe, proxies
@@ -64,14 +66,6 @@ def _supabase_msg(exc):
         return ""
 
 
-def _avatar_ext(url):
-    path = urllib.parse.urlparse(url or "").path.lower()
-    for ext in _AVATAR_EXTS:
-        if path.endswith(ext):
-            return ext
-    return ".png"
-
-
 def avatar_cache_base():
     """本机缓存头像的路径前缀（不含扩展名）。"""
     return os.path.join(app_root_dir(), "data", "resource", _AVATAR_PREFIX)
@@ -88,18 +82,27 @@ def cached_avatar_file():
 
 
 def _download_avatar(url):
-    """下载头像到本机缓存；失败返回 None，不清空既有缓存。"""
+    """下载头像并统一转存为 PNG 缓存；失败返回 None，不清空既有缓存。
+
+    原图可能是 webp / jpg / gif：打包后 Qt 图片插件若缺失对应解码器，
+    原始格式落盘会被 QPixmap 判为空白。这里用 Pillow 解码校验后重存为最稳的 PNG。
+    """
     if not url:
         return None
-    dest = avatar_cache_base() + _avatar_ext(url)
+    dest = avatar_cache_base() + ".png"
     try:
         with _opener().open(url, timeout=20) as resp:
             raw = resp.read(2 * 1024 * 1024)
         if not raw:
             return None
+        image = Image.open(io.BytesIO(raw))
+        image.load()
+        if image.mode not in ("RGB", "RGBA"):
+            image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
         old = cached_avatar_file()
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
         with open(dest, "wb") as f:
-            f.write(raw)
+            image.save(f, "PNG")
         if old and old != dest:
             try:
                 os.remove(old)

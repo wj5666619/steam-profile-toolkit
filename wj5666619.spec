@@ -100,6 +100,10 @@ except Exception:
 
 # Carry the first-party skin with exe-only updates, independently of plugin files.
 datas.append((os.path.join(SPEC_DIR, "data", "resource", "workshop-skin.js"), "data/resource"))
+# 品牌图标随 exe 内置：裸 exe（自动更新下载物）同级无外置 data/resource 时，
+# 标题栏 / 任务栏 / 头像兜底仍能读到 logo，避免退回系统默认空白图标。
+datas.append((os.path.join(SPEC_DIR, "data", "resource", "app.ico"), "data/resource"))
+datas.append((os.path.join(SPEC_DIR, "data", "resource", "app.png"), "data/resource"))
 manager_dir = "data/resource/extension/wj5666619-manager"
 datas.append((os.path.join(SPEC_DIR, manager_dir, "manager.js"), manager_dir))
 

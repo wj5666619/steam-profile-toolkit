@@ -335,6 +335,7 @@ class SettingsDialog(QDialog):
         btn_row = QHBoxLayout()
         self.btn_login = QPushButton("登录")
         self.btn_login.setFixedWidth(100)
+        self.btn_login.setProperty("role", "primary")
         self.btn_login.clicked.connect(self._community_login)
         btn_row.addWidget(self.btn_login)
         btn_row.addStretch()

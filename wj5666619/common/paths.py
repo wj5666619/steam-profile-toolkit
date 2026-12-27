@@ -95,6 +95,17 @@ def resource_path(rel):
     return os.path.join(app_root_dir(), str(rel).replace("/", os.sep))
 
 
+def bundled_resource(rel):
+    """内置资源路径：优先 PyInstaller 解包目录（_MEIPASS），开发态回落源码目录。
+
+    与 resource_path 的区别：这部分资源被打进 exe，裸 exe 也能读到；
+    用于窗口图标 / 头像兜底图这种「不能依赖外置 data 目录」的资源。
+    找不到时返回 None，调用方自行跳过。
+    """
+    rel = str(rel).replace("/", os.sep)
+    return runtime.find_bundled(rel)
+
+
 def gifsicle_path():
     """定位 gifsicle：优先外置 data/bin/gifsicle.exe（随安装器分发），否则退到系统 PATH。
 

@@ -202,6 +202,8 @@ section{padding:clamp(48px,8vw,96px) clamp(18px,5vw,56px);max-width:1180px;margi
 .eyebrow{color:var(--acc);font-size:13px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}
 h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height:1.2}
 .lead{color:var(--muted);max-width:640px;font-size:16px}
+.plaza-stat{color:var(--muted);font-size:13.5px;margin:2px 0 18px}
+.plaza-stat b{color:var(--text);font-weight:700}
 
 /* ===================== 首页 Hero ===================== */
 .hero-topbar{display:flex;align-items:center;justify-content:space-between;gap:24px 32px;flex-wrap:wrap;margin-bottom:clamp(28px,4vw,44px)}
@@ -714,7 +716,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <h1>打造你的 <span class="grad">Steam 主页</span></h1>
       <p class="lead">从背景、展柜到简介排版，一套桌面工具箱加上玩家分享的模板与成品，把个人主页做成你想要的样子。</p>
       <div class="hero-chips">
-        <span>背景切割</span><span>GIF 转换</span><span>五等分展柜</span><span>AI 抠图</span><span>一键上传</span>
+        <span>背景切割</span><span>GIF 转换</span><span>五等分展柜</span><span>AI 抠图</span><span>获取背景</span><span>指南唱片</span><span>一键上传</span>
       </div>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">下载客户端</a>
@@ -770,6 +772,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <span class="eyebrow">Backgrounds</span>
   <h2>Steam 背景</h2>
   <p class="lead">静态与动态 Steam 个人资料背景，按风格与用途浏览。也可前往第三方背景库在线挑选，复制资源链接后回到桌面端「获取背景」下载。</p>
+  <p class="plaza-stat" id="steam-stat"></p>
   <div class="lib-grid">
     <a class="card repo-card lib-card" href="https://backgrounds.gallery/zh-cn" target="_blank" rel="noopener">
       <h3>Backgrounds.Gallery</h3>
@@ -2175,7 +2178,17 @@ function renderPlaza(plaza){
     }
   }
 }
-function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); syncFollowStats(); renderHomeTagCloud(); }
+function renderSteamStat(){
+  var el = document.getElementById("steam-stat");
+  if(!el) return;
+  var all = posts.filter(function(p){ return p.type === "background"; });
+  var total = all.length;
+  if(!total){ el.textContent = "社区背景收录后会在这里展示"; return; }
+  var animated = all.filter(function(p){ return isVideoUrl(p.url); }).length;
+  var static = total - animated;
+  el.innerHTML = "已收录 <b>" + total + "</b> 款背景 · 静态 <b>" + static + "</b> / 动态 <b>" + animated + "</b>";
+}
+function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); renderSteamStat(); syncFollowStats(); renderHomeTagCloud(); }
 
 /* ===================== 作者公开主页 ===================== */
 function openProfile(authorId, name, avatar, level){

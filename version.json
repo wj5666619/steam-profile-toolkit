@@ -1,15 +1,15 @@
 {
-  "version": "2.1.9",
+  "version": "2.2.0",
   "date": "2026-12-27",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.9/SteamCanvas-2.1.9.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.9/SteamCanvas-2.1.9.exe",
-  "sha256": "b31ac9956470c7475fab048bae83c7a8742cb32da49bf6646418fc5cec139172",
-  "size": 65975023,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.0/SteamCanvas-2.2.0.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.0/SteamCanvas-2.2.0.exe",
+  "sha256": "eb2243c2a4e870815fa337c25e2772d47e7bafb2d3af5d0556a2f453d19ba9e1",
+  "size": 65975872,
   "kind": "exe",
   "changelog": [
-    "成就展柜编辑器：粘贴第三方网页链接批量提取图标，素材按游戏分组、两格互换，接入 Steam 游戏搜索与在线拉取代理。",
-    "健壮性：作品加载失败自动退避重试；头像/封面失败回退品牌图；注册邮箱放行网易 163/126/yeah/188、QQ、Gmail。",
-    "UI 与性能：中宽屏导航不再折行，筛选/标签按钮统一热区与按压反馈，错误空态区分配色，列表头像补懒加载。"
+    "作图坊新增「模糊」图层特效，可对单图层高斯虚化、半径可调",
+    "新增多图拼版与简介排版模板底座，供后续复用",
+    "官网：作品分页+加载更多、热门标签云、搜索历史与标签容错"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

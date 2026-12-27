@@ -66,6 +66,7 @@ from wj5666619.ui.pages.gif_page import GifPageMixin
 from wj5666619.ui.pages.fetch_page import FetchPageMixin
 from wj5666619.ui.pages.upload_page import UploadPageMixin
 from wj5666619.ui.pages.cutout_page import CutoutPage
+from wj5666619.ui.pages.community_page import CommunityPageMixin
 from wj5666619.ui.pages.guide_page import GUIDE_SOURCE_EXTS, GuidePageMixin
 
 
@@ -342,8 +343,9 @@ class ShellMixin:
         self.btn_quint_tab = QPushButton("切割五等分")
         self.btn_fetch_tab = QPushButton("获取steam背景")
         self.btn_upload_tab = QPushButton("上传与管理")
+        self.btn_community_tab = QPushButton("社区")
         for b in (self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab,
-                  self.btn_fetch_tab, self.btn_upload_tab):
+                  self.btn_fetch_tab, self.btn_upload_tab, self.btn_community_tab):
             b.setCheckable(True)
             b.setProperty("role", "tab")
             b.setCursor(QCursor(Qt.PointingHandCursor))
@@ -354,6 +356,8 @@ class ShellMixin:
         self.btn_quint_tab.clicked.connect(lambda: self.switch_mode(2))
         self.btn_fetch_tab.clicked.connect(lambda: self.switch_mode(3))
         self.btn_upload_tab.clicked.connect(lambda: self.switch_mode(4))
+        self.btn_community_tab.clicked.connect(
+            lambda: self.switch_mode(self.stack.indexOf(self.community_page)))
         tab_box = QHBoxLayout()
         tab_box.setSpacing(6)
         tab_box.addWidget(self.btn_studio_tab)
@@ -362,6 +366,7 @@ class ShellMixin:
         tab_box.addWidget(self.btn_quint_tab)
         tab_box.addWidget(self.btn_fetch_tab)
         tab_box.addWidget(self.btn_upload_tab)
+        tab_box.addWidget(self.btn_community_tab)
         top.addLayout(tab_box)
 
         # 右上角头像：与五个模块分开，不打断它们的排列。
@@ -393,6 +398,8 @@ class ShellMixin:
         self.cutout_page = CutoutPage(self.open_studio)
         self.studio_stack.addWidget(self.cutout_page)
         self.stack.addWidget(self.studio_page)
+        self.community_page = self._build_community_page()
+        self.stack.addWidget(self.community_page)
         root.addWidget(self.stack, 1)
 
         # 所有输出目录统一默认到「桌面/艺术作品」，启动时自动建好该文件夹。
@@ -481,6 +488,8 @@ class ShellMixin:
         self.btn_quint_tab.setChecked(index == 2)
         self.btn_fetch_tab.setChecked(index == 3)
         self.btn_upload_tab.setChecked(index == 4)
+        self.btn_community_tab.setChecked(
+            self.stack.currentWidget() is getattr(self, "community_page", None))
         # 每次点顶部「上传」都回到类型选择页，让用户重新选艺术作品/创意工坊/指南
         if index == 4 and hasattr(self, "upload_substack"):
             self.upload_substack.setCurrentIndex(0)
@@ -622,7 +631,7 @@ class ShellMixin:
                 self.progress_label.setText("正在取消...")
 
 
-class MainWindow(ShellMixin, CropPageMixin, QuintPageMixin, GifPageMixin, FetchPageMixin, UploadPageMixin, GuidePageMixin, QMainWindow):
+class MainWindow(ShellMixin, CropPageMixin, QuintPageMixin, GifPageMixin, FetchPageMixin, UploadPageMixin, CommunityPageMixin, GuidePageMixin, QMainWindow):
     """主窗口：方法按页面拆分到 ui/pages/*_page.py 的 mixin 中，
     本类只把它们组合成一个可实例化的窗口。
 

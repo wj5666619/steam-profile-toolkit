@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="SteamCanvas · Steam 主页美化社区">
 <meta name="twitter:description" content="Steam 个人主页美化工具箱与互动社区。">
 <meta name="twitter:image" id="tw-image" content="https://steamcanvas.kz.ci/assets/hero.jpg">
-<link rel="preconnect" href="https://miaoda.feishu.cn">
-<link href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
+<link href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 /* ===================== 基础与变量 ===================== */
 :root{
@@ -36,6 +36,8 @@
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px;
   /* 过渡 */
   --t-fast:.16s cubic-bezier(.4,0,.2,1); --t:.24s cubic-bezier(.4,0,.2,1);
+  /* 统一缓动曲线与 hover 抬升档位：所有可点击控件共用，避免位移/阴影各写各的 */
+  --ease:cubic-bezier(.22,.61,.36,1); --lift:2px;
   --panel-radius:20px; --shadow:0 24px 60px rgba(0,0,0,.45);
   --lift-shadow:0 18px 44px rgba(0,0,0,.42), 0 2px 10px rgba(0,0,0,.28);
   --hi:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0));
@@ -100,12 +102,12 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .search-box .s-clear:hover{color:var(--text);background:var(--glass-2)}
 .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);
   background:var(--glass);color:var(--text);border-radius:var(--r-md);padding:10px 16px;font-size:14px;
-  transition:transform var(--t-fast),background var(--t-fast),box-shadow var(--t-fast),border-color var(--t-fast),color var(--t-fast);backdrop-filter:blur(10px)}
-.btn:hover{background:var(--glass-2);transform:translateY(-1px)}
-.btn:active{transform:translateY(0)}
+  transition:transform var(--t-fast) var(--ease),background var(--t-fast),box-shadow var(--t-fast),border-color var(--t-fast),color var(--t-fast),filter var(--t-fast);backdrop-filter:blur(10px)}
+.btn:hover{background:var(--glass-2);transform:translateY(calc(-1 * var(--lift)))}
+.btn:active{transform:translateY(0) scale(.98)}
 .btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;color:#06202a;font-weight:700;
   box-shadow:0 10px 26px rgba(79,209,230,.26), inset 0 1px 0 rgba(255,255,255,.25)}
-.btn.primary:hover{filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 14px 32px rgba(79,209,230,.34), inset 0 1px 0 rgba(255,255,255,.3)}
+.btn.primary:hover{filter:brightness(1.08);transform:translateY(calc(-1 * var(--lift)));box-shadow:0 14px 32px rgba(79,209,230,.34), inset 0 1px 0 rgba(255,255,255,.3)}
 .btn.ghost{background:var(--glass)}
 .btn.sm{padding:8px 13px;font-size:13px;border-radius:var(--r-sm)}
 .nav-icon{position:relative;padding:8px 11px;gap:6px}
@@ -169,6 +171,7 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 /* ===================== 通知：公告/反馈面板 ===================== */
 .notif-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .notif-head h3{margin-bottom:0}
+.notif-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .notif-clear{flex:none}
 .notif-announce{padding:15px 16px;border-radius:var(--r-lg);background:var(--glass);border:1px solid var(--line-soft);margin-bottom:14px}
 .notif-announce .announce-title{font-weight:700;font-size:14px;margin-bottom:4px}
@@ -191,6 +194,9 @@ section{padding:clamp(48px,8vw,96px) clamp(18px,5vw,56px);max-width:1180px;margi
   .reveal{opacity:1;transform:none;transition:none}
   .view{animation:none}
   .p-item,.card,.btn,.filter-btn{transition:none}
+  .p-item{animation:none}
+  .blob{animation:none}
+  .grain{display:none}
 }
 .eyebrow{color:var(--acc);font-size:13px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}
 h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height:1.2}
@@ -224,8 +230,10 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 /* ===================== 作品卡片网格 ===================== */
 .plaza-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:20px}
 .p-item{border:1px solid var(--line-soft);border-radius:var(--r-lg);overflow:hidden;background:var(--panel-bg);
-  backdrop-filter:blur(18px);transition:transform var(--t),box-shadow var(--t),border-color var(--t),background var(--t);cursor:pointer;display:flex;flex-direction:column}
-.p-item:hover{transform:translateY(-4px);border-color:var(--line);background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));box-shadow:var(--lift-shadow)}
+  backdrop-filter:blur(18px);transition:transform var(--t) var(--ease),box-shadow var(--t),border-color var(--t),background var(--t);cursor:pointer;display:flex;flex-direction:column;
+  animation:itemIn .45s var(--ease) calc(var(--i,0)*45ms) both}
+.p-item:hover{transform:translateY(var(--lift));border-color:var(--line);background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));box-shadow:var(--lift-shadow)}
+@keyframes itemIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .p-item .frame{aspect-ratio:16/10;overflow:hidden;background:var(--bg-1);position:relative;display:grid;place-items:center}
 .p-item .frame img{width:100%;height:100%;object-fit:cover;transition:.4s}
 .p-item:hover .frame img{transform:scale(1.05)}
@@ -265,10 +273,10 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .lib-card{padding:20px}
 .lib-card p{margin:8px 0 0}
 .card{position:relative;border:1px solid var(--line-soft);border-radius:var(--r-xl);
-  background:var(--panel-bg);backdrop-filter:blur(18px);padding:24px;transition:transform var(--t),box-shadow var(--t),border-color var(--t),background var(--t);overflow:hidden}
+  background:var(--panel-bg);backdrop-filter:blur(18px);padding:24px;transition:transform var(--t) var(--ease),box-shadow var(--t),border-color var(--t),background var(--t);overflow:hidden}
 .card::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
-.card:hover{transform:translateY(-4px);background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));border-color:var(--line);box-shadow:var(--lift-shadow)}
+.card:hover{transform:translateY(var(--lift));background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));border-color:var(--line);box-shadow:var(--lift-shadow)}
 .card .icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;
   background:linear-gradient(135deg,rgba(79,209,230,.18),rgba(167,139,250,.18));border:1px solid var(--line-soft);margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .card h3{font-size:17px;margin-bottom:8px}
@@ -308,6 +316,12 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 .tag-chip{padding:4px 10px;border-radius:9px;background:var(--glass);border:1px solid var(--line-soft);font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s}
 .tag-chip:hover{color:var(--acc-light);border-color:var(--acc)}
 .note{margin-top:20px;padding:16px 18px;border-radius:14px;background:var(--glass-2);border:1px solid var(--line-soft);color:var(--muted);font-size:13.5px}
+.faq{border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--glass);margin-top:10px;overflow:hidden}
+.faq summary{padding:13px 16px;cursor:pointer;font-size:14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--muted);font-size:18px;line-height:1}
+.faq[open] summary::after{content:"−"}
+.faq p{padding:0 16px 14px;color:var(--muted);font-size:13.5px;line-height:1.7}
 
 /* ===================== 模态 / 灯箱 ===================== */
 .modal-mask{position:fixed;inset:0;z-index:100;background:rgba(6,12,20,.7);backdrop-filter:blur(6px);
@@ -369,6 +383,15 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .act-btn.on{color:#06202a;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;font-weight:700}
 .act-btn .cnt{font-weight:700}
 .comments{margin-top:18px;border-top:1px solid var(--line-soft);padding-top:16px}
+.related{margin-top:22px;border-top:1px solid var(--line-soft);padding-top:16px}
+.related h4{font-size:15px;margin-bottom:12px}
+.related-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.related-card{background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-md);padding:8px;text-align:left;cursor:pointer;font-family:inherit;color:var(--text);transition:transform var(--t-fast) var(--ease),border-color var(--t-fast),background var(--t-fast)}
+.related-card:hover{transform:translateY(-2px);border-color:var(--line);background:var(--glass-2)}
+.rel-frame{aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:var(--bg-1);display:grid;place-items:center;margin-bottom:8px}
+.rel-frame img{width:100%;height:100%;object-fit:cover}
+.rel-frame .ph{font-size:26px;opacity:.35}
+.rel-title{font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .comment{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
 .comment:last-child{border-bottom:none}
 .comment .avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
@@ -418,6 +441,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   .plaza-bar{gap:10px}
   .plaza-grid{gap:14px}
   .panel{padding:20px}
+  .filter-btn,.tag-chip,.btn.sm{min-height:36px}
+  .p-meta{flex-wrap:wrap}
 }
 .admin-count{color:var(--muted);font-size:13px;font-weight:400}
 .admin-table-wrap{overflow-x:auto}
@@ -685,12 +710,22 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 
   <div class="panel" style="margin-top:20px">
     <h3>常见问题</h3>
-    <div class="note" style="margin-top:6px">
-      <b>网络超时 / 连接被拒：</b>在设置里配置代理，上传、获取背景与检查更新统一走该代理；国内直连 Steam 社区可能超时。<br><br>
-      <b>找不到 Chrome / Edge：</b>安装其中之一，或在设置里切换已安装的浏览器。<br><br>
-      <b>模型或 ffmpeg 缺失：</b>核对便携包 <code>data/</code> 目录是否完整解压；裸 exe 需与外置 <code>data/</code> 同级运行。<br><br>
-      <b>首次启动偏慢：</b>单文件程序首次解包并加载抠图模型，属正常现象，后续启动明显变快。
-    </div>
+    <details class="faq">
+      <summary>网络超时 / 连接被拒</summary>
+      <p>在设置里配置代理，上传、获取背景与检查更新统一走该代理；国内直连 Steam 社区可能超时。</p>
+    </details>
+    <details class="faq">
+      <summary>找不到 Chrome / Edge</summary>
+      <p>安装其中之一，或在设置里切换已安装的浏览器。</p>
+    </details>
+    <details class="faq">
+      <summary>模型或 ffmpeg 缺失</summary>
+      <p>核对便携包 <code>data/</code> 目录是否完整解压；裸 exe 需与外置 <code>data/</code> 同级运行。</p>
+    </details>
+    <details class="faq">
+      <summary>首次启动偏慢</summary>
+      <p>单文件程序首次解包并加载抠图模型，属正常现象，后续启动明显变快。</p>
+    </details>
   </div>
 
   <div class="hero-actions" style="margin-top:28px">
@@ -741,6 +776,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <button class="admin-tab" data-atab="users">👥 用户 <span class="tab-badge" id="admin-users-count"></span></button>
       <button class="admin-tab" data-atab="tags">🏷 标签</button>
       <button class="admin-tab" data-atab="publish">📝 发布</button>
+      <button class="mini-btn" id="admin-export" style="margin-left:auto">⬇ 导出当前表 CSV</button>
     </div>
 
     <!-- 概览 -->
@@ -905,6 +941,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">🐙 GitHub</a>
       </div>
     </div>
+    <div class="notif-filters" id="notif-filters"></div>
     <div class="follow-list" id="notif-list"></div>
   </div>
 </div>
@@ -1450,6 +1487,32 @@ function openFollowList(kind){
 
 /* ===================== 通知中心 ===================== */
 let notifRows = [];
+let notifFilter = "all";
+const NOTIF_FILTERS = [
+  { id:"all",    label:"全部" },
+  { id:"social", label:"点赞/收藏" },
+  { id:"comment",label:"评论/提及" },
+  { id:"follow", label:"关注" }
+];
+function notifMatch(n){
+  if(notifFilter === "all") return true;
+  if(notifFilter === "social") return n.type === "like" || n.type === "fav";
+  if(notifFilter === "comment") return n.type === "comment" || n.type === "mention";
+  if(notifFilter === "follow") return n.type === "follow";
+  return true;
+}
+function renderNotifFilters(){
+  var bar = el("notif-filters");
+  if(!bar) return;
+  bar.innerHTML = "";
+  NOTIF_FILTERS.forEach(function(f){
+    var b = document.createElement("button");
+    b.className = "filter-btn" + (notifFilter === f.id ? " active" : "");
+    b.textContent = f.label;
+    b.addEventListener("click", function(){ notifFilter = f.id; renderNotifFilters(); renderNotif(); });
+    bar.appendChild(b);
+  });
+}
 function notifActionText(n){
   switch(n.type){
     case "like": return "赞了你的作品";
@@ -1468,12 +1531,15 @@ async function openNotif(){
 }
 async function renderNotif(){
   var list = el("notif-list");
+  renderNotifFilters();
   list.innerHTML = '<div class="comments-empty">加载中…</div>';
   try{ notifRows = await sbFetchNotifications(); }
   catch(e){ list.innerHTML = '<div class="comments-empty">加载失败，请稍后再试</div>'; return; }
   if(!notifRows.length){ list.innerHTML = '<div class="comments-empty">暂无通知</div>'; updateNotifBadge(); return; }
+  var rows = notifRows.filter(notifMatch);
+  if(!rows.length){ list.innerHTML = '<div class="comments-empty">该分类下暂无通知</div>'; updateNotifBadge(); return; }
   list.innerHTML = "";
-  notifRows.forEach(function(n){
+  rows.forEach(function(n){
     var actor = n["profiles!actor_id"] || {};
     var name = actor.nickname || actor.username || "用户";
     var av = actor.avatar || "assets/logo.png";
@@ -1884,9 +1950,10 @@ function renderPlaza(plaza){
     return;
   }
   grid.innerHTML = "";
-  list.forEach(function(p){
+  list.forEach(function(p, idx){
     var item = document.createElement("div");
     item.className = "p-item";
+    item.style.setProperty("--i", idx);
     item.innerHTML = cardHtml(p);
     item.addEventListener("click", function(e){
       var tc = e.target.closest(".tag-chip");
@@ -2338,6 +2405,38 @@ function repaintGallery(imgs){
     dot.classList.toggle("on", i === detailGalIdx);
   });
 }
+function relatedPosts(p){
+  var tags = p.tags || [];
+  return posts
+    .filter(function(x){ return String(x.id) !== String(p.id); })
+    .map(function(x){
+      var sameAuthor = String(x.author_id) === String(p.author_id);
+      var shared = (x.tags || []).filter(function(t){ return tags.indexOf(t) >= 0; }).length;
+      return { x: x, score: (sameAuthor ? 2 : 0) + shared };
+    })
+    .filter(function(r){ return r.score > 0; })
+    .sort(function(a,b){ return b.score - a.score; })
+    .slice(0, 4)
+    .map(function(r){ return r.x; });
+}
+function renderRelated(p){
+  var box = el("d-related");
+  if(!box) return;
+  var rel = relatedPosts(p);
+  if(!rel.length){ box.innerHTML = ""; return; }
+  box.innerHTML = '<h4>相关作品</h4><div class="related-grid">' + rel.map(function(r){
+    var img = r.cover ? '<img src="' + r.cover + '" alt="' + escapeHtml(r.title) + '" loading="lazy">' : '<span class="ph">🖼️</span>';
+    return '<button class="related-card" data-id="' + escapeHtml(String(r.id)) + '">' +
+      '<div class="rel-frame">' + img + '</div>' +
+      '<div class="rel-title">' + escapeHtml(r.title) + "</div></button>";
+  }).join("") + "</div>";
+  box.querySelectorAll(".related-card").forEach(function(card){
+    card.addEventListener("click", function(){
+      var target = posts.find(function(x){ return String(x.id) === String(card.dataset.id); });
+      if(target){ closeMask("detail-mask"); openDetail(target); }
+    });
+  });
+}
 function openDetail(p){
   detailPost = p;
   recordHistory(p);
@@ -2398,7 +2497,8 @@ function renderDetail(){
       dlBtn +
       ownerBtns +
     "</div>" +
-    '<div class="comments" id="d-comments"></div>';
+    '<div class="comments" id="d-comments"></div>' +
+    '<div class="related" id="d-related"></div>';
   el("d-like").addEventListener("click", onToggleLike);
   el("d-fav").addEventListener("click", onToggleFav);
   var gPrev = el("d-gal-prev");
@@ -2439,6 +2539,7 @@ function renderDetail(){
   el("detail-body").querySelectorAll(".tag-chip").forEach(function(tc){
     tc.addEventListener("click", function(){ closeMask("detail-mask"); setTagFilter(tc.dataset.tag); });
   });
+  renderRelated(p);
   if(p.source === "supabase"){
     el("d-comments").innerHTML = '<div class="comments-empty">评论加载中…</div>';
   } else {
@@ -2787,6 +2888,28 @@ route();
 let adminData = { posts: [], comments: [], reports: [], profiles: [] };
 const admFilter = { qPosts:"", statusPosts:"all", qComments:"", qReports:"all", qUsers:"" };
 let admTab = "overview";
+function csvCell(v){ v = v == null ? "" : String(v); if(/[",\n\r]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"'; return v; }
+function adminExportCSV(){
+  const map = {
+    posts:{ key:"posts", fields:[["id","id"],["title","title"],["type","type"],["author",r=>r.profiles&&(r.profiles.nickname||r.profiles.username)||""],["status","status"],["likes",r=>r.likes||0],["favs",r=>r.favs||0],["downloads",r=>r.downloads||0],["views",r=>r.views||0],["tags",r=>(r.tags||[]).join("|")],["created_at","created_at"]] },
+    comments:{ key:"comments", fields:[["id","id"],["body","body"],["author",r=>r.profiles&&(r.profiles.nickname||r.profiles.username)||""],["post",r=>r.posts&&r.posts.title||""],["created_at","created_at"]] },
+    reports:{ key:"reports", fields:[["id","id"],["reason","reason"],["detail","detail"],["target",r=>r.posts?r.posts.title:(r.comments?r.comments.body:"")],["reporter",r=>r.profiles&&(r.profiles.nickname||r.profiles.username)||""],["resolved",r=>r.resolved?"已处理":"待处理"],["created_at","created_at"]] },
+    users:{ key:"profiles", fields:[["id","id"],["username","username"],["nickname","nickname"],["level","level"],["banned",r=>r.banned?"已封禁":"正常"],["is_admin",r=>r.is_admin?"管理员":""],["created_at","created_at"]] }
+  };
+  const cfg = map[admTab];
+  if(!cfg){ alert("当前板块暂不支持导出 CSV"); return; }
+  const rows = adminData[cfg.key] || [];
+  if(!rows.length){ alert("当前表暂无数据可导出"); return; }
+  const head = cfg.fields.map(f => f[0]);
+  const lines = [head.join(",")].concat(rows.map(r =>
+    cfg.fields.map(f => typeof f[1] === "function" ? f[1](r) : (r[f[1]] == null ? "" : r[f[1]])).map(csvCell).join(",")));
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type:"text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "steamcanvas-" + admTab + ".csv";
+  document.body.appendChild(a); a.click();
+  URL.revokeObjectURL(a.href); a.remove();
+}
 
 function admName(pr){ return pr ? (pr.nickname || pr.username || "—") : "—"; }
 function adminEmptyRow(span){ return '<tr><td colspan="'+span+'" class="c-empty" style="padding:24px">暂无数据</td></tr>'; }
@@ -3145,6 +3268,7 @@ async function adminPublish(){
 el("ap-submit").addEventListener("click", adminPublish);
 el("u-admin").addEventListener("click", function(){ closeUserDrop(); showView("admin"); });
 el("admin-unlock").addEventListener("click", redeemAdmin);
+el("admin-export").addEventListener("click", adminExportCSV);
 el("admin-code").addEventListener("keydown", function(e){ if(e.key === "Enter") redeemAdmin(); });
 
 /* 滚动进场：观察所有 .reveal，进入视口时加 .in */

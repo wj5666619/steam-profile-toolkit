@@ -490,7 +490,7 @@ class Studio(unittest.TestCase):
     def test_center_snap_guides(self):
         """拖动画布上的图层靠近画布中线时吸附居中（竖直/水平/两轴都居中）并显示辅助线。"""
         from PySide6.QtCore import QPointF, Qt, QEvent
-        from PySide6.QtGui import QMouseEvent
+        from PySide6.QtGui import QMouseEvent, QPointingDevice
         e = self.e
         e.create()
         e.add_blank_layer()
@@ -505,8 +505,10 @@ class Studio(unittest.TestCase):
             e.select(0)
             c.repaint()
             self.app.processEvents()
-            c.mousePressEvent(QMouseEvent(QEvent.MouseButtonPress, QPointF(c.x + sx * k, c.y + sy * k), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier))
-            c.mouseMoveEvent(QMouseEvent(QEvent.MouseMove, QPointF(c.x + tx * k, c.y + ty * k), Qt.NoButton, Qt.LeftButton, Qt.NoModifier))
+            p = QPointF(c.x + sx * k, c.y + sy * k)
+            c.mousePressEvent(QMouseEvent(QEvent.MouseButtonPress, p, p, Qt.LeftButton, Qt.LeftButton, Qt.NoModifier, QPointingDevice.primaryPointingDevice()))
+            t = QPointF(c.x + tx * k, c.y + ty * k)
+            c.mouseMoveEvent(QMouseEvent(QEvent.MouseMove, t, t, Qt.NoButton, Qt.LeftButton, Qt.NoModifier, QPointingDevice.primaryPointingDevice()))
             return e.doc["layers"][0]["x"], e.doc["layers"][0]["y"], c.snap
 
         # 靠近竖直中线（x）、远离水平中线（y）
@@ -522,7 +524,8 @@ class Studio(unittest.TestCase):
         x, y, snap = drag_to(10, 10, 12, 12)
         self.assertEqual((x, y, snap), (12, 12, (False, False)))
         # 松手清除吸附线
-        c.mouseReleaseEvent(QMouseEvent(QEvent.MouseButtonRelease, QPointF(c.x, c.y), Qt.LeftButton, Qt.NoButton, Qt.NoModifier))
+        q = QPointF(c.x, c.y)
+        c.mouseReleaseEvent(QMouseEvent(QEvent.MouseButtonRelease, q, q, Qt.LeftButton, Qt.NoButton, Qt.NoModifier, QPointingDevice.primaryPointingDevice()))
         self.assertEqual(c.snap, (False, False))
 
     def test_template_ui_rework(self):

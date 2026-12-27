@@ -141,3 +141,71 @@ def calc_specs(w, h, cfg=FIXED_CFG):
         ("featured", "Artwork_Featured.png", n - cfg["left"], cfg["top_y"], 630, body_h),
         ("avatar", "Avatar.png", n - cfg["avatar_x"], cfg["avatar_y"], 164, 164),
     ]
+
+
+# -------------------------------------------------- 动图后期：帧索引映射 ----
+# 只做「输出帧序列对应哪些源帧」的算术，不碰像素、不碰 ffmpeg；
+# image 层与 ffmpeg 层都按同一份索引取帧，保证预览与输出一致。
+
+
+def reverse_indices(n):
+    """倒放：返回 [n-1, n-2, …, 0]；n<=0 返回空列表。"""
+    n = int(n)
+    if n <= 0:
+        return []
+    return list(range(n - 1, -1, -1))
+
+
+def subsample_indices(n, step):
+    """等间隔抽帧：返回 [0, step, 2·step, …]；step<=1 时全取。"""
+    n = int(n)
+    if n <= 0:
+        return []
+    step = int(step)
+    if step <= 1:
+        return list(range(n))
+    return list(range(0, n, step))
+
+
+def speed_indices(n, speed):
+    """按播放速度映射源帧索引。
+
+    speed>1 加速：按 1/speed 抽帧；0<speed<1 减速：每帧重复 round(1/speed) 次；
+    speed<=0 视为 1（不减速也不加速）。返回输出帧对应的源帧索引列表。
+    """
+    n = int(n)
+    if n <= 0:
+        return []
+    speed = float(speed)
+    if speed <= 0:
+        return list(range(n))
+    if speed >= 1:
+        step = max(1, int(round(speed)))
+        return list(range(0, n, step))
+    repeat = max(1, int(round(1.0 / speed)))
+    out = []
+    for i in range(n):
+        out.extend([i] * repeat)
+    return out
+
+
+# -------------------------------------------------- 排版：网格单元格 ----
+def grid_cells(count, cols, gap, container_w, container_h):
+    """把 count 个格子按 cols 列等距排进容器，返回 [(x, y, w, h), …]。
+
+    列宽 = (容器宽 − gap·(cols−1)) / cols，行高同理；格间留 gap 像素。
+    count<=0 返回空；非法尺寸退化为单格铺满容器。
+    """
+    count = max(0, int(count))
+    if count == 0:
+        return []
+    cols = min(max(1, int(cols)), count)
+    gap = max(0, int(gap))
+    rows = math.ceil(count / cols)
+    cw = max(1, (int(container_w) - gap * (cols - 1)) // cols)
+    ch = max(1, (int(container_h) - gap * (rows - 1)) // rows)
+    cells = []
+    for i in range(count):
+        r, c = divmod(i, cols)
+        cells.append((c * (cw + gap), r * (ch + gap), cw, ch))
+    return cells

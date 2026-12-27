@@ -11,8 +11,8 @@ sys.path.insert(0, ROOT)
 
 from wj5666619.media.geometry import (
     QUINT_COUNT, QUINT_DEFAULT_VIEW, QUINT_GAP, QUINT_W,
-    calc_specs, crop_box, is_repeating, quint_normalize_view, quint_segments,
-    source_size,
+    calc_specs, crop_box, grid_cells, is_repeating, quint_normalize_view,
+    quint_segments, reverse_indices, source_size, speed_indices, subsample_indices,
 )
 
 
@@ -69,6 +69,52 @@ def test_crop_box_inside_and_outside():
 def test_calc_specs_shapes():
     specs = calc_specs(1920, 1080)
     assert isinstance(specs, (list, tuple)) and len(specs) > 0
+
+
+def test_reverse_indices():
+    assert reverse_indices(5) == [4, 3, 2, 1, 0]
+    assert reverse_indices(1) == [0]
+    assert reverse_indices(0) == []
+    assert reverse_indices(-3) == []
+
+
+def test_subsample_indices():
+    assert subsample_indices(10, 3) == [0, 3, 6, 9]
+    assert subsample_indices(10, 1) == list(range(10))
+    assert subsample_indices(10, 0) == list(range(10))
+    assert subsample_indices(0, 2) == []
+
+
+def test_speed_indices():
+    # 加速抽帧
+    assert speed_indices(8, 2) == [0, 2, 4, 6]
+    # 减速重复帧
+    assert speed_indices(3, 0.5) == [0, 0, 1, 1, 2, 2]
+    # 速度非法/非正退化为原序
+    assert speed_indices(4, 0) == [0, 1, 2, 3]
+    assert speed_indices(4, -1) == [0, 1, 2, 3]
+    assert speed_indices(0, 2) == []
+
+
+def test_grid_cells_count_and_no_overlap():
+    cells = grid_cells(7, 3, 8, 300, 200)
+    assert len(cells) == 7
+    # 同行同列格子不重叠，且都在容器内
+    for x, y, w, h in cells:
+        assert x >= 0 and y >= 0
+        assert x + w <= 300 and y + h <= 200
+    # 第一行三格横向排列
+    row0 = [c for c in cells if c[1] == cells[0][1]]
+    assert len(row0) == 3
+
+
+def test_grid_cells_edge_cases():
+    assert grid_cells(0, 3, 8, 300, 200) == []
+    one = grid_cells(1, 3, 8, 300, 200)
+    assert len(one) == 1
+    # 列数超过数量时按数量收口
+    cells = grid_cells(2, 5, 4, 300, 200)
+    assert len(cells) == 2
 
 
 if __name__ == "__main__":

@@ -164,6 +164,21 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .msg-badge{margin-left:auto;min-width:19px;height:19px;padding:0 6px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 .msg-badge[hidden]{display:none}
 
+/* ===================== 首页公告条 ===================== */
+.announce{display:flex;gap:13px;align-items:flex-start;margin-bottom:26px;padding:15px 17px;border-radius:var(--r-lg);
+  background:var(--panel-bg);border:1px solid var(--line);box-shadow:var(--lift-shadow)}
+.announce-ic{font-size:20px;line-height:1.45;flex:none}
+.announce-body{flex:1;min-width:0}
+.announce-title{font-weight:700;font-size:14px;margin-bottom:3px}
+.announce-text{font-size:13px;color:var(--muted)}
+.announce-channels{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:9px}
+.announce-channels a{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--acc-light)}
+.announce-channels a:hover{text-decoration:underline}
+.announce-qq{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+.announce-qq img{width:36px;height:35px;border-radius:9px;border:1px solid var(--line);object-fit:cover;background:#fff}
+.announce-close{margin-left:auto;flex:none;background:transparent;border:none;color:var(--muted);font-size:15px;padding:4px 7px;border-radius:8px;line-height:1}
+.announce-close:hover{color:var(--text);background:var(--glass-2)}
+
 /* ===================== 布局与板块 ===================== */
 section{padding:clamp(48px,8vw,96px) clamp(18px,5vw,56px);max-width:1180px;margin:0 auto}
 .view{display:none;animation:fade .38s cubic-bezier(.22,.61,.36,1)}
@@ -529,6 +544,19 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 
 <!-- ===================== 视图：首页 ===================== -->
 <section class="view active" id="view-home">
+  <div class="announce" id="announce">
+    <div class="announce-ic">📢</div>
+    <div class="announce-body">
+      <div class="announce-title">公告</div>
+      <div class="announce-text">欢迎来到本站。如发现网站或软件出现 bug、无反应，可通过以下渠道反馈：</div>
+      <div class="announce-channels">
+        <span class="announce-qq" title="QQ 群二维码"><img src="assets/qq-group.png" alt="QQ 群二维码">QQ 群</span>
+        <a href="https://t.me/wj5666619" target="_blank" rel="noopener">✈️ 电报群</a>
+        <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">🐙 GitHub</a>
+      </div>
+    </div>
+    <button class="announce-close" id="announce-close" aria-label="关闭公告">✕</button>
+  </div>
   <div class="hero-topbar">
     <div class="hero-text">
       <h1>打造你的 <span class="grad">Steam 主页</span></h1>
@@ -3124,6 +3152,19 @@ el("admin-code").addEventListener("keydown", function(e){ if(e.key === "Enter") 
   }, { threshold:.12, rootMargin:"0px 0px -8% 0px" });
   revealEls.forEach(function(el){ io.observe(el); });
   window.__revealIo = io;
+})();
+
+/* 公告条：本次会话可关闭，刷新后恢复显示 */
+(function(){
+  var box = el("announce"), close = el("announce-close");
+  if(!box) return;
+  var closed = false;
+  try{ closed = sessionStorage.getItem("announce_closed") === "1"; }catch(e){}
+  if(closed) box.style.display = "none";
+  if(close) close.addEventListener("click", function(){
+    box.style.display = "none";
+    try{ sessionStorage.setItem("announce_closed", "1"); }catch(e){}
+  });
 })();
 
 /* ===================== 启动 ===================== */

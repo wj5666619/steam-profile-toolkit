@@ -89,14 +89,14 @@ function Invoke-GitHub {
 }
 
 # --- 收集文件：只放“别人 clone 下来能看懂、能重建”的东西 --------------------------
-$skipDirNames = @(".venv", "dist", "build", "__pycache__", ".pytest_cache", ".git", "发布", "_src", "_inno", ".tmp_upstream", "SteamNeko.exe_extracted", "temp")
+$skipDirNames = @(".venv", "dist", "build", "__pycache__", ".pytest_cache", ".git", ".wrangler", "发布", "_src", "_inno", ".tmp_upstream", "SteamNeko.exe_extracted", "temp")
 $skipExt = @(".pyc", ".log", ".onnx", ".spec.bak")
 $skipRelPrefix = @("data\bin\", "data\update\", "data\resource\drivers\", "scripts\probe_", "data\resource\community-avatar")
 $skipExact = @("data\settings.json", "data\update.json", "data\history.json", "_crash_log.txt", "_selftest.txt", "_src_main.zip", "_setup.exe")
 
 $files = Get-ChildItem -LiteralPath $Source -Recurse -File | Where-Object {
     $rel = $_.FullName.Substring($Source.Length + 1)
-    foreach ($d in $skipDirNames) { if ($rel -like "$d\*") { return $false } }
+    foreach ($d in $skipDirNames) { if ($rel.Split('\') -contains $d) { return $false } }
     if ($skipExt -contains $_.Extension.ToLower()) { return $false }
     foreach ($p in $skipRelPrefix) { if ($rel.StartsWith($p)) { return $false } }
     if ($skipExact -contains $rel) { return $false }

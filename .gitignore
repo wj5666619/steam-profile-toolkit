@@ -38,3 +38,6 @@ data/resource/*.onnx
 data/resource/drivers/
 # 运行期下载的社区头像缓存，不随仓库分发
 data/resource/community-avatar.*
+
+# wrangler 本地部署缓存（含 account_id / 账户名，不进仓库）
+.wrangler/

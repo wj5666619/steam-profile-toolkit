@@ -276,6 +276,9 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .level-2{background:rgba(203,213,225,.22);color:#e2e8f0}
 .level-3{background:rgba(251,191,36,.2);color:#fcd34d}
 .level-4{background:rgba(168,85,247,.22);color:#d8b4fe}
+.level-5{background:rgba(45,212,191,.18);color:#5eead4}
+.level-6{background:rgba(244,63,94,.2);color:#fda4af}
+.level-7{background:linear-gradient(135deg,rgba(251,191,36,.3),rgba(244,114,64,.28));color:#fde68a;border:1px solid rgba(251,191,36,.35)}
 .level-select{background:var(--glass);border:1px solid var(--line-soft);border-radius:8px;padding:5px 8px;color:var(--text);font-size:12.5px;outline:none;font-family:inherit;cursor:pointer}
 .vis-tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:8px;font-size:11px;font-weight:600;background:rgba(148,163,184,.18);color:#cbd5e1;margin-left:6px}
 .p-stats{display:flex;gap:14px;color:var(--muted);font-size:12.5px}
@@ -1208,7 +1211,7 @@ const TYPES = {
   custom:     { label:"自定义",         color:"#94a3b8" },
   template:   { label:"模板包 .neko",   color:"#fbbf24" }
 };
-const LEVELS = ["新人", "青铜创作者", "白银创作者", "黄金创作者", "铂金创作者"];
+const LEVELS = ["新人", "青铜创作者", "白银创作者", "黄金创作者", "铂金创作者", "板块主", "管理员", "网站站主"];
 const SORTS = [
   { id:"recommend", label:"综合推荐" },
   { id:"new",      label:"最新发布" },
@@ -3154,7 +3157,7 @@ function adminExportCSV(){
     posts:{ key:"posts", fields:[["id","id"],["title","title"],["type","type"],["author",r=>r.profiles&&(r.profiles.nickname||r.profiles.username)||""],["status","status"],["likes",r=>r.likes||0],["favs",r=>r.favs||0],["downloads",r=>r.downloads||0],["views",r=>r.views||0],["tags",r=>(r.tags||[]).join("|")],["created_at","created_at"]] },
     comments:{ key:"comments", fields:[["id","id"],["body","body"],["author",r=>r.profiles&&(r.profiles.nickname||r.profiles.username)||""],["post",r=>r.posts&&r.posts.title||""],["created_at","created_at"]] },
     reports:{ key:"reports", fields:[["id","id"],["reason","reason"],["detail","detail"],["target",r=>r.posts?r.posts.title:(r.comments?r.comments.body:"")],["reporter",r=>r.profiles&&(r.profiles.nickname||r.profiles.username)||""],["resolved",r=>r.resolved?"已处理":"待处理"],["created_at","created_at"]] },
-    users:{ key:"profiles", fields:[["id","id"],["username","username"],["nickname","nickname"],["level","level"],["banned",r=>r.banned?"已封禁":"正常"],["is_admin",r=>r.is_admin?"管理员":""],["created_at","created_at"]] }
+    users:{ key:"profiles", fields:[["id","id"],["username","username"],["nickname","nickname"],["等级",r=>LEVELS[Math.max(0,Math.min(LEVELS.length-1, Number(r.level)||0))]],["banned",r=>r.banned?"已封禁":"正常"],["is_admin",r=>r.is_admin?"管理员":""],["created_at","created_at"]] }
   };
   const cfg = map[admTab];
   if(!cfg){ alert("当前板块暂不支持导出 CSV"); return; }

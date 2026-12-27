@@ -14,7 +14,7 @@ create table public.profiles (
   avatar      text,
   bio         text,                            -- 个人简介（≤200 字）
   status      text,                            -- 个性签名 / 说说（≤60 字）
-  level       smallint not null default 0,   -- 0 新人 / 1 青铜 / 2 白银 / 3 黄金 / 4 铂金创作者（后台可手动设置）
+  level       smallint not null default 0,   -- 0 新人 / 1 青铜 / 2 白银 / 3 黄金 / 4 铂金创作者 / 5 板块主 / 6 管理员 / 7 网站站主（后台可手动设置）
   is_admin    boolean not null default false, -- 后台管理员标记
   banned      boolean not null default false, -- 封禁：禁止发帖 / 评论
   created_at  timestamptz not null default now()

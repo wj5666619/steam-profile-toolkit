@@ -1341,6 +1341,8 @@ function escapeHtml(s){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
   });
 }
+/* 图片 404/加载失败兜底：回退品牌 logo，避免裂图（onerror 置空防循环） */
+function imgFallback(el){ if(!el) return; el.onerror = null; el.src = "assets/logo.png"; }
 function el(id){ return document.getElementById(id); }
 
 /* ===================== 数据层：Supabase 优先，未配置回退 Issues ===================== */
@@ -1643,7 +1645,7 @@ function followItemHtml(pr){
   var isMe = sbUser && sbUser.id === id;
   var on = followIds.has(String(id));
   var btn = isMe ? "" : '<button class="follow-btn' + (on ? " on" : "") + '" data-fid="' + id + '">' + (on ? "已关注" : "+ 关注") + "</button>";
-  return '<img class="avatar" src="' + (pr.avatar || "assets/logo.png") + '" alt="" loading="lazy">' +
+  return '<img class="avatar" src="' + (pr.avatar || "assets/logo.png") + '" alt="" loading="lazy" onerror="imgFallback(this)">' +
     '<div class="f-who"><div class="f-name">' + escapeHtml(name) + '</div><div class="f-meta">' + levelBadge(pr.level || 0) + "</div></div>" + btn;
 }
 async function renderFollowList(){
@@ -1739,7 +1741,7 @@ async function renderNotif(){
     item.className = "notif-item" + (unread ? " unread" : "");
     var objTitle = obj.title ? '<span class="n-obj">《' + escapeHtml(obj.title) + '》</span>' : "";
     var body = n.body ? '<div class="n-body">“' + escapeHtml(n.body) + '”</div>' : "";
-    item.innerHTML = '<img class="avatar" src="' + av + '" alt="" loading="lazy">'
+    item.innerHTML = '<img class="avatar" src="' + av + '" alt="" loading="lazy" onerror="imgFallback(this)">'
       + '<div class="n-main"><div class="n-line"><b>' + escapeHtml(name) + "</b> "
       + escapeHtml(notifActionText(n)) + " " + objTitle + "</div>" + body
       + '<div class="n-time">' + escapeHtml(dmFmtTime(n.created_at)) + "</div></div>"
@@ -2035,7 +2037,8 @@ function sortPosts(list, sort){
 function plazaPosts(plaza){
   var st = plazaState[plaza];
   var cfg = PLAZAS[plaza];
-  var list = posts.filter(function(p){ return cfg.types.indexOf(p.type) >= 0; });
+  var personal = viewScope !== ""; // 我的/收藏/关注/作者等个人视图：跨板块展示全部类型
+  var list = personal ? posts.slice() : posts.filter(function(p){ return cfg.types.indexOf(p.type) >= 0; });
   if(viewScope === "history") list = loadHistory();
   var viewingMine = viewScope === "mine" || (viewScope === "author" && sbUser && String(profileUserId) === String(sbUser.id));
   if(viewingMine) list = minePosts.slice();
@@ -2043,7 +2046,7 @@ function plazaPosts(plaza){
   if(viewScope === "favs") list = list.filter(function(p){ return favPostIds.has(String(String(p.id).replace(/^sb-/, ""))); });
   if(viewScope === "follow") list = list.filter(function(p){ return p.author_id && followIds.has(String(p.author_id)); });
   if(viewScope === "author" && !viewingMine) list = list.filter(function(p){ return p.author_id && p.author_id === profileUserId; });
-  if(st.filter !== "all"){
+  if(!personal && st.filter !== "all"){
     if(cfg.subfilters){
       list = list.filter(function(p){
         var animated = isVideoUrl(p.url);
@@ -2095,11 +2098,11 @@ function skelHtml(n){
 }
 function cardHtml(p){
   var frame = p.cover
-    ? '<div class="frame"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '" loading="lazy">' + typeTag(p.type) +
+    ? '<div class="frame"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '" loading="lazy" onerror="imgFallback(this)">' + typeTag(p.type) +
       '<span class="like-tag">♥ ' + p.likes + "</span></div>"
     : '<div class="frame"><span class="ph">🖼️</span>' + typeTag(p.type) +
       '<span class="like-tag">♥ ' + p.likes + "</span></div>";
-  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="" loading="lazy">' : "";
+  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="" loading="lazy" onerror="imgFallback(this)">' : "";
   var desc = p.desc ? '<div class="desc">' + escapeHtml(p.desc) + "</div>" : "";
   var stats = '<div class="p-stats"><span>⬇ <b>' + p.downloads + "</b></span><span>★ <b>" + p.favs + "</b></span><span>👁 <b>" + (p.views || 0) + "</b></span></div>";
   var authorLink = p.author_id
@@ -2577,14 +2580,14 @@ function renderGallery(){
   var imgs = galleryImages(p);
   if(imgs.length < 2){
     var one = imgs[0];
-    return one ? '<div class="detail-cover"><img src="' + one + '" alt="' + escapeHtml(p.title) + '"></div>' : "";
+    return one ? '<div class="detail-cover"><img src="' + one + '" alt="' + escapeHtml(p.title) + '" onerror="imgFallback(this)"></div>' : "";
   }
   detailGalIdx = Math.max(0, Math.min(detailGalIdx, imgs.length - 1));
   var dots = imgs.map(function(_, i){
     return '<button class="gal-dot' + (i === detailGalIdx ? " on" : "") + '" data-i="' + i + '"></button>';
   }).join("");
   return '<div class="detail-gallery">' +
-    '<img id="d-gal-img" src="' + imgs[detailGalIdx] + '" alt="' + escapeHtml(p.title) + '">' +
+    '<img id="d-gal-img" src="' + imgs[detailGalIdx] + '" alt="' + escapeHtml(p.title) + '" onerror="imgFallback(this)">' +
     '<button class="gal-nav prev" id="d-gal-prev" aria-label="上一张">‹</button>' +
     '<button class="gal-nav next" id="d-gal-next" aria-label="下一张">›</button>' +
     '<div class="gal-dots">' + dots + "</div></div>";
@@ -2616,7 +2619,7 @@ function renderRelated(p){
   var rel = relatedPosts(p);
   if(!rel.length){ box.innerHTML = ""; return; }
   box.innerHTML = '<h4>相关作品</h4><div class="related-grid">' + rel.map(function(r){
-    var img = r.cover ? '<img src="' + r.cover + '" alt="' + escapeHtml(r.title) + '" loading="lazy">' : '<span class="ph">🖼️</span>';
+    var img = r.cover ? '<img src="' + r.cover + '" alt="' + escapeHtml(r.title) + '" loading="lazy" onerror="imgFallback(this)">' : '<span class="ph">🖼️</span>';
     return '<button class="related-card" data-id="' + escapeHtml(String(r.id)) + '">' +
       '<div class="rel-frame">' + img + '</div>' +
       '<div class="rel-title">' + escapeHtml(r.title) + "</div></button>";
@@ -2669,7 +2672,7 @@ function renderDetail(){
   var p = detailPost; if(!p) return;
   var cover = renderGallery();
   var video = isVideoUrl(p.url) ? '<video class="detail-video" controls preload="metadata" src="' + escapeHtml(p.url) + '"></video>' : "";
-  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="" loading="lazy">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
+  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
   var typeTag = TYPES[p.type] ? '<span class="type-tag" style="position:static;background:' + TYPES[p.type].color + '">' + TYPES[p.type].label + "</span>" : "";
   var canFollow = !!(sbUser && p.author_id && p.author_id !== sbUser.id && p.source === "supabase");
   var isOwner = !!(sbUser && p.author_id && String(p.author_id) === String(sbUser.id) && p.source === "supabase");
@@ -2822,7 +2825,7 @@ function renderComments(rows){
       if(c.author_id && !mentionCandidates.some(function(x){ return String(x.id) === String(c.author_id); })){
         mentionCandidates.push({ id: c.author_id, name: nm });
       }
-      var av = pf.avatar ? '<img class="avatar" src="' + pf.avatar + '" alt="" loading="lazy">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
+      var av = pf.avatar ? '<img class="avatar" src="' + pf.avatar + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
       var mine = !!(sbUser && String(c.author_id) === String(sbUser.id));
       var acts = [];
       if(SB_ENABLED && sbUser) acts.push('<button class="c-act" data-reply="' + c.id + '" data-name="' + escapeHtml(nm) + '">回复</button>');
@@ -3197,7 +3200,7 @@ function renderOverview(){
   if(!top.length){ hot.innerHTML = '<div class="comments-empty">暂无作品</div>'; return; }
   hot.innerHTML = top.map(function(p,i){
     const pr = p.profiles || {};
-    const cover = p.cover ? '<img class="hot-cover" src="'+escapeHtml(p.cover)+'" loading="lazy">' : '';
+    const cover = p.cover ? '<img class="hot-cover" src="'+escapeHtml(p.cover)+'" loading="lazy" onerror="imgFallback(this)">' : '';
     const score = admNum(p.likes) + " 赞 · " + admNum(p.favs) + " 藏 · " + admNum(p.views) + " 浏览";
     return '<div class="hot-item"><div class="rank">'+(i+1)+'</div>'+cover+
       '<div class="hot-who"><div class="hot-title">'+escapeHtml(p.title||"")+'</div>'+
@@ -3233,7 +3236,7 @@ function renderAdminPosts(){
     const statusPill = p.status === "public"
       ? '<span class="status-pill public">公开</span>' : '<span class="status-pill private">隐藏</span>';
     const cover = p.cover
-      ? '<img class="thumb" src="'+escapeHtml(p.cover)+'" loading="lazy" style="cursor:zoom-in" data-cover="'+escapeHtml(p.cover)+'">'
+      ? '<img class="thumb" src="'+escapeHtml(p.cover)+'" loading="lazy" style="cursor:zoom-in" data-cover="'+escapeHtml(p.cover)+'" onerror="imgFallback(this)">'
       : '<span class="thumb" style="display:inline-flex;align-items:center;justify-content:center;color:var(--muted)">无图</span>';
     const author = '<button class="author-link" data-author-id="'+p.author_id+'" data-author-name="'+escapeHtml(admName(pr))+'" data-author-avatar="'+escapeHtml(pr.avatar||"")+'" data-author-level="'+admNum(pr.level)+'">'+
       '<div class="who"><div class="sub" style="color:var(--text)">'+escapeHtml(p.title||"")+'</div><div class="sub">'+escapeHtml(admName(pr))+'</div></div></button>';
@@ -3272,7 +3275,7 @@ function renderAdminComments(){
     const pr = c.profiles || {};
     const postTitle = (c.posts && c.posts.title) || "—";
     const acts = '<button class="mini-btn danger" data-act="admin-comment-delete" data-id="'+c.id+'">删除</button>';
-    const av = pr.avatar ? '<img class="c-avatar" src="'+escapeHtml(pr.avatar)+'">' : '<img class="c-avatar" src="assets/logo.png">';
+    const av = pr.avatar ? '<img class="c-avatar" src="'+escapeHtml(pr.avatar)+'" onerror="imgFallback(this)">' : '<img class="c-avatar" src="assets/logo.png">';
     return '<tr><td class="sub">'+(i+1)+'</td>'
       + '<td class="c-body-cell">'+escapeHtml(c.body||"")+'</td>'
       + '<td><div class="who-row">'+av+'<div class="who"><div>'+escapeHtml(admName(pr))+'</div></div></div></td>'
@@ -3325,7 +3328,7 @@ function renderAdminUsers(){
   tb.innerHTML = list.map(function(u){
     const isMe = u.id === me;
     const st = u.banned ? '<span class="status-pill banned">已封禁</span>' : '<span class="status-pill public">正常</span>';
-    const av = u.avatar ? '<img class="u-avatar-mini" src="'+escapeHtml(u.avatar)+'">' : '<img class="u-avatar-mini" src="assets/logo.png">';
+    const av = u.avatar ? '<img class="u-avatar-mini" src="'+escapeHtml(u.avatar)+'" onerror="imgFallback(this)">' : '<img class="u-avatar-mini" src="assets/logo.png">';
     let acts;
     if(u.is_admin && !isMe){ acts = '<span class="sub">管理员</span>'; }
     else if(isMe){ acts = '<span class="sub">当前账号</span>'; }
@@ -3475,7 +3478,7 @@ bindAdminFilters();
     const v = coverIn.value.trim();
     if(!v){ pv.hidden = true; pv.innerHTML = ""; return; }
     pv.hidden = false;
-    pv.innerHTML = '<img src="'+escapeHtml(v)+'">';
+    pv.innerHTML = '<img src="'+escapeHtml(v)+'" onerror="this.onerror=null;this.style.display=\'none\'">';
   });
 })();
 

@@ -254,6 +254,12 @@ create policy "notifications: insert actor" on public.notifications for insert
 create policy "notifications: mark read" on public.notifications for update
   using (auth.uid() = recipient_id) with check (auth.uid() = recipient_id);
 
+-- 管理员跨主体读取通知 / 私信记录（后台核查用，仅读，不开放写）
+create policy "notifications: admin read all" on public.notifications
+  for select using (public.is_admin());
+create policy "messages: admin read all" on public.messages
+  for select using (public.is_admin());
+
 -- ----------------------------------------------------------------------------
 -- 基础角色授权：anon 公开读，authenticated 写；上方 RLS 策略再限定本人
 -- （新建表不会自动继承默认 GRANT，需手动授予 anon / authenticated）
@@ -322,6 +328,54 @@ end $$;
 
 create trigger favorites_sync after insert or delete on public.favorites
   for each row execute function public.sync_fav_count();
+
+-- ----------------------------------------------------------------------------
+-- 计数原子自增 RPC（避免前端读改写并发丢更新）；anon / authenticated 均可调用
+-- ----------------------------------------------------------------------------
+create or replace function public.bump_post_views(p_id uuid)
+returns void
+language sql security definer set search_path = public as $$
+  update public.posts set views = views + 1 where id = p_id;
+$$;
+grant execute on function public.bump_post_views(uuid) to anon, authenticated;
+
+create or replace function public.bump_post_downloads(p_id uuid)
+returns void
+language sql security definer set search_path = public as $$
+  update public.posts set downloads = downloads + 1 where id = p_id;
+$$;
+grant execute on function public.bump_post_downloads(uuid) to anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 服务端写限流：同一作者发帖 10s 内限一条、评论 8s 内限一条
+-- ----------------------------------------------------------------------------
+create or replace function public.rate_limit_post()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.posts
+             where author_id = new.author_id
+               and created_at > now() - interval '10 seconds') then
+    raise exception '发布太频繁，请稍后再试';
+  end if;
+  return new;
+end $$;
+
+create trigger posts_rate_limit before insert on public.posts
+  for each row execute function public.rate_limit_post();
+
+create or replace function public.rate_limit_comment()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.comments
+             where author_id = new.author_id
+               and created_at > now() - interval '8 seconds') then
+    raise exception '评论太快，请稍后再发';
+  end if;
+  return new;
+end $$;
+
+create trigger comments_rate_limit before insert on public.comments
+  for each row execute function public.rate_limit_comment();
 
 -- ============================================================================
 -- 存储桶：post-images 公共可读，登录用户可上传；仅本人可改/删自己的文件

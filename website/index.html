@@ -776,7 +776,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <section class="view" id="view-steam">
   <span class="eyebrow">Backgrounds</span>
   <h2>Steam 背景</h2>
-  <p class="lead">点数商店精选静态与动态个人资料背景，点击卡片预览封面，可前往点数商店获取。</p>
+  <p class="lead">点数商店动态个人资料背景精选，点击卡片预览封面，可前往点数商店获取。</p>
   <p class="plaza-stat" id="steam-stat"></p>
   <div class="plaza-bar">
     <div class="filter-bar" id="filter-steam"></div>
@@ -2158,8 +2158,9 @@ function skelHtml(n){
 function cardHtml(p){
   var remote = p.source === "remote";
   var likeTag = remote ? "" : '<span class="like-tag">♥ ' + p.likes + "</span>";
+  var coverLoading = remote ? "eager" : "lazy";
   var frame = p.cover
-    ? '<div class="frame"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '" loading="lazy" onerror="imgFallback(this)">' + typeTag(p.type) + likeTag + "</div>"
+    ? '<div class="frame"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '" loading="' + coverLoading + '" onerror="imgFallback(this)">' + typeTag(p.type) + likeTag + "</div>"
     : '<div class="frame"><span class="ph">🖼️</span>' + typeTag(p.type) + likeTag + "</div>";
   var desc = p.desc ? '<div class="desc">' + escapeHtml(p.desc) + "</div>" : "";
   if(remote){

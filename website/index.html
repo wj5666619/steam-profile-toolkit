@@ -448,6 +448,7 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .lightbox.open{display:flex}
 .lightbox img{max-width:min(90vw,900px);max-height:86vh;border-radius:16px;box-shadow:var(--shadow)}
 .lb-close{position:absolute;top:22px;right:26px;background:var(--glass);border:1px solid var(--line);color:#fff;width:38px;height:38px;border-radius:12px;font-size:18px}
+.lb-source{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:12px;font-size:13.5px;font-weight:600;text-decoration:none;box-shadow:var(--shadow)}
 
 footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--line-soft)}
 
@@ -775,25 +776,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <section class="view" id="view-steam">
   <span class="eyebrow">Backgrounds</span>
   <h2>Steam 背景</h2>
-  <p class="lead">静态与动态 Steam 个人资料背景，按风格与用途浏览。也可前往第三方背景库在线挑选，复制资源链接后回到桌面端「获取背景」下载。</p>
+  <p class="lead">点数商店精选静态与动态个人资料背景，点击卡片预览封面，可前往点数商店获取。</p>
   <p class="plaza-stat" id="steam-stat"></p>
-  <div class="lib-grid">
-    <a class="card repo-card lib-card" href="https://backgrounds.gallery/zh-cn" target="_blank" rel="noopener">
-      <h3>Backgrounds.Gallery</h3>
-      <p>社区投票精选排行，静态与动态背景按人气与风格分类。</p>
-      <div class="repo-meta"><span class="repo-link">在线浏览 →</span></div>
-    </a>
-    <a class="card repo-card lib-card" href="https://steamdesigntools.com/zh-CN/backgrounds" target="_blank" rel="noopener">
-      <h3>Steam Design Tools</h3>
-      <p>点数商店风格的个人资料背景库，含动态背景与主题分类。</p>
-      <div class="repo-meta"><span class="repo-link">在线浏览 →</span></div>
-    </a>
-    <a class="card repo-card lib-card" href="https://showcasemaker.com/en/backgrounds" target="_blank" rel="noopener">
-      <h3>Showcase Maker</h3>
-      <p>按所属游戏分类的静态 / 动态背景，附点数与类型标注。</p>
-      <div class="repo-meta"><span class="repo-link">在线浏览 →</span></div>
-    </a>
-  </div>
   <div class="plaza-bar">
     <div class="filter-bar" id="filter-steam"></div>
     <div class="bar-right">
@@ -1156,6 +1140,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <div class="lightbox" id="lightbox">
   <button class="lb-close" id="lb-close">×</button>
   <img id="lb-img" src="assets/logo.png" alt="预览">
+  <a id="lb-source" class="lb-source" target="_blank" rel="noopener" hidden>前往点数商店 ↗</a>
 </div>
 
 <script>
@@ -1248,6 +1233,10 @@ const PROJECTS = [
 ];
 
 const CHANGELOGS = [
+  {version:"v2.2.1", date:"2026-12-27", tags:["功能"], items:[
+    "官网「Steam 背景」页对接第三方点数商店背景库：服务端代理解析背景封面、名称、游戏与动态标识，站内网格直接预览，点开可前往点数商店获取。",
+    "背景页移除顶部三张第三方外链卡片，改为站内统一网格浏览；远程背景不参与社区收藏、详情与计数。"
+  ]},
   {version:"v2.2.0", date:"2026-12-27", tags:["功能","优化"], items:[
     "桌面端：作图坊特效面板新增「模糊」外观特效，可对单个图层做高斯虚化、半径可调；新增多图拼版与简介排版模板底座，供后续模板复用。",
     "官网：作品列表分页 + 「加载更多（剩余 N）」，首页新增热门标签云，点击直达对应标签筛选。",
@@ -1313,6 +1302,10 @@ let postsLoading = true;
 const PLAZA_PAGE_SIZE = 12;
 const plazaState = {};
 Object.keys(PLAZAS).forEach(function(p){ plazaState[p] = { filter:"all", sort:"recommend", q:"", page:1 }; });
+/* 第三方背景库远程条目（仅展示，不进社区 posts / 收藏 / 详情 / 计数） */
+let remoteBackgrounds = [];
+let remoteBgLoaded = false;
+let remoteBgLoading = false;
 let profileUserId = null;       // 作者主页正在查看的 author_id
 let profileAuthor = { name:"", avatar:"", level:0 };
 let minePosts = [];            // 当前用户自己的全部作品（含私密/草稿），仅本人可见
@@ -1442,6 +1435,27 @@ async function loadPosts(attempt){
     posts = []; window.__dataError = e;
   }
   postsLoading = false; renderAll();
+}
+
+/* 第三方背景库：拉取并映射为卡片模型；失败静默降级为空列表，不影响社区背景 */
+function remoteToItem(rb, i){
+  return {
+    source: "remote", id: "rb-" + i, title: rb.name || "背景",
+    cover: rb.cover || "", url: rb.url || "",
+    desc: rb.game || rb.points || "", likes: 0, favs: 0, downloads: 0, views: 0,
+    author: "", level: 0, type: "background", animated: !!rb.animated, video: rb.video || ""
+  };
+}
+async function loadRemoteBackgrounds(){
+  if(remoteBgLoaded || remoteBgLoading) return;
+  remoteBgLoading = true;
+  try{
+    const r = await fetch("/api/backgrounds");
+    if(!r.ok) throw new Error("http " + r.status);
+    const j = await r.json();
+    remoteBackgrounds = (j.items || []).map(remoteToItem);
+  }catch(_){ remoteBackgrounds = []; }
+  finally{ remoteBgLoading = false; remoteBgLoaded = true; renderPlaza("steam"); renderSteamStat(); }
 }
 
 /* 创作者等级：按作品数 / 累计下载聚合（0 新人 1 青铜 2 白银 3 黄金） */
@@ -2091,12 +2105,15 @@ function plazaPosts(plaza){
   if(!personal && st.filter !== "all"){
     if(cfg.subfilters){
       list = list.filter(function(p){
-        var animated = isVideoUrl(p.url);
+        var animated = p.source === "remote" ? !!p.animated : isVideoUrl(p.url);
         return st.filter === "animated" ? animated : !animated;
       });
     } else {
       list = list.filter(function(p){ return p.type === st.filter; });
     }
+  }
+  if(plaza === "steam" && !personal){
+    list = list.concat(remoteBackgrounds);
   }
   if(tagFilter) list = list.filter(function(p){ return (p.tags || []).indexOf(tagFilter) >= 0; });
   if(tagFilters.size) list = list.filter(function(p){
@@ -2139,13 +2156,17 @@ function skelHtml(n){
   return out;
 }
 function cardHtml(p){
+  var remote = p.source === "remote";
+  var likeTag = remote ? "" : '<span class="like-tag">♥ ' + p.likes + "</span>";
   var frame = p.cover
-    ? '<div class="frame"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '" loading="lazy" onerror="imgFallback(this)">' + typeTag(p.type) +
-      '<span class="like-tag">♥ ' + p.likes + "</span></div>"
-    : '<div class="frame"><span class="ph">🖼️</span>' + typeTag(p.type) +
-      '<span class="like-tag">♥ ' + p.likes + "</span></div>";
-  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="" loading="lazy" onerror="imgFallback(this)">' : "";
+    ? '<div class="frame"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '" loading="lazy" onerror="imgFallback(this)">' + typeTag(p.type) + likeTag + "</div>"
+    : '<div class="frame"><span class="ph">🖼️</span>' + typeTag(p.type) + likeTag + "</div>";
   var desc = p.desc ? '<div class="desc">' + escapeHtml(p.desc) + "</div>" : "";
+  if(remote){
+    var meta = '<div class="p-meta"><span class="author">第三方背景库 ↗</span></div>';
+    return frame + '<div class="body"><h3>' + escapeHtml(p.title) + "</h3>" + desc + meta + "</div>";
+  }
+  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="" loading="lazy" onerror="imgFallback(this)">' : "";
   var stats = '<div class="p-stats"><span>⬇ <b>' + p.downloads + "</b></span><span>★ <b>" + p.favs + "</b></span><span>👁 <b>" + (p.views || 0) + "</b></span></div>";
   var authorLink = p.author_id
     ? '<button class="author-link" data-author-id="' + p.author_id + '" data-author-name="' + escapeHtml(p.author) + '" data-author-avatar="' + escapeHtml(p.avatar || "") + '" data-author-level="' + p.level + '">' + avatar + '<span>' + escapeHtml(p.author) + "</span></button>"
@@ -2169,7 +2190,7 @@ function buildItem(p, idx){
       return;
     }
     if(p.source === "supabase"){ openDetail(p); }
-    else if(p.cover){ openLightbox(p.cover, p.title); }
+    else if(p.cover){ openLightbox(p.cover, p.title, p.url); }
     else if(p.url && p.url !== "#"){ window.open(p.url, "_blank", "noopener"); }
   });
   return item;
@@ -2181,7 +2202,7 @@ function renderPlaza(plaza){
   var st = plazaState[plaza];
   var moreBox = el("more-" + plaza);
   var list = plazaPosts(plaza);
-  if(posts.length === 0){
+  if(posts.length === 0 && plaza !== "steam"){
     var err = window.__dataError;
     if(err){
       grid.innerHTML = '<div class="c-empty error"><div class="big">⚠️</div><div>作品加载失败（' + escapeHtml(err.message) + "）。</div>" +
@@ -2203,8 +2224,9 @@ function renderPlaza(plaza){
     else if(viewScope === "mine") emptyText = "你还没有发布作品。";
     else if(viewScope === "favs") emptyText = "还没有收藏的作品。";
     else if(viewScope === "history") emptyText = "还没有浏览记录，去商店逛逛吧。";
-    else if(viewScope === "author") emptyText = "该作者暂无作品。";
-    else if(plaza === "steam") emptyText = "还没有社区分享的背景；可先去上方第三方背景库在线挑选，复制链接后回到桌面端「获取背景」下载。";
+    else if(plaza === "author") emptyText = "该作者暂无作品。";
+    if(plaza === "steam" && remoteBgLoading){ grid.innerHTML = skelHtml(6); if(moreBox) moreBox.hidden = true; return; }
+    if(plaza === "steam") emptyText = "背景库暂时加载失败，稍后再来；社区分享的背景也会收录在这里。";
     grid.innerHTML = '<div class="c-empty"><div class="big">🖼️</div><div>' + emptyText + "</div></div>";
     if(moreBox) moreBox.hidden = true;
     return;
@@ -2227,12 +2249,12 @@ function renderPlaza(plaza){
 function renderSteamStat(){
   var el = document.getElementById("steam-stat");
   if(!el) return;
-  var all = posts.filter(function(p){ return p.type === "background"; });
-  var total = all.length;
-  if(!total){ el.textContent = "社区背景收录后会在这里展示"; return; }
-  var animated = all.filter(function(p){ return isVideoUrl(p.url); }).length;
+  var remote = remoteBackgrounds;
+  var total = remote.length;
+  if(!total){ el.textContent = "背景库收录后会在这里展示"; return; }
+  var animated = remote.filter(function(r){ return r.animated; }).length;
   var static = total - animated;
-  el.innerHTML = "已收录 <b>" + total + "</b> 款背景 · 静态 <b>" + static + "</b> / 动态 <b>" + animated + "</b>";
+  el.innerHTML = "点数商店 <b>" + total + "</b> 款背景 · 静态 <b>" + static + "</b> / 动态 <b>" + animated + "</b>";
 }
 function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); renderSteamStat(); syncFollowStats(); renderHomeTagCloud(); }
 
@@ -2425,7 +2447,12 @@ CHANGELOGS.slice(0, 5).forEach(function(v){
 });
 
 var lightbox = el("lightbox");
-function openLightbox(src, cap){ el("lb-img").src = src; lightbox.classList.add("open"); }
+function openLightbox(src, cap, url){
+  el("lb-img").src = src;
+  const srcLink = el("lb-source");
+  if(url){ srcLink.href = url; srcLink.hidden = false; } else { srcLink.hidden = true; }
+  lightbox.classList.add("open");
+}
 el("lb-close").addEventListener("click", function(){ lightbox.classList.remove("open"); });
 lightbox.addEventListener("click", function(e){ if(e.target === lightbox) lightbox.classList.remove("open"); });
 document.addEventListener("keydown", function(e){
@@ -3176,6 +3203,7 @@ function showView(name){
     a.classList.toggle("active", a.dataset.view === name);
   });
   if(name === "admin") adminLoad();
+  if(name === "steam") loadRemoteBackgrounds();
 }
 /* 后台隐藏入口：仅通过路径 /guanliyuan（管理员拼音）或别名 /admin、hash #admin 进入，界面菜单不露出 */
 var ADMIN_PATHS = ["/guanliyuan", "/admin"];

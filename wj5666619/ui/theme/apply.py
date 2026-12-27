@@ -121,6 +121,7 @@ def build_global_qss(t):
         "muted": t["muted"],
         "acc": t["accent"],
         "acc_light": t["accent_light"],
+        "acc_2": t.get("accent_2", t["accent"]),
         # 三层透明度：faint 最淡（次要区域）、veil 常规、edge 描边
         "faint": alpha(t["text"], 0.035),
         "veil": alpha(t["text"], 0.055),
@@ -153,7 +154,7 @@ QGroupBox {
                                 stop:0 %(veil2)s, stop:0.55 %(veil)s, stop:1 %(faint)s);
     border: 1px solid %(edge)s;
     border-top: 1px solid %(sheen)s;
-    border-radius: 14px;
+    border-radius: 16px;
     margin-top: 15px;
     padding: 9px 10px 9px 10px;
 }
@@ -166,7 +167,7 @@ QGroupBox::title {
     color: %(acc_light)s;
     background-color: %(panel)s;
     border: 1px solid %(edge)s;
-    border-radius: 9px;
+    border-radius: 10px;
     font-size: 9pt;
 }
 /* 卡片里再套的卡片（自定义贴图 / 导出选项 这类）不当主角：
@@ -212,7 +213,7 @@ QPushButton:disabled { background: %(faint)s; color: %(muted)s; border: 1px soli
 /* 主操作按钮：实心强调渐变，与玻璃描边的次要按钮拉开层级 */
 QPushButton[role="primary"] {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                                stop:0 %(acc_light)s, stop:1 %(acc)s);
+                                stop:0 %(acc)s, stop:1 %(acc_2)s);
     color: %(on_accent)s;
     border: none;
     font-weight: bold;
@@ -243,7 +244,7 @@ QTextEdit, QPlainTextEdit, QListWidget {
     background: %(input_soft)s;
     color: %(text)s;
     border: 1px solid %(edge)s;
-    border-radius: 9px;
+    border-radius: 10px;
     padding: 3px 8px;
     min-height: 18px;
     selection-background-color: %(acc_mid)s;

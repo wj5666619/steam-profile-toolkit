@@ -57,7 +57,8 @@ THEMES = {
         # 液体琉璃：深琉璃底 + 极光青/紫强调，半透明叠层叠出通透折射感。
         "name": "液体琉璃", "window": "#0e1622", "panel": "#152233",
         "input": "#0a121c", "text": "#e8f1f8", "muted": "#8fb0c6",
-        "accent": "#4fd1e6", "accent_light": "#9beaff", "border": "#2f5568",
+        "accent": "#4fd1e6", "accent_light": "#9beaff", "accent_2": "#a78bfa",
+        "border": "#2f5568",
         "button": "#16263a", "button_hover": "#1f3550",
         "button_active": "#2b6f86", "on_accent": "#06202a",
     },

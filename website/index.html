@@ -2493,7 +2493,18 @@ el("u-mine").addEventListener("click", function(){
   closeUserDrop(); showView("profile"); renderAll();
 });
 el("u-favs").addEventListener("click", function(){
-  viewScope = "favs"; closeUserDrop(); showView("works"); renderAll();
+  if(!sbUser){ openAuth("signin"); return; }
+  profileUserId = sbUser.id;
+  profileAuthor = {
+    name: (sbProfile && (sbProfile.nickname || sbProfile.username)) || "me",
+    avatar: (sbProfile && sbProfile.avatar) || "",
+    level: (sbProfile && sbProfile.level) || 0,
+    bio: (sbProfile && sbProfile.bio) || "",
+    status: (sbProfile && sbProfile.status) || ""
+  };
+  viewScope = "favs";
+  renderProfile();
+  closeUserDrop(); showView("profile"); renderAll();
 });
 el("u-messages").addEventListener("click", function(){
   closeUserDrop(); openDm();

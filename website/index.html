@@ -164,20 +164,18 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .msg-badge{margin-left:auto;min-width:19px;height:19px;padding:0 6px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 .msg-badge[hidden]{display:none}
 
-/* ===================== 首页公告条 ===================== */
-.announce{display:flex;gap:13px;align-items:flex-start;margin-bottom:26px;padding:15px 17px;border-radius:var(--r-lg);
-  background:var(--panel-bg);border:1px solid var(--line);box-shadow:var(--lift-shadow)}
-.announce-ic{font-size:20px;line-height:1.45;flex:none}
-.announce-body{flex:1;min-width:0}
-.announce-title{font-weight:700;font-size:14px;margin-bottom:3px}
-.announce-text{font-size:13px;color:var(--muted)}
-.announce-channels{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:9px}
-.announce-channels a{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--acc-light)}
-.announce-channels a:hover{text-decoration:underline}
-.announce-qq{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
-.announce-qq img{width:36px;height:35px;border-radius:9px;border:1px solid var(--line);object-fit:cover;background:#fff}
-.announce-close{margin-left:auto;flex:none;background:transparent;border:none;color:var(--muted);font-size:15px;padding:4px 7px;border-radius:8px;line-height:1}
-.announce-close:hover{color:var(--text);background:var(--glass-2)}
+/* ===================== 通知：公告/反馈面板 ===================== */
+.notif-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.notif-head h3{margin-bottom:0}
+.notif-clear{flex:none}
+.notif-announce{padding:15px 16px;border-radius:var(--r-lg);background:var(--glass);border:1px solid var(--line-soft);margin-bottom:14px}
+.notif-announce .announce-title{font-weight:700;font-size:14px;margin-bottom:4px}
+.notif-announce .announce-text{font-size:13px;color:var(--muted)}
+.notif-channels{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.notif-channels a{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--acc-light)}
+.notif-channels a:hover{text-decoration:underline}
+.notif-qq{display:inline-flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.notif-qq img{width:120px;height:117px;border-radius:12px;border:1px solid var(--line);object-fit:cover;background:#fff}
 
 /* ===================== 布局与板块 ===================== */
 section{padding:clamp(48px,8vw,96px) clamp(18px,5vw,56px);max-width:1180px;margin:0 auto}
@@ -544,19 +542,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 
 <!-- ===================== 视图：首页 ===================== -->
 <section class="view active" id="view-home">
-  <div class="announce" id="announce">
-    <div class="announce-ic">📢</div>
-    <div class="announce-body">
-      <div class="announce-title">公告</div>
-      <div class="announce-text">欢迎来到本站。如发现网站或软件出现 bug、无反应，可通过以下渠道反馈：</div>
-      <div class="announce-channels">
-        <span class="announce-qq" title="QQ 群二维码"><img src="assets/qq-group.png" alt="QQ 群二维码">QQ 群</span>
-        <a href="https://t.me/wj5666619" target="_blank" rel="noopener">✈️ 电报群</a>
-        <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">🐙 GitHub</a>
-      </div>
-    </div>
-    <button class="announce-close" id="announce-close" aria-label="关闭公告">✕</button>
-  </div>
   <div class="hero-topbar">
     <div class="hero-text">
       <h1>打造你的 <span class="grad">Steam 主页</span></h1>
@@ -905,7 +890,19 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <div class="modal-mask" id="notif-mask">
   <div class="modal">
     <button class="modal-close" data-close="notif-mask">×</button>
-    <h3>通知</h3>
+    <div class="notif-head">
+      <h3>通知</h3>
+      <button class="btn ghost sm notif-clear" id="notif-clear">清空红点</button>
+    </div>
+    <div class="notif-announce">
+      <div class="announce-title">📢 公告 / 反馈渠道</div>
+      <div class="announce-text">欢迎来到本站。如发现网站或软件出现 bug、无反应，可通过以下渠道反馈：</div>
+      <div class="notif-channels">
+        <span class="notif-qq" title="QQ 群二维码"><img src="assets/qq-group.png" alt="QQ 群二维码">QQ 群</span>
+        <a href="https://t.me/wj5666619" target="_blank" rel="noopener">✈️ 电报群</a>
+        <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">🐙 GitHub</a>
+      </div>
+    </div>
     <div class="follow-list" id="notif-list"></div>
   </div>
 </div>
@@ -1503,6 +1500,12 @@ function updateNotifBadge(){
   var n = notifRows.filter(function(x){ return !x.read; }).length;
   var b = el("notif-badge");
   if(n > 0){ b.hidden = false; b.textContent = n > 99 ? "99+" : n; } else { b.hidden = true; }
+}
+/* 一键清空红点：把未读通知标记已读，不删除记录 */
+async function clearNotifBadge(){
+  await sbMarkNotificationsRead();
+  notifRows.forEach(function(r){ r.read = true; });
+  updateNotifBadge();
 }
 async function refreshNotifBadge(){
   if(!sbUser){ notifRows = []; updateNotifBadge(); return; }
@@ -2663,6 +2666,7 @@ el("u-history").addEventListener("click", function(){
   closeUserDrop(); showView("profile"); renderAll();
 });
 el("u-notif").addEventListener("click", function(){ openNotif(); });
+el("notif-clear").addEventListener("click", clearNotifBadge);
 el("u-edit").addEventListener("click", function(e){
   e.stopPropagation(); closeUserDrop(); openProfileEdit();
 });
@@ -3152,19 +3156,6 @@ el("admin-code").addEventListener("keydown", function(e){ if(e.key === "Enter") 
   }, { threshold:.12, rootMargin:"0px 0px -8% 0px" });
   revealEls.forEach(function(el){ io.observe(el); });
   window.__revealIo = io;
-})();
-
-/* 公告条：本次会话可关闭，刷新后恢复显示 */
-(function(){
-  var box = el("announce"), close = el("announce-close");
-  if(!box) return;
-  var closed = false;
-  try{ closed = sessionStorage.getItem("announce_closed") === "1"; }catch(e){}
-  if(closed) box.style.display = "none";
-  if(close) close.addEventListener("click", function(){
-    box.style.display = "none";
-    try{ sessionStorage.setItem("announce_closed", "1"); }catch(e){}
-  });
 })();
 
 /* ===================== 启动 ===================== */

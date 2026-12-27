@@ -45,7 +45,7 @@ $Headers = @{ Authorization = "Bearer $Token"; "Content-Type" = "application/jso
 # --- 收集站点文件（排除后端 SQL 与缓存） ---
 $files = Get-ChildItem -LiteralPath $Source -Recurse -File | Where-Object {
     $rel = $_.FullName.Substring($Source.Length + 1)
-    $_.Extension.ToLower() -notin @(".pyc", ".log") -and -not $rel.StartsWith("supabase\")
+    $_.Extension.ToLower() -notin @(".pyc", ".log") -and -not $rel.StartsWith("supabase\") -and -not $rel.StartsWith(".wrangler\")
 } | Sort-Object FullName
 
 Write-Host ("site files: " + $files.Count)

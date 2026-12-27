@@ -42,6 +42,30 @@ class FakeOpener:
         return FakeResp(self._raw)
 
 
+class _StatefulResp:
+    """首字节返回 raw，其后返回空，配合 download_to 的读循环收尾。"""
+
+    def __init__(self, raw):
+        self._raw = raw
+        self._first = True
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def read(self, n=-1):
+        if self._first:
+            self._first = False
+            return self._raw
+        return b""
+
+
+def _stateful_opener(raw):
+    return lambda: type("O", (), {"open": lambda *a, **k: _StatefulResp(raw)})()
+
+
 def _webp_bytes():
     im = Image.new("RGB", (64, 48), (79, 209, 230))
     buf = io.BytesIO()
@@ -208,6 +232,36 @@ class AvatarCache(unittest.TestCase):
         out = client.download_to("https://example.com/pkg.neko", dest)
         self.assertTrue(os.path.isfile(out))
         self.assertEqual(Path(out).read_bytes(), b"neko-bytes")
+
+    def test_download_to_bumps_rpc_with_post_id(self):
+        calls = []
+        client._opener = _stateful_opener(b"neko-bytes")
+        orig = client._request
+        client._request = lambda method, url, payload=None, **k: (
+            calls.append((method, url, payload)), None)[1]
+        try:
+            dest = os.path.join(self.tmp.name, "pkg.neko")
+            client.download_to("https://example.com/pkg.neko", dest, post_id="p1")
+        finally:
+            client._request = orig
+        self.assertTrue(os.path.isfile(dest))
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0], "POST")
+        self.assertIn("rpc/bump_post_downloads", calls[0][1])
+        self.assertEqual(calls[0][2], {"p_id": "p1"})
+
+    def test_download_to_skips_rpc_without_post_id(self):
+        calls = []
+        client._opener = _stateful_opener(b"neko-bytes")
+        orig = client._request
+        client._request = lambda method, url, payload=None, **k: (
+            calls.append((method, url, payload)), None)[1]
+        try:
+            dest = os.path.join(self.tmp.name, "pkg2.neko")
+            client.download_to("https://example.com/pkg.neko", dest)
+        finally:
+            client._request = orig
+        self.assertEqual(calls, [])
 
 
 if __name__ == "__main__":

@@ -25,7 +25,9 @@ def public_profile(value):
     v = str(value or "").strip().rstrip("/")
     if not v:
         return None
-    if v.startswith("steamcommunity.com"):
+    if re.fullmatch(r"[0-9]{17}", v):
+        v = "https://steamcommunity.com/profiles/" + v
+    elif v.startswith("steamcommunity.com"):
         v = "https://" + v
     elif v.startswith(("id/", "profiles/")):
         v = "https://steamcommunity.com/" + v

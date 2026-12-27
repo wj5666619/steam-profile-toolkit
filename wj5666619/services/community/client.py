@@ -424,7 +424,22 @@ def publish_post(title, body, ptype="artwork", tags=None, url="",
     return (row or {}).get("id")
 
 
-def download_to(file_url, dest_path):
+def _rpc_silent(name, payload):
+    """静默调用无返回值 RPC；失败不抛出，计数不能影响主流程。"""
+    try:
+        _request("POST", f"{SUPABASE_URL}/rest/v1/rpc/{name}", payload)
+    except Exception:
+        pass
+
+
+def bump_downloads(post_id):
+    """下载计数原子 +1；后端 RPC 未部署时静默忽略。"""
+    if not post_id:
+        return
+    _rpc_silent("bump_post_downloads", {"p_id": post_id})
+
+
+def download_to(file_url, dest_path, post_id=None):
     """下载社区文件（模板包 / 图片）到本地路径；返回落盘路径。"""
     if not file_url:
         raise RuntimeError("下载链接为空")
@@ -435,4 +450,5 @@ def download_to(file_url, dest_path):
             if not chunk:
                 break
             f.write(chunk)
+    bump_downloads(post_id)
     return dest_path

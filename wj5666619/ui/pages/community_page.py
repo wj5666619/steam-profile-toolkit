@@ -163,8 +163,14 @@ class CommunityPageMixin:
         self._community_posts = []
         self._community_list_worker = None
         self._community_action_worker = None
+        self._community_loaded = False
         self._community_refresh_status()
         return page
+
+    def _community_ensure_loaded(self):
+        """首次切到社区页时自动拉一次列表；之后手动刷新，避免来回切换重复联网。"""
+        if not self._community_loaded:
+            self._community_refresh()
 
     # ------------------------------------------------------------ 状态 ----
     def _community_refresh_status(self):
@@ -198,6 +204,7 @@ class CommunityPageMixin:
     def _community_on_list(self, posts):
         self._community_list_worker = None
         self.btn_community_refresh.setEnabled(True)
+        self._community_loaded = True
         self._community_posts = posts or []
         self._community_render(self._community_posts)
         self._community_refresh_status()
@@ -302,7 +309,8 @@ class CommunityPageMixin:
         if old is not None and old.isRunning():
             return
         self.btn_community_download.setEnabled(False)
-        self._community_action_worker = CommunityActionWorker("download", url=url, dest=dest)
+        self._community_action_worker = CommunityActionWorker(
+            "download", url=url, dest=dest, post_id=p.get("id"))
         self._community_action_worker.done.connect(self._community_on_download_done)
         self._community_action_worker.fail.connect(self._community_on_download_fail)
         self._community_action_worker.start()

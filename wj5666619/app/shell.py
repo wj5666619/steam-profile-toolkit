@@ -495,6 +495,8 @@ class ShellMixin:
             self.upload_substack.setCurrentIndex(0)
         in_studio = self.stack.currentWidget() is self.studio_page
         self.btn_studio_tab.setChecked(in_studio)
+        if self.stack.currentWidget() is getattr(self, "community_page", None):
+            self._community_ensure_loaded()
         self._sync_studio_preview()
 
     def closeEvent(self, event):

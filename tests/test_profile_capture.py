@@ -21,6 +21,8 @@ def test_public_profile_normalizes():
     assert public_profile("steamcommunity.com/id/EN54188") == \
         "https://steamcommunity.com/id/EN54188"
     assert public_profile("id/EN54188") == "https://steamcommunity.com/id/EN54188"
+    assert public_profile("76561199528671569") == \
+        "https://steamcommunity.com/profiles/76561199528671569"
 
 
 def test_public_profile_rejects_invalid():
@@ -28,6 +30,8 @@ def test_public_profile_rejects_invalid():
     assert public_profile("https://steamcommunity.com/settings") is None
     assert public_profile("https://steamcommunity.com/id/abc!") is None
     assert public_profile("https://example.com/id/EN54188") is None
+    assert public_profile("7656119952867156") is None
+    assert public_profile("765611995286715690") is None
 
 
 def _mock_driver():

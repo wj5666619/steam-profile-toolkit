@@ -2449,6 +2449,13 @@ async function bumpViews(){
   try{
     const sb = await getSb();
     const pid = String(p.id).replace(/^sb-/, "");
+    // 优先服务端原子自增 RPC；RPC 未部署时回退前端读改写（并发可能丢更新）。
+    const rpc = await sb.rpc("bump_post_views", { p_id: pid });
+    if(!rpc.error){
+      p.views = (p.views || 0) + 1;
+      const v = el("d-views-cnt"); if(v) v.textContent = p.views;
+      return;
+    }
     const nv = (p.views || 0) + 1;
     await sb.from("posts").update({ views: nv }).eq("id", pid);
     p.views = nv;
@@ -2460,6 +2467,8 @@ async function bumpDownloads(){
   try{
     const sb = await getSb();
     const pid = String(p.id).replace(/^sb-/, "");
+    const rpc = await sb.rpc("bump_post_downloads", { p_id: pid });
+    if(!rpc.error){ p.downloads = (p.downloads || 0) + 1; return; }
     const nv = (p.downloads || 0) + 1;
     await sb.from("posts").update({ downloads: nv }).eq("id", pid);
     p.downloads = nv;

@@ -75,7 +75,8 @@ class CommunityActionWorker(QThread):
             elif self.action == "fav":
                 result = client.toggle_fav(self.payload["post_id"])
             elif self.action == "download":
-                result = client.download_to(self.payload["url"], self.payload["dest"])
+                result = client.download_to(
+                    self.payload["url"], self.payload["dest"], self.payload.get("post_id"))
             elif self.action == "publish":
                 result = client.publish_post(**self.payload)
             else:

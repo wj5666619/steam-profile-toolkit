@@ -2476,7 +2476,18 @@ el("u-feed").addEventListener("click", function(){
   viewScope = "follow"; closeUserDrop(); showView("works"); renderAll();
 });
 el("u-mine").addEventListener("click", function(){
-  viewScope = "mine"; closeUserDrop(); showView("works"); renderAll();
+  if(!sbUser){ openAuth("signin"); return; }
+  profileUserId = sbUser.id;
+  profileAuthor = {
+    name: (sbProfile && (sbProfile.nickname || sbProfile.username)) || "me",
+    avatar: (sbProfile && sbProfile.avatar) || "",
+    level: (sbProfile && sbProfile.level) || 0,
+    bio: (sbProfile && sbProfile.bio) || "",
+    status: (sbProfile && sbProfile.status) || ""
+  };
+  viewScope = "mine";
+  renderProfile();
+  closeUserDrop(); showView("profile"); renderAll();
 });
 el("u-favs").addEventListener("click", function(){
   viewScope = "favs"; closeUserDrop(); showView("works"); renderAll();

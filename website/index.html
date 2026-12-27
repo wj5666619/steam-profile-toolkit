@@ -204,13 +204,19 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .lead{color:var(--muted);max-width:640px;font-size:16px}
 
 /* ===================== 首页 Hero ===================== */
+.hero-topbar{display:flex;align-items:center;justify-content:space-between;gap:24px 32px;flex-wrap:wrap;margin-bottom:clamp(28px,4vw,44px)}
+.hero-text{max-width:640px}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;
+  background:var(--glass);border:1px solid var(--line-soft);color:var(--acc-light);
+  font-size:12.5px;font-weight:700;letter-spacing:.08em;margin-bottom:18px}
 .hero-topbar h1 .grad{background:linear-gradient(120deg,var(--acc-light),var(--acc) 45%,var(--acc-2));
   -webkit-background-clip:text;background-clip:text;color:transparent}
-.hero-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px 22px;flex-wrap:wrap;margin-bottom:22px}
-.hero-text{max-width:640px}
-.hero-text .lead{margin-top:12px}
-.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
-.hero-topbar h1{font-size:clamp(26px,4vw,38px);font-weight:900;line-height:1.15;letter-spacing:-.01em;text-shadow:0 2px 24px rgba(6,12,20,.55)}
+.hero-topbar h1{font-size:clamp(30px,4.4vw,42px);font-weight:900;line-height:1.14;letter-spacing:-.015em;text-shadow:0 2px 24px rgba(6,12,20,.55)}
+.hero-text .lead{margin-top:14px;max-width:520px;font-size:16.5px}
+.hero-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.hero-chips span{padding:6px 12px;border-radius:var(--r-sm);background:var(--glass);border:1px solid var(--line-soft);
+  font-size:12.5px;color:var(--muted)}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
 .hero-topbar .btn{margin-left:0}
 
 /* ===================== 广场工具栏 ===================== */
@@ -593,14 +599,19 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .sc-card-foot b{color:#e8d9bf;font-size:20px;display:block}
 
 /* ===================== Hero 视觉平衡 ===================== */
-.hero-visual{position:relative;flex:none;width:min(300px,38vw);aspect-ratio:4/3;border-radius:var(--r-xl);
+.hero-visual{position:relative;flex:none;width:min(320px,38vw);aspect-ratio:4/3;border-radius:var(--r-xl);
   border:1px solid var(--line);background:var(--panel-bg);backdrop-filter:blur(18px);
   display:grid;place-items:center;box-shadow:var(--shadow);overflow:hidden}
 .hero-visual::before{content:"";position:absolute;inset:0;background:
   radial-gradient(120% 120% at 20% 0%, rgba(79,209,230,.18), transparent 55%),
   radial-gradient(120% 120% at 90% 100%, rgba(167,139,250,.20), transparent 55%)}
-.hero-visual .hv-logo{width:54%;filter:drop-shadow(0 16px 30px rgba(0,0,0,.4));position:relative}
-.hero-visual .hv-badge{position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:7px;
+.hero-visual::after{content:"";position:absolute;width:62%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle, rgba(79,209,230,.22), transparent 65%);filter:blur(12px)}
+.hero-visual .hv-logo{width:54%;filter:drop-shadow(0 16px 30px rgba(0,0,0,.4));position:relative;z-index:1;
+  animation:hv-float 3.4s ease-in-out infinite}
+@keyframes hv-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.hero-visual .hv-logo{animation:none}}
+.hero-visual .hv-badge{position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:7px;z-index:1;
   padding:7px 12px;border-radius:11px;background:rgba(6,12,20,.55);border:1px solid var(--line-soft);
   font-size:12px;color:var(--muted);backdrop-filter:blur(8px)}
 .hero-visual .hv-badge b{color:var(--text);font-weight:700}
@@ -699,10 +710,15 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <section class="view active" id="view-home">
   <div class="hero-topbar">
     <div class="hero-text">
+      <span class="hero-eyebrow">Steam 主页美化社区</span>
       <h1>打造你的 <span class="grad">Steam 主页</span></h1>
-      <p class="lead">背景切割、GIF 压缩、五等分展柜、AI 抠图、主页截图与一键上传，一套桌面工具箱覆盖美化全流程。</p>
+      <p class="lead">从背景、展柜到简介排版，一套桌面工具箱加上玩家分享的模板与成品，把个人主页做成你想要的样子。</p>
+      <div class="hero-chips">
+        <span>背景切割</span><span>GIF 转换</span><span>五等分展柜</span><span>AI 抠图</span><span>一键上传</span>
+      </div>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">下载客户端</a>
+        <a class="btn ghost" href="#works" data-view="works">逛逛作品</a>
       </div>
     </div>
     <div class="hero-visual" aria-hidden="true">

@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -93,6 +94,51 @@ class AvatarCache(unittest.TestCase):
         client._opener = lambda: FakeOpener(_webp_bytes())
         client._download_avatar("https://example.com/avatar.webp")
         self.assertFalse(os.path.exists(old))
+        self.assertIsNotNone(client.cached_avatar_file())
+
+    def _seed_session(self, **overrides):
+        sess = {
+            "token": "old", "refresh": "rt", "user_id": "u", "email": "a@b.c",
+            "nickname": "en", "avatar_url": "https://example.com/avatar.webp",
+            "avatar_path": "", "level": 0,
+        }
+        sess.update(overrides)
+        client.preference.set_pref(client.SESSION_KEY, sess)
+        return sess
+
+    def test_refresh_falls_back_to_stored_avatar_when_profile_fails(self):
+        # 资料拉取失败时，头像直链是 public 资源、不依赖登录态，仍要重建缓存。
+        client._opener = lambda: FakeOpener(_webp_bytes())
+        self._seed_session()
+
+        def fake_request(*_args, **_kwargs):
+            raise RuntimeError("profile 拉取失败")
+
+        client._request = fake_request
+        out = client.refresh_profile()
+        self.assertIsNotNone(client.cached_avatar_file())
+        self.assertTrue(out["avatar_path"])
+
+    def test_refresh_renews_token_on_401(self):
+        calls = {"n": 0}
+
+        def fake_request(method, url, payload=None, token=None, timeout=15):
+            calls["n"] += 1
+            if "/profiles" in url:
+                if calls["n"] == 1:
+                    raise urllib.error.HTTPError(url, 401, "unauth", {}, io.BytesIO())
+                return [{"username": "en666", "nickname": "en",
+                         "avatar": "https://example.com/a.webp", "level": 0}]
+            if "grant_type=refresh_token" in url:
+                return {"access_token": "NEW", "refresh_token": "rt2"}
+            raise AssertionError("unexpected request: " + url)
+
+        client._request = fake_request
+        client._opener = lambda: FakeOpener(_webp_bytes())
+        self._seed_session()
+        out = client.refresh_profile()
+        self.assertEqual(out["token"], "NEW")
+        self.assertEqual(out["refresh"], "rt2")
         self.assertIsNotNone(client.cached_avatar_file())
 
 

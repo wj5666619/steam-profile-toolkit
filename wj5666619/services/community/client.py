@@ -82,14 +82,16 @@ def cached_avatar_file():
 
 
 def _download_avatar(url):
-    """下载头像并统一转存为 PNG 缓存；失败返回 None，不清空既有缓存。
+    """下载头像并缓存到本机；失败返回 None，不清空既有缓存。
 
-    原图可能是 webp / jpg / gif：打包后 Qt 图片插件若缺失对应解码器，
-    原始格式落盘会被 QPixmap 判为空白。这里用 Pillow 解码校验后重存为最稳的 PNG。
+    优先用 Pillow 解码校验后重存为最稳的 PNG；若 PNG 写出失败，再退回把原始
+    字节按原扩展名落盘，由 QPixmap 按原格式直读（qwebp / qjpeg 插件已随包内置）。
+    内容无法识别为图片时不落盘，返回 None。
     """
     if not url:
         return None
-    dest = avatar_cache_base() + ".png"
+    raw = None
+    image = None
     try:
         with _opener().open(url, timeout=20) as resp:
             raw = resp.read(2 * 1024 * 1024)
@@ -99,7 +101,12 @@ def _download_avatar(url):
         image.load()
         if image.mode not in ("RGB", "RGBA"):
             image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
-        old = cached_avatar_file()
+    except Exception:
+        return None
+
+    dest = avatar_cache_base() + ".png"
+    old = cached_avatar_file()
+    try:
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         with open(dest, "wb") as f:
             image.save(f, "PNG")
@@ -110,7 +117,22 @@ def _download_avatar(url):
                 pass
         return dest
     except Exception:
-        return None
+        try:
+            ext = os.path.splitext(url.split("?")[0])[1].lower()
+            if ext not in _AVATAR_EXTS:
+                ext = ".png"
+            raw_dest = avatar_cache_base() + ext
+            os.makedirs(os.path.dirname(raw_dest), exist_ok=True)
+            with open(raw_dest, "wb") as f:
+                f.write(raw)
+            if old and old != raw_dest:
+                try:
+                    os.remove(old)
+                except OSError:
+                    pass
+            return raw_dest
+        except OSError:
+            return None
 
 
 def _fetch_profile(token, uid):
@@ -177,23 +199,69 @@ def current_session():
     return s if isinstance(s, dict) and s.get("token") else None
 
 
+def _renew_token(session):
+    """用 refresh_token 换新 access_token；成功写回 session 并返回新 token，失败返回 None。
+
+    Supabase access_token 有时效，过期后受保护接口返回 401；refresh_token 长期有效，
+    可静默换新，避免用户重新登录。
+    """
+    rt = session.get("refresh")
+    if not rt:
+        return None
+    try:
+        auth = _request(
+            "POST",
+            f"{SUPABASE_URL}/auth/v1/token?grant_type=refresh_token",
+            {"refresh_token": rt},
+        )
+        token = (auth or {}).get("access_token")
+        if not token:
+            return None
+        session["token"] = token
+        session["refresh"] = (auth or {}).get("refresh_token", rt)
+        return token
+    except Exception:
+        return None
+
+
 def refresh_profile():
-    """有会话时重新拉取昵称/头像并刷新本地缓存；返回会话 dict 或 None。"""
+    """有会话时重新拉取昵称/头像并刷新本地缓存；返回会话 dict 或 None。
+
+    token 过期先静默续期再重试；资料拉取失败也不放弃头像——头像直链是 public
+    桶资源、不依赖登录态，用会话里已存的 avatar_url 照样重建本机缓存。
+    """
     session = current_session()
     if not session:
         return None
+
+    profile = {}
+    token = session.get("token")
     try:
-        profile = _fetch_profile(session.get("token"), session.get("user_id"))
+        profile = _fetch_profile(token, session.get("user_id"))
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            token = _renew_token(session)
+            if token:
+                try:
+                    profile = _fetch_profile(token, session.get("user_id"))
+                except Exception:
+                    profile = {}
+        else:
+            profile = {}
     except Exception:
-        return session
+        profile = {}
+
+    avatar_url = session.get("avatar_url") or ""
     if profile:
         session["nickname"] = profile.get("nickname") or profile.get("username") or session["nickname"]
-        session["avatar_url"] = profile.get("avatar") or session["avatar_url"]
+        avatar_url = profile.get("avatar") or avatar_url
+        session["avatar_url"] = avatar_url
         session["level"] = profile.get("level", session.get("level", 0))
-        new_path = _download_avatar(profile.get("avatar"))
-        if new_path:
-            session["avatar_path"] = new_path
-        preference.set_pref(SESSION_KEY, session)
+
+    new_path = _download_avatar(avatar_url)
+    if new_path:
+        session["avatar_path"] = new_path
+    preference.set_pref(SESSION_KEY, session)
     return session
 
 

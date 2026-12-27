@@ -36,3 +36,5 @@ desktop.ini
 data/resource/*.onnx
 # 浏览器驱动绑定本机 Chrome/Edge 版本，随机分发不进仓库（用户侧由 Selenium Manager 或手动放置）
 data/resource/drivers/
+# 运行期下载的社区头像缓存，不随仓库分发
+data/resource/community-avatar.*

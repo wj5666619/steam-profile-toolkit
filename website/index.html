@@ -517,6 +517,34 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .admin-table .author-link:hover .hot-title,.admin-table .author-link:hover .who .sub{color:var(--acc-light)}
 .ap-cover-preview{margin-top:10px}
 .ap-cover-preview img{max-height:120px;border-radius:10px;object-fit:cover;background:var(--bg-1)}
+
+/* ===================== 成就展柜编辑器 ===================== */
+.sc-editor{display:grid;grid-template-columns:300px 1fr;gap:20px;margin-top:24px}
+@media(max-width:900px){.sc-editor{grid-template-columns:1fr}}
+.sc-import{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.sc-import input[type=text]{flex:1;min-width:120px;background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:8px 12px;color:var(--text);font-size:13px;outline:none;font-family:inherit}
+.sc-asset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-height:360px;overflow-y:auto}
+.sc-asset{position:relative;aspect-ratio:1/1;border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--bg-1)}
+.sc-asset img{width:100%;height:100%;object-fit:contain;padding:6px}
+.sc-asset.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--ring)}
+.sc-asset .sc-del{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.62);color:#fca5a5;font-size:12px;line-height:18px;text-align:center;cursor:pointer}
+.sc-hint{color:var(--muted);font-size:13px;margin-top:10px}
+.sc-main{display:flex;flex-direction:column;gap:16px}
+.sc-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sc-toolbar input[type=text]{flex:1;min-width:140px;background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:9px 13px;color:var(--text);font-size:13.5px;outline:none;font-family:inherit}
+.sc-sel{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.sc-sel select{background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:8px 10px;color:var(--text);font-size:13px;outline:none}
+.sc-preview{display:flex;justify-content:center}
+.sc-card{width:100%;max-width:640px;background:linear-gradient(160deg,#2a2118,#1a1712);border:1px solid var(--line-soft);border-radius:var(--r-lg);padding:16px}
+.sc-card-head{display:flex;align-items:center;justify-content:space-between;color:#c9a87a;font-size:14px;font-weight:600;margin-bottom:12px}
+.sc-card-head .edit{color:var(--muted);font-size:12px;font-weight:400}
+.sc-grid{display:grid;gap:10px}
+.sc-cell{aspect-ratio:1/1;border-radius:10px;background:rgba(255,255,255,.05);display:grid;place-items:center;overflow:hidden;cursor:pointer;border:1px solid transparent}
+.sc-cell.filled{background:rgba(255,255,255,.08)}
+.sc-cell img{width:78%;height:78%;object-fit:contain}
+.sc-cell .sc-empty-ic{color:var(--muted);opacity:.4;font-size:18px}
+.sc-card-foot{display:flex;gap:32px;margin-top:14px;color:#8a7a63;font-size:13px}
+.sc-card-foot b{color:#e8d9bf;font-size:20px;display:block}
 </style>
 </head>
 <body>
@@ -536,6 +564,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <a href="#templates" data-view="templates">模板商店</a>
     <a href="#works" data-view="works">作品商店</a>
     <a href="#steam" data-view="steam">Steam背景</a>
+    <a href="#showcase" data-view="showcase">成就展柜</a>
     <a href="#features" data-view="features">功能</a>
     <a href="#download" data-view="download">下载</a>
     <a href="#projects" data-view="projects">开源</a>
@@ -651,6 +680,51 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     </div>
   </div>
   <div class="plaza-grid" id="grid-steam"></div>
+</section>
+
+<!-- ===================== 视图：成就展柜编辑器 ===================== -->
+<section class="view" id="view-showcase">
+  <span class="eyebrow">Showcase</span>
+  <h2>成就展柜</h2>
+  <p class="lead">导入成就图标，在格子里自由排列，实时预览 Steam 风格展柜并导出 PNG。素材可从本机多选上传，或粘贴成就图标链接加入素材池。</p>
+
+  <div class="sc-editor">
+    <div class="sc-side panel">
+      <h3 style="margin-top:0">素材池</h3>
+      <div class="sc-import">
+        <input type="file" id="sc-file" accept="image/*" multiple hidden>
+        <button class="mini-btn" id="sc-upload-btn">上传图片</button>
+        <input id="sc-url" type="text" placeholder="粘贴成就图标链接" autocomplete="off">
+        <button class="mini-btn" id="sc-url-add">添加</button>
+      </div>
+      <div class="sc-asset-grid" id="sc-assets"></div>
+      <div class="sc-hint" id="sc-asset-empty">上传图片或粘贴图标链接后，点选素材，再点右侧格子摆放。</div>
+    </div>
+
+    <div class="sc-main panel">
+      <div class="sc-toolbar">
+        <input id="sc-title" type="text" value="成就展柜" maxlength="20" aria-label="展柜标题">
+        <label class="sc-sel">行
+          <select id="sc-rows">
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+          </select>
+        </label>
+        <label class="sc-sel">列
+          <select id="sc-cols">
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7" selected>7</option>
+            <option value="8">8</option>
+          </select>
+        </label>
+        <button class="mini-btn" id="sc-clear-all">清空全部</button>
+        <button class="btn primary" id="sc-export">导出 PNG</button>
+      </div>
+      <div class="sc-preview" id="sc-preview"></div>
+    </div>
+  </div>
 </section>
 
 <!-- ===================== 视图：作者主页 ===================== -->
@@ -2879,7 +2953,7 @@ el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter")
 ["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
 
 /* ===================== 路由 ===================== */
-var views = ["home","templates","works","steam","profile","features","download","projects","changelog","admin"];
+var views = ["home","templates","works","steam","showcase","profile","features","download","projects","changelog","admin"];
 var pendingPostId = null;
 var pendingAdminUnlock = false;
 function showView(name){
@@ -3312,6 +3386,145 @@ el("u-admin").addEventListener("click", function(){ closeUserDrop(); showView("a
 el("admin-unlock").addEventListener("click", redeemAdmin);
 el("admin-export").addEventListener("click", adminExportCSV);
 el("admin-code").addEventListener("keydown", function(e){ if(e.key === "Enter") redeemAdmin(); });
+
+/* ===================== 成就展柜编辑器 ===================== */
+let scAssets = [], scSlots = [], scSel = null, scAid = 0;
+function scAssetById(id){ return scAssets.find(function(a){ return a.id === id; }); }
+function addScAsset(src, name){
+  scAssets.push({ id: ++scAid, src: src, name: name || "图标" });
+  renderScAssets();
+}
+function renderScAssets(){
+  const box = el("sc-assets"); if(!box) return;
+  const empty = el("sc-asset-empty"); if(empty) empty.style.display = scAssets.length ? "none" : "block";
+  box.innerHTML = scAssets.map(function(a){
+    return '<div class="sc-asset'+(scSel === a.id ? " sel" : "")+'" data-asset="'+a.id+'">'+
+      '<img src="'+escapeHtml(a.src)+'" alt="'+escapeHtml(a.name)+'">'+
+      '<div class="sc-del" data-del="'+a.id+'" title="移除">×</div></div>';
+  }).join("");
+}
+function renderScPreview(){
+  const box = el("sc-preview"); if(!box) return;
+  const rows = +el("sc-rows").value, cols = +el("sc-cols").value, total = rows * cols;
+  while(scSlots.length < total) scSlots.push(null);
+  scSlots = scSlots.slice(0, total);
+  const filled = scSlots.filter(Boolean).length;
+  const grid = document.createElement("div");
+  grid.className = "sc-grid";
+  grid.style.gridTemplateColumns = "repeat("+cols+",1fr)";
+  scSlots.forEach(function(assetId, i){
+    const cell = document.createElement("div");
+    const asset = scAssetById(assetId);
+    cell.className = "sc-cell" + (asset ? " filled" : "");
+    cell.dataset.slot = i;
+    cell.innerHTML = asset ? '<img src="'+escapeHtml(asset.src)+'" alt="">' : '<span class="sc-empty-ic">+</span>';
+    grid.appendChild(cell);
+  });
+  const card = document.createElement("div"); card.className = "sc-card";
+  card.innerHTML = '<div class="sc-card-head"><span>'+escapeHtml(el("sc-title").value || "成就展柜")+'</span><span class="edit">编辑或更改展柜</span></div>';
+  card.appendChild(grid);
+  const foot = document.createElement("div"); foot.className = "sc-card-foot";
+  foot.innerHTML = '<div><b>'+filled+'</b>已摆放</div><div><b>'+total+'</b>格位</div>';
+  card.appendChild(foot);
+  box.innerHTML = ""; box.appendChild(card);
+}
+function scRefresh(){ renderScAssets(); renderScPreview(); }
+
+document.addEventListener("click", function(e){
+  const del = e.target.closest("#sc-assets [data-del]");
+  if(del){
+    const id = +del.dataset.del;
+    scAssets = scAssets.filter(function(a){ return a.id !== id; });
+    scSlots = scSlots.map(function(s){ return s === id ? null : s; });
+    if(scSel === id) scSel = null;
+    scRefresh(); return;
+  }
+  const ass = e.target.closest("#sc-assets [data-asset]");
+  if(ass){
+    const id = +ass.dataset.asset;
+    scSel = scSel === id ? null : id;
+    renderScAssets(); return;
+  }
+  const cell = e.target.closest("#sc-preview .sc-cell");
+  if(cell){
+    const i = +cell.dataset.slot;
+    if(scSel){ scSlots[i] = scSel; }
+    else if(scSlots[i]){ scSlots[i] = null; }
+    renderScPreview();
+  }
+});
+
+el("sc-upload-btn").addEventListener("click", function(){ el("sc-file").click(); });
+el("sc-file").addEventListener("change", function(e){
+  [...(e.target.files || [])].forEach(function(f){
+    const rd = new FileReader();
+    rd.onload = function(ev){ addScAsset(ev.target.result, f.name); };
+    rd.readAsDataURL(f);
+  });
+  e.target.value = "";
+});
+el("sc-url-add").addEventListener("click", function(){
+  const v = el("sc-url").value.trim(); if(!v) return;
+  addScAsset(v, decodeURIComponent(v.split("/").pop() || "链接图标"));
+  el("sc-url").value = "";
+});
+el("sc-url").addEventListener("keydown", function(e){ if(e.key === "Enter") el("sc-url-add").click(); });
+el("sc-rows").addEventListener("change", renderScPreview);
+el("sc-cols").addEventListener("change", renderScPreview);
+el("sc-title").addEventListener("input", renderScPreview);
+el("sc-clear-all").addEventListener("click", function(){
+  scSlots = scSlots.map(function(){ return null; }); renderScPreview();
+});
+
+function scRoundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+}
+el("sc-export").addEventListener("click", async function(){
+  const rows = +el("sc-rows").value, cols = +el("sc-cols").value;
+  const used = [...new Set(scSlots.filter(Boolean).map(function(id){ return scAssetById(id).src; }))];
+  const imgs = {};
+  await Promise.all(used.map(function(src){ return new Promise(function(res){
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = im.onerror = function(){ imgs[src] = im; res(); };
+    im.src = src;
+  });}));
+  const cell = 96, gap = 10, pad = 18, headH = 28, footH = 46;
+  const w = pad*2 + cols*cell + (cols-1)*gap;
+  const h = pad + headH + rows*cell + (rows-1)*gap + footH + pad;
+  const cv = document.createElement("canvas"); cv.width = w*2; cv.height = h*2;
+  const ctx = cv.getContext("2d"); ctx.scale(2, 2);
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "#2a2118"); grad.addColorStop(1, "#1a1712");
+  scRoundRect(ctx, 0, 0, w, h, 14); ctx.fillStyle = grad; ctx.fill();
+  ctx.fillStyle = "#c9a87a"; ctx.font = "600 14px sans-serif"; ctx.textBaseline = "middle";
+  ctx.fillText(el("sc-title").value || "成就展柜", pad, pad + headH/2);
+  let y = pad + headH + 6;
+  for(let r = 0; r < rows; r++){
+    let x = pad;
+    for(let c = 0; c < cols; c++){
+      const asset = scAssetById(scSlots[r*cols+c]);
+      if(asset){
+        const im = imgs[asset.src];
+        if(im){ ctx.save(); ctx.beginPath(); ctx.rect(x, y, cell, cell); ctx.clip(); ctx.drawImage(im, x, y, cell, cell); ctx.restore(); }
+      }
+      x += cell + gap;
+    }
+    y += cell + gap;
+  }
+  ctx.fillStyle = "#8a7a63"; ctx.font = "13px sans-serif";
+  ctx.fillText("已摆放 " + scSlots.filter(Boolean).length, pad, h - pad + 2);
+  cv.toBlob(function(blob){
+    if(!blob) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "achievement-showcase.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  });
+});
+scRefresh();
+
 
 /* 滚动进场：观察所有 .reveal，进入视口时加 .in */
 (function(){

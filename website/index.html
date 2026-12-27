@@ -3536,12 +3536,14 @@ el("sc-url").addEventListener("keydown", function(e){ if(e.key === "Enter") el("
 /* 在线按游戏拉取成就图标（经同源代理；代理不可用时降级为手动上传 / 粘贴链接） */
 async function scApi(path){
   const r = await fetch(path, { headers: { "Accept": "application/json" } });
+  let body = null;
+  try{ body = await r.json(); }catch(_){}
   if(!r.ok){
-    let msg = "请求失败 (" + r.status + ")";
-    try{ const j = await r.json(); if(j.error) msg = j.error; }catch(_){}
-    throw new Error(msg);
+    const e = new Error((body && body.error) || ("请求失败 (" + r.status + ")"));
+    e.status = r.status; e.notConfigured = !!(body && body.notConfigured);
+    throw e;
   }
-  return r.json();
+  return body;
 }
 async function scSearchGames(){
   const term = (el("sc-game").value || "").trim();
@@ -3569,7 +3571,7 @@ async function scFetchAchievements(appid, gameName){
     if(!ach.length){ status.textContent = "该游戏暂无可导入的成就图标"; return; }
     ach.forEach(function(a){ addScAsset(a.icon, a.name, gameName); });
     status.textContent = "已从「" + gameName + "」导入 " + ach.length + " 个成就图标";
-  }catch(e){ status.textContent = "成就拉取失败：" + e.message + "（可手动上传或粘贴链接）"; }
+  }catch(e){ status.textContent = e.notConfigured ? "在线成就拉取暂未开放，可手动上传或粘贴链接" : ("成就拉取失败：" + e.message + "（可手动上传或粘贴链接）"); }
 }
 el("sc-search-btn").addEventListener("click", scSearchGames);
 el("sc-game").addEventListener("keydown", function(e){ if(e.key === "Enter") scSearchGames(); });

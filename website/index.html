@@ -12,13 +12,13 @@
 <meta property="og:site_name" content="SteamCanvas">
 <meta property="og:title" content="SteamCanvas · Steam 主页美化社区">
 <meta property="og:description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。">
-<link rel="canonical" id="canonical" href="https://wj5666619.github.io/steam-profile-toolkit/">
-<meta property="og:url" id="og-url" content="https://wj5666619.github.io/steam-profile-toolkit/">
-<meta property="og:image" id="og-image" content="https://wj5666619.github.io/steam-profile-toolkit/assets/hero.jpg">
+<link rel="canonical" id="canonical" href="https://steamcanvas.kz.ci/">
+<meta property="og:url" id="og-url" content="https://steamcanvas.kz.ci/">
+<meta property="og:image" id="og-image" content="https://steamcanvas.kz.ci/assets/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SteamCanvas · Steam 主页美化社区">
 <meta name="twitter:description" content="Steam 个人主页美化工具箱与互动社区。">
-<meta name="twitter:image" id="tw-image" content="https://wj5666619.github.io/steam-profile-toolkit/assets/hero.jpg">
+<meta name="twitter:image" id="tw-image" content="https://steamcanvas.kz.ci/assets/hero.jpg">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
 <style>
@@ -110,6 +110,8 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .btn.sm{padding:8px 13px;font-size:13px;border-radius:var(--r-sm)}
 .nav-icon{position:relative;padding:8px 11px;gap:6px}
 .nav-icon .msg-badge{position:absolute;top:-5px;right:-5px;margin-left:0}
+.nav-icon.has-unread{color:#ff8080;border-color:rgba(239,68,68,.5)}
+.nav-icon.has-unread .msg-badge{background:#ef4444}
 
 /* ===================== 用户下拉菜单 ===================== */
 .nav-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft);flex:none}
@@ -1499,7 +1501,9 @@ async function renderNotif(){
 function updateNotifBadge(){
   var n = notifRows.filter(function(x){ return !x.read; }).length;
   var b = el("notif-badge");
-  if(n > 0){ b.hidden = false; b.textContent = n > 99 ? "99+" : n; } else { b.hidden = true; }
+  var bell = el("u-notif");
+  if(n > 0){ b.hidden = false; b.textContent = n > 99 ? "99+" : n; if(bell) bell.classList.add("has-unread"); }
+  else { b.hidden = true; if(bell) bell.classList.remove("has-unread"); }
 }
 /* 一键清空红点：把未读通知标记已读，不删除记录 */
 async function clearNotifBadge(){
@@ -1512,7 +1516,7 @@ async function refreshNotifBadge(){
   try{
     notifRows = await sbFetchNotifications();
     updateNotifBadge();
-  }catch(e){ notifRows = []; }
+  }catch(e){ /* 拉取失败时保留现有角标，不因一次网络抖动误清 */ }
 }
 
 /* 注册邮箱白名单：仅放行网易 163/126、QQ、谷歌 Gmail */
@@ -1640,6 +1644,7 @@ async function sbFetchNotifications(){
   const sb = await getSb();
   const { data, error } = await sb.from("notifications")
     .select("*, profiles!actor_id(username,nickname,avatar,level), posts(title,cover)")
+    .eq("recipient_id", sbUser.id)
     .order("created_at", { desc: true }).limit(50);
   if(error) throw new Error(error.message);
   return data || [];

@@ -445,18 +445,22 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   .p-meta{flex-wrap:wrap}
 }
 .admin-count{color:var(--muted);font-size:13px;font-weight:400}
-.admin-table-wrap{overflow-x:auto}
+.admin-table-wrap{overflow-x:auto;max-height:560px;overflow-y:auto;border-radius:var(--r-lg)}
 .admin-table{width:100%;border-collapse:collapse;font-size:13.5px}
 .admin-table th,.admin-table td{padding:10px 12px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:middle;word-break:break-word}
-.admin-table th{color:var(--muted);font-weight:600;font-size:12.5px;white-space:nowrap}
+.admin-table th{position:sticky;top:0;z-index:2;color:var(--muted);font-weight:600;font-size:12.5px;white-space:nowrap;background:var(--bg-1)}
+.admin-table tbody tr{transition:background var(--t-fast)}
+.admin-table tbody tr:hover{background:var(--glass)}
+.admin-table td{font-variant-numeric:tabular-nums}
 .admin-table td .thumb{width:64px;height:42px;border-radius:8px;object-fit:cover;background:var(--bg-1)}
 .admin-table .who{display:flex;flex-direction:column;gap:2px}
 .admin-table .who .sub{color:var(--muted);font-size:12px}
 .admin-table .sub{color:var(--muted);font-size:12px}
 .admin-table .c-body-cell{color:var(--text);min-width:180px;white-space:normal;line-height:1.5}
 .admin-table .row-actions{display:flex;gap:8px;flex-wrap:wrap;white-space:nowrap}
-.admin-table .mini-btn{background:var(--glass);border:1px solid var(--line-soft);color:var(--text);border-radius:9px;padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:inherit}
-.admin-table .mini-btn:hover{background:var(--glass-2)}
+.admin-table .mini-btn{background:var(--glass);border:1px solid var(--line-soft);color:var(--text);border-radius:9px;padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:background var(--t-fast),border-color var(--t-fast),color var(--t-fast),transform var(--t-fast)}
+.admin-table .mini-btn:hover{background:var(--glass-2);border-color:var(--line)}
+.admin-table .mini-btn:active{transform:scale(.96)}
 .admin-table .mini-btn.danger{color:#f87171}
 .admin-table .mini-btn.danger:hover{background:rgba(248,113,113,.12)}
 .status-pill{display:inline-flex;padding:3px 10px;border-radius:9px;font-size:12px}
@@ -478,6 +482,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .tab-badge.warn{background:rgba(251,191,36,.18);color:#fcd34d}
 .admin-tab.active .tab-badge.warn{background:rgba(6,32,42,.18);color:#06202a}
 .admin-pane{animation:fade .2s ease}
+.admin-error{border:1px solid rgba(248,113,113,.28);background:rgba(248,113,113,.10);color:#fca5a5;border-radius:var(--r-lg);padding:12px 16px;margin:0 0 16px;font-size:13.5px}
 .admin-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
 .admin-toolbar input{flex:1;min-width:180px;background:var(--glass);border:1px solid var(--line-soft);
   border-radius:var(--r-sm);padding:9px 13px;color:var(--text);font-size:13.5px;outline:none;font-family:inherit;transition:var(--t-fast)}
@@ -486,8 +491,10 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .admin-toolbar input:focus,.admin-toolbar select:focus{border-color:var(--acc);background:var(--glass-2);box-shadow:0 0 0 3px var(--ring)}
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
 .stat-card{border:1px solid var(--line-soft);border-radius:var(--r-xl);background:var(--panel-bg);padding:20px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
-.stat-card .num{font-size:28px;font-weight:800;letter-spacing:.02em}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);transition:transform var(--t) var(--ease),box-shadow var(--t),border-color var(--t)}
+.stat-card.clickable{cursor:pointer}
+.stat-card.clickable:hover{transform:translateY(var(--lift));border-color:var(--line);box-shadow:var(--lift-shadow)}
+.stat-card .num{font-size:28px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .stat-card .lbl{color:var(--muted);font-size:12.5px;margin-top:4px}
 .stat-card.accent .num{background:linear-gradient(135deg,var(--acc),var(--acc-2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hot-list{display:flex;flex-direction:column;gap:10px}
@@ -504,6 +511,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   border-radius:999px;padding:7px 13px;font-size:13px}
 .tag-chip .n{color:var(--muted);font-size:12px;font-weight:700}
 .admin-table .u-avatar-mini{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft);flex:none}
+.admin-table .c-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft);flex:none}
+.admin-table .who-row{display:flex;align-items:center;gap:9px}
 .admin-table .author-link{display:inline-flex;align-items:center;gap:9px;cursor:pointer}
 .admin-table .author-link:hover .hot-title,.admin-table .author-link:hover .who .sub{color:var(--acc-light)}
 .ap-cover-preview{margin-top:10px}
@@ -768,6 +777,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   </div>
 
   <div id="admin-body" hidden>
+    <div id="admin-error" class="admin-error" hidden></div>
     <!-- Tab 导航 -->
     <div class="admin-tabs" id="admin-tabs">
       <button class="admin-tab active" data-atab="overview">📊 概览</button>
@@ -798,6 +808,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
           <option value="public">公开</option>
           <option value="private">私密 / 隐藏</option>
         </select>
+        <span class="admin-count" id="adm-posts-result"></span>
       </div>
       <div class="admin-table-wrap"><table class="admin-table" id="admin-posts-table">
         <thead><tr><th>封面</th><th>标题 / 作者</th><th>类型</th><th>状态</th><th>互动</th><th>时间</th><th>操作</th></tr></thead>
@@ -809,6 +820,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <div class="admin-pane" id="adm-pane-comments" hidden>
       <div class="admin-toolbar">
         <input id="adm-comments-search" type="text" placeholder="搜索评论内容 / 作者…">
+        <span class="admin-count" id="adm-comments-result"></span>
       </div>
       <div class="admin-table-wrap"><table class="admin-table" id="admin-comments-table">
         <thead><tr><th style="width:46px">#</th><th>评论内容</th><th>作者</th><th>所属作品</th><th>时间</th><th>操作</th></tr></thead>
@@ -824,6 +836,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
           <option value="open">待处理</option>
           <option value="done">已处理</option>
         </select>
+        <span class="admin-count" id="adm-reports-result"></span>
       </div>
       <div class="admin-table-wrap"><table class="admin-table" id="admin-reports-table">
         <thead><tr><th>理由 / 详情</th><th>对象</th><th>举报人</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
@@ -835,6 +848,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <div class="admin-pane" id="adm-pane-users" hidden>
       <div class="admin-toolbar">
         <input id="adm-users-search" type="text" placeholder="搜索昵称 / 用户名…">
+        <span class="admin-count" id="adm-users-result"></span>
       </div>
       <div class="admin-table-wrap"><table class="admin-table" id="admin-users-table">
         <thead><tr><th>用户</th><th>等级</th><th>作品数</th><th>注册时间</th><th>状态</th><th>操作</th></tr></thead>
@@ -2898,6 +2912,11 @@ route();
 let adminData = { posts: [], comments: [], reports: [], profiles: [] };
 const admFilter = { qPosts:"", statusPosts:"all", qComments:"", qReports:"all", qUsers:"" };
 let admTab = "overview";
+function switchAdminTab(name){
+  admTab = name;
+  document.querySelectorAll(".admin-tab").forEach(function(t){ t.classList.toggle("active", t.dataset.atab === name); });
+  document.querySelectorAll(".admin-pane").forEach(function(p){ p.hidden = p.id !== "adm-pane-" + name; });
+}
 function csvCell(v){ v = v == null ? "" : String(v); if(/[",\n\r]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"'; return v; }
 function adminExportCSV(){
   const map = {
@@ -2922,6 +2941,10 @@ function adminExportCSV(){
 }
 
 function admName(pr){ return pr ? (pr.nickname || pr.username || "—") : "—"; }
+function setResult(id, n, total){
+  const elx = el(id); if(!elx) return;
+  elx.textContent = total ? ("筛选出 " + n + " / " + total) : "";
+}
 function adminEmptyRow(span){ return '<tr><td colspan="'+span+'" class="c-empty" style="padding:24px">暂无数据</td></tr>'; }
 function admNum(n){ return Number(n) || 0; }
 function dmFmtTime(iso){
@@ -2971,17 +2994,19 @@ function renderOverview(){
   const box = el("adm-stat-grid"); if(!box) return;
   const a = admAgg();
   const cards = [
-    { lbl:"注册用户", num:a.users, accent:false },
-    { lbl:"作品总数", num:a.posts, accent:false },
-    { lbl:"评论总数", num:a.comments, accent:false },
-    { lbl:"获赞", num:a.likes, accent:true },
-    { lbl:"收藏", num:a.favs, accent:true },
-    { lbl:"浏览量", num:a.views, accent:false },
-    { lbl:"下载量", num:a.downloads, accent:false },
-    { lbl:"待处理举报", num:a.openReports, accent:a.openReports > 0 }
+    { lbl:"注册用户", num:a.users, accent:false, goto:"users" },
+    { lbl:"作品总数", num:a.posts, accent:false, goto:"posts" },
+    { lbl:"评论总数", num:a.comments, accent:false, goto:"comments" },
+    { lbl:"获赞", num:a.likes, accent:true, goto:"posts" },
+    { lbl:"收藏", num:a.favs, accent:true, goto:"posts" },
+    { lbl:"浏览量", num:a.views, accent:false, goto:"posts" },
+    { lbl:"下载量", num:a.downloads, accent:false, goto:"posts" },
+    { lbl:"待处理举报", num:a.openReports, accent:a.openReports > 0, goto:"reports" }
   ];
   box.innerHTML = cards.map(function(c){
-    return '<div class="stat-card'+(c.accent?" accent":"")+'"><div class="num">'+c.num+'</div><div class="lbl">'+c.lbl+'</div></div>';
+    const cls = "stat-card" + (c.accent?" accent":"") + (c.goto?" clickable":"");
+    const goto = c.goto ? ' data-goto="'+c.goto+'"' : "";
+    return '<div class="'+cls+'"'+goto+'><div class="num">'+c.num+'</div><div class="lbl">'+c.lbl+'</div></div>';
   }).join("");
 
   const hot = el("adm-hot-list"); if(!hot) return;
@@ -3020,6 +3045,7 @@ function renderAdminPosts(){
   const tb = el("admin-posts"); if(!tb) return;
   const list = filterPosts();
   el("admin-posts-count").textContent = adminData.posts.length;
+  setResult("adm-posts-result", list.length, adminData.posts.length);
   if(!list.length){ tb.innerHTML = adminEmptyRow(7); return; }
   tb.innerHTML = list.map(function(p){
     const pr = p.profiles || {};
@@ -3060,14 +3086,16 @@ function renderAdminComments(){
     return true;
   });
   el("admin-comments-count").textContent = adminData.comments.length;
+  setResult("adm-comments-result", list.length, adminData.comments.length);
   if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
   tb.innerHTML = list.map(function(c, i){
     const pr = c.profiles || {};
     const postTitle = (c.posts && c.posts.title) || "—";
     const acts = '<button class="mini-btn danger" data-act="admin-comment-delete" data-id="'+c.id+'">删除</button>';
+    const av = pr.avatar ? '<img class="c-avatar" src="'+escapeHtml(pr.avatar)+'">' : '<img class="c-avatar" src="assets/logo.png">';
     return '<tr><td class="sub">'+(i+1)+'</td>'
       + '<td class="c-body-cell">'+escapeHtml(c.body||"")+'</td>'
-      + '<td><div class="who"><div>'+escapeHtml(admName(pr))+'</div></div></td>'
+      + '<td><div class="who-row">'+av+'<div class="who"><div>'+escapeHtml(admName(pr))+'</div></div></div></td>'
       + '<td>'+escapeHtml(postTitle)+'</td>'
       + '<td>'+dmFmtTime(c.created_at)+'</td>'
       + '<td><div class="row-actions">'+acts+'</div></td></tr>';
@@ -3082,6 +3110,7 @@ function renderAdminReports(){
     return true;
   });
   el("admin-reports-count").textContent = adminData.reports.filter(function(r){ return !r.resolved; }).length;
+  setResult("adm-reports-result", list.length, adminData.reports.length);
   if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
   tb.innerHTML = list.map(function(r){
     const pr = r.profiles || {};
@@ -3108,6 +3137,7 @@ function renderAdminUsers(){
     return true;
   });
   el("admin-users-count").textContent = adminData.profiles.length;
+  setResult("adm-users-result", list.length, adminData.profiles.length);
   const postCount = {};
   adminData.posts.forEach(function(p){ postCount[p.author_id] = (postCount[p.author_id]||0)+1; });
   if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
@@ -3172,10 +3202,11 @@ async function adminLoad(){
       posts: postsR.data || [], comments: commentsR.data || [],
       reports: reportsR.data || [], profiles: profilesR.data || []
     };
+    var errBox = el("admin-error"); if(errBox) errBox.hidden = true;
     renderAllAdmin();
   }catch(e){
-    var tb = el("admin-posts");
-    if(tb) tb.innerHTML = '<tr><td colspan="7" class="c-empty" style="padding:24px">加载失败：' + escapeHtml(friendlyErr(e)) + "</td></tr>";
+    var errBox = el("admin-error");
+    if(errBox){ errBox.hidden = false; errBox.textContent = "后台数据加载失败：" + friendlyErr(e); }
   }
 }
 
@@ -3190,11 +3221,11 @@ function adminOpenPost(pid){
 document.addEventListener("click", async function(e){
   const tab = e.target.closest(".admin-tab");
   if(tab){
-    admTab = tab.dataset.atab;
-    document.querySelectorAll(".admin-tab").forEach(function(t){ t.classList.toggle("active", t === tab); });
-    document.querySelectorAll(".admin-pane").forEach(function(p){ p.hidden = p.id !== "adm-pane-" + admTab; });
+    switchAdminTab(tab.dataset.atab);
     return;
   }
+  const statCard = e.target.closest(".stat-card.clickable");
+  if(statCard){ switchAdminTab(statCard.dataset.goto); return; }
   const authorBtn = e.target.closest(".author-link[data-author-id]");
   if(authorBtn){
     openProfile(authorBtn.dataset.authorId, authorBtn.dataset.authorName,

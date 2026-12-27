@@ -173,11 +173,19 @@ def wave(result, p, frame, factor):
     result.im = out
 
 
+def _blur(im, p, factor):
+    radius = float(p.get("radius", 4.0)) * factor
+    if radius <= 0:
+        return im
+    return im.filter(ImageFilter.GaussianBlur(radius))
+
+
 RENDERERS = MappingProxyType({
     "rotate": rotate, "sway": sway, "float": float_y, "breath": breathe,
     "move": move, "shake": shake, "flicker": flicker, "fadein": fade_in,
     "glitch": glitch, "wave": wave, "glow": image_filter(_glow),
     "outline": image_filter(_outline), "shadow": image_filter(_shadow),
+    "blur": image_filter(_blur),
 })
 
 

@@ -172,6 +172,37 @@ def preset(kind, name, height=720, width=630):
     )
 
 
+def bio_preset(width=630, height=720):
+    """简介排版模板：昵称 / 状态 / 简介 三行文字图层，纵向居中堆叠。
+
+    纯数据结构，供后续模板库/导出包复用；不挂内置下拉（UI 接入随真机）。
+    """
+    w, h = width, height
+    x = w // 2
+    layers = [
+        layer("昵称", int(w * 0.86), 110, x, int(h * 0.30),
+              text="SteamCanvas", font=60, color="#ffffff"),
+        layer("状态", int(w * 0.86), 60, x, int(h * 0.52),
+              text="在线 · 喜欢收集成就", font=30, color="#67d5ff"),
+        layer("简介", int(w * 0.86), 90, x, int(h * 0.68),
+              text="这里写一段简短的自我介绍", font=22, color="#b1c7da"),
+    ]
+    return dict(
+        format_version=7,
+        name="简介排版",
+        author="",
+        kind=FREE,
+        w=w,
+        h=h,
+        seconds=2.0,
+        duration_mode="auto",
+        fps=15,
+        bg="#111c2a",
+        transparent=True,
+        layers=layers,
+    )
+
+
 def read_picture(source, *, frames=1):
     with Image.open(source, formats=("PNG", "JPEG", "WEBP", "BMP", "GIF")) as im:
         if (im.width * im.height > MAX_PIXELS or im.width % frames

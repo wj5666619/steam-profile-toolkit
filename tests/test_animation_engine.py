@@ -73,3 +73,14 @@ class EngineTests(unittest.TestCase):
         row.slider.setValue(row.slider.maximum())
         self.assertEqual(changes,[("speed",20.),("speed",.5)])
         row.close()
+
+    def test_blur_render(self):
+        image = Image.new("RGBA", (64, 64), "navy")
+        image.paste("white", (12, 12, 44, 44))
+        clear = {"effects": add([], "blur", {"radius": 0.0})}
+        self.assertEqual(render.apply(image, clear, .5).im.tobytes(), image.tobytes())
+        blurred = {"effects": add([], "blur", {"radius": 6.0})}
+        out = render.apply(image, blurred, .5).im
+        self.assertEqual(out.size, image.size)
+        self.assertEqual(out.mode, "RGBA")
+        self.assertNotEqual(out.tobytes(), image.tobytes())

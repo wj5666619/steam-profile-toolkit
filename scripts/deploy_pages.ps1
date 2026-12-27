@@ -1,5 +1,10 @@
 # 把静态官网部署到 GitHub Pages（gh-pages 分支，REST Git Data API，本机无 git/gh）。
 #
+# ⚠️ 已计划下线 GitHub Pages 旧站（wj5666619.github.io/...），对外只保留主域
+#    steamcanvas.kz.ci（Cloudflare Pages）。本脚本暂保留供回滚参考，**不要再执行**；
+#    旧站需在仓库 Settings → Pages → Unpublish site 停用，或给 PAT 补
+#    Administration:write + Pages:write 后调 DELETE /repos/.../pages。
+#
 # 用法：
 #   .\scripts\deploy_pages.ps1 -DryRun
 #   .\scripts\deploy_pages.ps1

@@ -139,6 +139,15 @@ EFFECTS = {
         ],
         "default": {"dx": 4.0, "dy": 6.0, "blur": 8.0, "color": "#000000"},
     },
+    "blur": {
+        "timing": "static",
+        "name": "模糊",
+        "group": "look",
+        "params": [
+            ("radius", "半径（px）", _f(0, 20, 4.0)),
+        ],
+        "default": {"radius": 4.0},
+    },
     # ---------------- 时间 ----------------
     "flicker": {
         "timing": "cycle",

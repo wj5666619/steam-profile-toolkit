@@ -651,8 +651,9 @@ class Studio(unittest.TestCase):
         e = self.e
         e.show(); self.app.processEvents()
         e.add_blank_layer()
-        # 特效卡片 15 个在面板里
-        self.assertEqual(len(e.effect_panel.cards), 15)
+        # 特效卡片与注册表数量一致
+        from wj5666619.media.image.effects import EFFECTS
+        self.assertEqual(len(e.effect_panel.cards), len(EFFECTS))
         # 点击加特效
         e._add_effect("glow")
         self.assertTrue(any(x["type"] == "glow" for x in e.doc["layers"][0]["effects"]))

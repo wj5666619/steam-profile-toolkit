@@ -1,0 +1,118 @@
+// Pages Function：抓取第三方网页，批量提取其中的成就 / 物品图标，规避浏览器跨域。
+// 路由：GET /api/parse-page?url=<网页或图片链接>
+// 说明：仅做静态 HTML 内 <img>/背景图提取；JS 动态渲染的站点抓不到，需按具体页面补规则。
+
+const MAX_ITEMS = 60;
+const MAX_BODY = 1_000_000;          // 网页正文上限 1MB
+const FETCH_TIMEOUT = 10_000;
+const IMG_EXT = /\.(png|jpe?g|webp|gif)(\?|#|$)/i;
+// Steam 成就 / 物品 / 经济 CDN 图标路径，提取后优先排序
+const ACH_RE = /(steamcommunity|steamstatic|akamaihd|fastly)\.(com|net|com\.cn)\/[^"' ]*(achievements|items|economy)\/[^"' ]+/i;
+// 站点框架装饰资源（logo / 菜单 / 按钮 / 样式图标），不作为素材
+const UI_RE = /\/(public\/shared\/images|responsive|css|skins?)\//i;
+const PRIVATE_HOST = /^(localhost|.*\.local|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|::1|fc|fd)/i;
+
+function json(obj, status){
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "public, max-age=300"
+    }
+  });
+}
+
+function nameFromUrl(u){
+  const p = (u.pathname || "").split("/").pop() || "图标";
+  let name = p.replace(/\.[^.]+$/, "");
+  try { name = decodeURIComponent(name); } catch(_){}
+  return name || "图标";
+}
+
+export async function onRequestOptions(){
+  return new Response(null, {
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    }
+  });
+}
+
+export async function onRequestGet(context){
+  const { request } = context;
+  const reqUrl = new URL(request.url);
+  const raw = (reqUrl.searchParams.get("url") || "").trim();
+  if(!raw) return json({ items: [] }, 400);
+  if(raw.length > 2048) return json({ error: "链接过长" }, 400);
+
+  let target;
+  try { target = new URL(raw); }
+  catch(_){ return json({ error: "链接格式不正确" }, 400); }
+
+  if(!/^https?:$/.test(target.protocol)) return json({ error: "仅支持 http/https 链接" }, 400);
+  const host = (target.hostname || "").toLowerCase();
+  if(PRIVATE_HOST.test(host)) return json({ error: "不支持内网或本地地址" }, 400);
+
+  // 目标本身就是图片直链：直接返回单条
+  if(IMG_EXT.test(target.pathname)){
+    return json({ items: [{ name: nameFromUrl(target), icon: target.toString() }] });
+  }
+
+  let html = "";
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT);
+    const r = await fetch(target.toString(), {
+      headers: { "User-Agent": "SteamCanvas/1.0", "Accept-Language": "zh-CN,en" },
+      redirect: "follow",
+      signal: ctrl.signal,
+      cf: { cacheTtl: 300 }
+    });
+    clearTimeout(timer);
+    if(!r.ok) return json({ error: "页面抓取失败 (" + r.status + ")" }, 502);
+    const ct = r.headers.get("content-type") || "";
+    const body = await r.text();
+    html = body.length > MAX_BODY ? body.slice(0, MAX_BODY) : body;
+    if(!/html|xml|text/.test(ct) && !/<img/i.test(html)){
+      return json({ error: "页面不是可解析的网页" }, 415);
+    }
+  } catch(e){
+    return json({ error: "页面抓取失败，请核对链接或稍后重试" }, 502);
+  }
+
+  const cands = new Map();
+  const push = (u) => {
+    if(!u) return;
+    u = String(u).trim().replace(/^['"]|['"]$/g, "");
+    if(!u || u.startsWith("data:") || u.startsWith("javascript:")) return;
+    let abs;
+    try { abs = new URL(u, target).toString(); } catch(_){ return; }
+    if(!IMG_EXT.test(abs)) return;
+    if(UI_RE.test(abs)) return;
+    if(!cands.has(abs)){
+      const au = new URL(abs);
+      cands.set(abs, { name: nameFromUrl(au), icon: abs, ach: ACH_RE.test(abs) });
+    }
+  };
+
+  let m;
+  const imgRe = /<img[^>]*>/gi;
+  while((m = imgRe.exec(html))){
+    const tag = m[0];
+    let s = /\ssrcset=["']([^"']+)["']/i.exec(tag);
+    if(s) push(s[1].split(",")[0].trim());
+    s = /\ssrc=["']([^"']+)["']/i.exec(tag);
+    if(s) push(s[1]);
+    s = /\sdata-src=["']([^"']+)["']/i.exec(tag);
+    if(s) push(s[1]);
+  }
+  const bgRe = /url\(["']?([^"')]+)["']?\)/gi;
+  while((m = bgRe.exec(html))) push(m[1]);
+
+  let items = [...cands.values()];
+  items.sort((a, b) => (b.ach ? 1 : 0) - (a.ach ? 1 : 0));
+  items = items.slice(0, MAX_ITEMS).map(({ name, icon }) => ({ name, icon }));
+  return json({ items });
+}

@@ -82,8 +82,8 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:17px}
 .brand img{width:38px;height:38px;border-radius:12px;box-shadow:0 6px 18px rgba(79,209,230,.3)}
 .brand small{display:block;font-size:11px;color:var(--muted);font-weight:400}
-.nav-links{display:flex;gap:6px;align-items:center}
-.nav-links a{position:relative;padding:8px 13px;border-radius:var(--r-sm);color:var(--muted);font-size:14px;transition:color var(--t-fast),background var(--t-fast)}
+.nav-links{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.nav-links a{position:relative;padding:8px 11px;border-radius:var(--r-sm);color:var(--muted);font-size:14px;white-space:nowrap;transition:color var(--t-fast),background var(--t-fast)}
 .nav-links a:hover{color:var(--text);background:var(--glass)}
 .nav-links a.active{color:var(--acc-light);background:var(--glass-2)}
 .nav-links a.active::after{content:"";position:absolute;left:13px;right:13px;bottom:3px;height:2px;border-radius:2px;
@@ -94,7 +94,7 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .nav-tools{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .search-box{position:relative}
 .search-box input{background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);
-  padding:9px 30px 9px 36px;color:var(--text);font-size:13.5px;width:210px;outline:none;transition:border-color var(--t-fast),box-shadow var(--t-fast),background var(--t-fast)}
+  padding:9px 30px 9px 36px;color:var(--text);font-size:13.5px;width:180px;outline:none;transition:border-color var(--t-fast),box-shadow var(--t-fast),background var(--t-fast)}
 .search-box input::placeholder{color:var(--muted)}
 .search-box input:focus{border-color:var(--acc);background:var(--glass-2);box-shadow:0 0 0 3px var(--ring)}
 .search-box .s-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.6;font-size:13px}
@@ -707,8 +707,12 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <input type="file" id="sc-file" accept="image/*" multiple hidden>
         <button class="mini-btn" id="sc-upload-btn">上传图片</button>
         <input id="sc-group" type="text" placeholder="游戏名 / 分组（可选）" autocomplete="off">
-        <input id="sc-url" type="text" placeholder="粘贴成就图标链接" autocomplete="off">
+        <input id="sc-url" type="text" placeholder="粘贴成就图标链接（图片直链）" autocomplete="off">
         <button class="mini-btn" id="sc-url-add">添加</button>
+      </div>
+      <div class="sc-import">
+        <input id="sc-page-url" type="text" placeholder="粘贴第三方网页链接，批量提取图标" autocomplete="off">
+        <button class="mini-btn" id="sc-page-add">解析网页</button>
       </div>
       <div class="sc-import">
         <input id="sc-game" type="text" placeholder="输入游戏名，在线拉取成就图标" autocomplete="off">
@@ -3573,12 +3577,29 @@ async function scFetchAchievements(appid, gameName){
     status.textContent = "已从「" + gameName + "」导入 " + ach.length + " 个成就图标";
   }catch(e){ status.textContent = e.notConfigured ? "在线成就拉取暂未开放，可手动上传或粘贴链接" : ("成就拉取失败：" + e.message + "（可手动上传或粘贴链接）"); }
 }
+async function scParsePage(){
+  const status = el("sc-remote-status");
+  const v = el("sc-page-url").value.trim();
+  if(!v){ status.textContent = "请粘贴网页或图片链接"; return; }
+  status.textContent = "正在解析网页…";
+  try{
+    const data = await scApi("/api/parse-page?url=" + encodeURIComponent(v));
+    const items = data.items || [];
+    if(!items.length){ status.textContent = "未从该页面提取到图标，可改用图片直链或手动上传"; return; }
+    const g = scCurrentGroup();
+    items.forEach(function(a){ addScAsset(a.icon, a.name, g); });
+    el("sc-page-url").value = "";
+    status.textContent = "已从网页提取 " + items.length + " 个图标到「" + g + "」分组";
+  }catch(e){ status.textContent = e.notConfigured ? "在线解析暂未开放，可手动上传或粘贴链接" : ("网页解析失败：" + e.message + "（可粘贴图片直链或手动上传）"); }
+}
 el("sc-search-btn").addEventListener("click", scSearchGames);
 el("sc-game").addEventListener("keydown", function(e){ if(e.key === "Enter") scSearchGames(); });
 el("sc-game-results").addEventListener("click", function(e){
   const it = e.target.closest(".sc-game-item"); if(!it) return;
   scFetchAchievements(it.dataset.appid, it.dataset.name);
 });
+el("sc-page-add").addEventListener("click", scParsePage);
+el("sc-page-url").addEventListener("keydown", function(e){ if(e.key === "Enter") scParsePage(); });
 el("sc-rows").addEventListener("change", renderScPreview);
 el("sc-cols").addEventListener("change", renderScPreview);
 el("sc-title").addEventListener("input", renderScPreview);

@@ -543,6 +543,12 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .sc-asset.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--ring)}
 .sc-asset .sc-del{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.62);color:#fca5a5;font-size:12px;line-height:18px;text-align:center;cursor:pointer}
 .sc-hint{color:var(--muted);font-size:13px;margin-top:10px}
+.sc-src{margin:14px 0 4px;display:flex;flex-direction:column;gap:6px}
+.sc-src-title{font-size:12.5px;color:var(--muted);letter-spacing:.04em;margin-bottom:2px}
+.sc-src-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--glass);font-size:13px;color:var(--text);transition:border-color var(--t-fast),background var(--t-fast)}
+.sc-src-link:hover{border-color:var(--acc);background:var(--glass-2)}
+.sc-src-link .repo-link{color:var(--acc);font-size:12px;flex:none}
+.sc-src-link small{color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc-game-results{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .sc-game-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--glass);cursor:pointer}
 .sc-game-item:hover{border-color:var(--acc)}
@@ -729,6 +735,21 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       </div>
       <div class="sc-game-results" id="sc-game-results"></div>
       <div class="sc-hint" id="sc-remote-status"></div>
+      <div class="sc-src">
+        <div class="sc-src-title">第三方成就站（新窗口打开，可复制图标链接）</div>
+        <a class="sc-src-link" href="https://steamhunters.com" target="_blank" rel="noopener">
+          <span>SteamHunters <small>成就稀有度 · 完成度追踪</small></span><span class="repo-link">→</span>
+        </a>
+        <a class="sc-src-link" href="https://completionist.me" target="_blank" rel="noopener">
+          <span>Completionist.me <small>成就统计 · 图标浏览</small></span><span class="repo-link">→</span>
+        </a>
+        <a class="sc-src-link" href="https://astats.astats.nl" target="_blank" rel="noopener">
+          <span>AStats <small>成就完成度排行</small></span><span class="repo-link">→</span>
+        </a>
+        <a class="sc-src-link" href="https://www.exophase.com" target="_blank" rel="noopener">
+          <span>Exophase <small>多平台成就库</small></span><span class="repo-link">→</span>
+        </a>
+      </div>
       <div class="sc-asset-box" id="sc-assets"></div>
       <div class="sc-hint" id="sc-asset-empty">上传或粘贴图标加入素材池（可填游戏名分组）；点选素材后点格摆放，点两个已占格可互换位置。</div>
     </div>

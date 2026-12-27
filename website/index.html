@@ -463,8 +463,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   </a>
   <div class="nav-links" id="nav-links">
     <a href="#home" data-view="home">首页</a>
-    <a href="#templates" data-view="templates">模板广场</a>
-    <a href="#works" data-view="works">作品广场</a>
+    <a href="#templates" data-view="templates">模板商店</a>
+    <a href="#works" data-view="works">作品商店</a>
     <a href="#steam" data-view="steam">Steam背景</a>
     <a href="#features" data-view="features">功能</a>
     <a href="#download" data-view="download">下载</a>
@@ -530,7 +530,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <!-- ===================== 视图：模板广场 ===================== -->
 <section class="view" id="view-templates">
   <span class="eyebrow">Templates</span>
-  <h2>模板广场</h2>
+  <h2>模板商店</h2>
   <p class="lead">可直接套用的展柜模板与 .neko 模板包，选中即可在客户端内二次创作。</p>
   <div class="plaza-bar">
     <div class="filter-bar" id="filter-templates"></div>
@@ -542,7 +542,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <!-- ===================== 视图：作品广场 ===================== -->
 <section class="view" id="view-works">
   <span class="eyebrow">Works</span>
-  <h2>作品广场</h2>
+  <h2>作品商店</h2>
   <p class="lead">大家分享的主页成品：艺术展柜、精选展柜、指南展柜与创意工坊展柜。</p>
   <div class="plaza-bar">
     <div class="filter-bar" id="filter-works"></div>
@@ -1856,7 +1856,7 @@ function renderPlaza(plaza){
   if(list.length === 0){
     var emptyText = "该分类下暂无内容。";
     if(st.q){ emptyText = '没有找到与「' + escapeHtml(st.q) + '」相关的内容，换个关键词试试。'; }
-    else if(viewScope === "follow") emptyText = "还没有关注的创作者，去广场逛逛吧。";
+    else if(viewScope === "follow") emptyText = "还没有关注的创作者，去商店逛逛吧。";
     else if(viewScope === "mine") emptyText = "你还没有发布作品。";
     else if(viewScope === "favs") emptyText = "还没有收藏的作品。";
     else if(viewScope === "author") emptyText = "该作者暂无作品。";

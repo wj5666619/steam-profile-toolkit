@@ -70,7 +70,7 @@ class GuidePageMixin:
             "抠图", "智能去除背景，手动修边并导出透明图片",
             lambda: self.studio_stack.setCurrentWidget(self.cutout_page))
         self.studio_menu.add_choice(
-            "作品广场", "在浏览器中浏览大家的主页成品、模板与背景",
+            "作品商店", "在浏览器中浏览大家的主页成品、模板与背景",
             lambda: self.open_website("#works"))
         self.studio_stack.addWidget(self.studio_menu)
         self.guide_creator = self._build_guide_creator()

@@ -1,15 +1,15 @@
 {
-  "version": "2.1.8",
+  "version": "2.1.9",
   "date": "2026-12-27",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.8/SteamCanvas-2.1.8.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.8/SteamCanvas-2.1.8.exe",
-  "sha256": "fff80c30d2dd823998d16439533a3467d7327d90beb749f80ab55238212c65c8",
-  "size": 65957466,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.9/SteamCanvas-2.1.9.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.1.9/SteamCanvas-2.1.9.exe",
+  "sha256": "b31ac9956470c7475fab048bae83c7a8742cb32da49bf6646418fc5cec139172",
+  "size": 65975023,
   "kind": "exe",
   "changelog": [
-    "官网：作品列表加载改为骨架屏占位，卡片滚动进场过渡；按钮、输入框、筛选与下拉统一圆角、过渡与按压反馈。",
-    "官网：Supabase 前端库增加备用 CDN 回落，主源加载失败不再白屏。",
-    "桌面端：主题与官网对齐，主操作按钮青→紫渐变，卡片、药丸、输入框圆角档位统一。"
+    "成就展柜编辑器：粘贴第三方网页链接批量提取图标，素材按游戏分组、两格互换，接入 Steam 游戏搜索与在线拉取代理。",
+    "健壮性：作品加载失败自动退避重试；头像/封面失败回退品牌图；注册邮箱放行网易 163/126/yeah/188、QQ、Gmail。",
+    "UI 与性能：中宽屏导航不再折行，筛选/标签按钮统一热区与按压反馈，错误空态区分配色，列表头像补懒加载。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

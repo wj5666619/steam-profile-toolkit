@@ -216,9 +216,10 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .plaza-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;justify-content:space-between}
 .plaza-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:22px 0 26px}
 .filter-bar{display:flex;gap:8px;flex-wrap:wrap}
-.filter-btn{padding:8px 14px;border-radius:var(--r-sm);border:1px solid var(--line-soft);background:var(--glass);
+.filter-btn{display:inline-flex;align-items:center;min-height:34px;padding:8px 14px;border-radius:var(--r-sm);border:1px solid var(--line-soft);background:var(--glass);
   color:var(--muted);font-size:13.5px;transition:var(--t-fast)}
 .filter-btn:hover{background:var(--glass-2);color:var(--text)}
+.filter-btn:active{transform:scale(.97)}
 .filter-btn.active{color:#06202a;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;font-weight:700}
 .sort-select{margin-left:auto;background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);
   color:var(--text);padding:8px 12px;font-size:13.5px;outline:none;transition:border-color var(--t-fast),box-shadow var(--t-fast)}
@@ -296,6 +297,8 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 /* ===================== 空态 / 加载 / 失败 ===================== */
 .c-empty{grid-column:1/-1;text-align:center;padding:54px 20px;color:var(--muted);border:1px dashed var(--line-soft);border-radius:var(--r-lg);background:var(--glass)}
 .c-empty .big{font-size:34px;margin-bottom:10px;opacity:.5}
+.c-empty.error{border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.06)}
+.c-empty.error .big{color:#fca5a5;opacity:.9}
 .c-empty .retry{margin-top:14px}
 /* 骨架屏：加载中的卡片占位 */
 .skel{border:1px solid var(--line-soft);border-radius:var(--r-lg);overflow:hidden;background:var(--panel-bg)}
@@ -313,8 +316,9 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 .stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .tag{padding:6px 12px;border-radius:10px;background:var(--glass-2);border:1px solid var(--line-soft);font-size:13px;color:var(--acc-light)}
 .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.tag-chip{padding:4px 10px;border-radius:9px;background:var(--glass);border:1px solid var(--line-soft);font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s}
+.tag-chip{display:inline-flex;align-items:center;min-height:30px;padding:4px 10px;border-radius:9px;background:var(--glass);border:1px solid var(--line-soft);font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s}
 .tag-chip:hover{color:var(--acc-light);border-color:var(--acc)}
+.tag-chip:active{transform:scale(.96)}
 .note{margin-top:20px;padding:16px 18px;border-radius:14px;background:var(--glass-2);border:1px solid var(--line-soft);color:var(--muted);font-size:13.5px}
 .faq{border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--glass);margin-top:10px;overflow:hidden}
 .faq summary{padding:13px 16px;cursor:pointer;font-size:14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
@@ -424,6 +428,11 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--line-soft)}
 
 /* ===================== 响应式 ===================== */
+@media (max-width:1280px) and (min-width:961px){
+  .nav-links{gap:2px}
+  .nav-links a{padding:8px 8px;font-size:13.5px}
+  .search-box input{width:150px}
+}
 @media (max-width:960px){
   .nav-menu-btn{display:inline-flex}
   .nav-links{position:absolute;top:calc(100% + 10px);right:clamp(18px,5vw,56px);flex-direction:column;align-items:stretch;
@@ -1141,11 +1150,12 @@ async function importSb(){
   throw lastErr;
 }
 
-/* 任意图片（头像/封面）加载失败时回退品牌 logo，避免裂图占位 */
+/* 任意图片（头像/封面）加载失败时回退品牌 logo，避免裂图占位；data-fb 标记防止循环替换 */
 document.addEventListener("error", function(e){
   var t = e.target;
-  if(t && t.tagName === "IMG" && t.src && t.src.indexOf("assets/logo.png") < 0){
-    t.src = "assets/logo.png";
+  if(t && t.tagName === "IMG" && t.getAttribute("data-fb") !== "1"){
+    t.setAttribute("data-fb", "1");
+    if(t.src && t.src.indexOf("assets/logo.png") < 0) t.src = "assets/logo.png";
   }
 }, true);
 
@@ -1233,6 +1243,11 @@ const PROJECTS = [
 ];
 
 const CHANGELOGS = [
+  {version:"v2.1.9", date:"2026-12-27", tags:["功能","优化","健壮性"], items:[
+    "成就展柜编辑器：支持粘贴第三方网页链接批量提取成就/物品图标，素材可按游戏分组、两格互换，接入 Steam 游戏搜索与在线拉取代理。",
+    "健壮性：作品列表加载失败自动退避重试一次；头像/封面加载失败统一回退品牌图不再裂图；注册邮箱放行网易 163/126/yeah/188、QQ、Gmail。",
+    "UI 与性能：中宽屏导航不再折行，筛选/标签按钮统一热区与按压反馈，错误与空态区分配色；评论、关注、通知等列表头像补懒加载。"
+  ]},
   {version:"v2.1.8", date:"2026-12-27", tags:["优化","健壮性"], items:[
     "官网：作品列表加载改为骨架屏占位，卡片滚动进场过渡；按钮、输入框、筛选与下拉统一圆角、过渡与按压反馈。",
     "官网：Supabase 前端库增加备用 CDN 回落，主源加载失败不再白屏。",
@@ -1396,14 +1411,19 @@ async function sbLoadMine(){
   minePosts = (data || []).map(function(p){ return normalizePost(p, p.profiles || {}); });
 }
 
-async function loadPosts(){
+async function loadPosts(attempt){
+  attempt = attempt || 0;
   postsLoading = true; renderAll();
-  if(SB_ENABLED){
-    try { posts = await loadFromSupabase(); computeLevels(); window.__dataError = null; }
-    catch(e){ posts = []; window.__dataError = e; }
-  } else {
-    try { posts = await loadFromIssues(); computeLevels(); window.__dataError = null; }
-    catch(e){ posts = []; window.__dataError = e; }
+  var fn = SB_ENABLED ? loadFromSupabase : loadFromIssues;
+  try{
+    posts = await fn(); computeLevels(); window.__dataError = null;
+  }catch(e){
+    /* 首次失败退避 600ms 自动重试一次，仍失败才置空并显示手动重试 */
+    if(attempt < 1){
+      await new Promise(function(r){ setTimeout(r, 600 * (attempt + 1)); });
+      return loadPosts(attempt + 1);
+    }
+    posts = []; window.__dataError = e;
   }
   postsLoading = false; renderAll();
 }
@@ -1586,7 +1606,7 @@ function followItemHtml(pr){
   var isMe = sbUser && sbUser.id === id;
   var on = followIds.has(String(id));
   var btn = isMe ? "" : '<button class="follow-btn' + (on ? " on" : "") + '" data-fid="' + id + '">' + (on ? "已关注" : "+ 关注") + "</button>";
-  return '<img class="avatar" src="' + (pr.avatar || "assets/logo.png") + '" alt="">' +
+  return '<img class="avatar" src="' + (pr.avatar || "assets/logo.png") + '" alt="" loading="lazy">' +
     '<div class="f-who"><div class="f-name">' + escapeHtml(name) + '</div><div class="f-meta">' + levelBadge(pr.level || 0) + "</div></div>" + btn;
 }
 async function renderFollowList(){
@@ -1682,7 +1702,7 @@ async function renderNotif(){
     item.className = "notif-item" + (unread ? " unread" : "");
     var objTitle = obj.title ? '<span class="n-obj">《' + escapeHtml(obj.title) + '》</span>' : "";
     var body = n.body ? '<div class="n-body">“' + escapeHtml(n.body) + '”</div>' : "";
-    item.innerHTML = '<img class="avatar" src="' + av + '" alt="">'
+    item.innerHTML = '<img class="avatar" src="' + av + '" alt="" loading="lazy">'
       + '<div class="n-main"><div class="n-line"><b>' + escapeHtml(name) + "</b> "
       + escapeHtml(notifActionText(n)) + " " + objTitle + "</div>" + body
       + '<div class="n-time">' + escapeHtml(dmFmtTime(n.created_at)) + "</div></div>"
@@ -1718,8 +1738,8 @@ async function refreshNotifBadge(){
   }catch(e){ /* 拉取失败时保留现有角标，不因一次网络抖动误清 */ }
 }
 
-/* 注册邮箱白名单：仅放行网易 163/126、QQ、谷歌 Gmail */
-const ALLOWED_MAIL_DOMAINS = ["163.com", "126.com", "qq.com", "gmail.com"];
+/* 注册邮箱白名单：仅放行网易 163/126/yeah/188、QQ、谷歌 Gmail */
+const ALLOWED_MAIL_DOMAINS = ["163.com", "126.com", "yeah.net", "188.com", "qq.com", "gmail.com"];
 function signupEmailAllowed(email){
   var m = /^\s*[^\s@]+@([^\s@]+?)\s*$/.exec(email || "");
   return !!m && ALLOWED_MAIL_DOMAINS.indexOf(m[1].toLowerCase()) >= 0;
@@ -2060,7 +2080,7 @@ function renderPlaza(plaza){
   if(posts.length === 0){
     var err = window.__dataError;
     if(err){
-      grid.innerHTML = '<div class="c-empty"><div class="big">⚠️</div><div>作品加载失败（' + escapeHtml(err.message) + "）。</div>" +
+      grid.innerHTML = '<div class="c-empty error"><div class="big">⚠️</div><div>作品加载失败（' + escapeHtml(err.message) + "）。</div>" +
         '<div class="retry"><button class="filter-btn" data-retry>重试</button></div></div>';
     } else if(postsLoading){
       grid.innerHTML = skelHtml(6);
@@ -2612,7 +2632,7 @@ function renderDetail(){
   var p = detailPost; if(!p) return;
   var cover = renderGallery();
   var video = isVideoUrl(p.url) ? '<video class="detail-video" controls preload="metadata" src="' + escapeHtml(p.url) + '"></video>' : "";
-  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
+  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="" loading="lazy">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
   var typeTag = TYPES[p.type] ? '<span class="type-tag" style="position:static;background:' + TYPES[p.type].color + '">' + TYPES[p.type].label + "</span>" : "";
   var canFollow = !!(sbUser && p.author_id && p.author_id !== sbUser.id && p.source === "supabase");
   var isOwner = !!(sbUser && p.author_id && String(p.author_id) === String(sbUser.id) && p.source === "supabase");
@@ -2761,7 +2781,7 @@ function renderComments(rows){
       if(c.author_id && !mentionCandidates.some(function(x){ return String(x.id) === String(c.author_id); })){
         mentionCandidates.push({ id: c.author_id, name: nm });
       }
-      var av = pf.avatar ? '<img class="avatar" src="' + pf.avatar + '" alt="">' : '<img class="avatar" src="assets/logo.png" alt="">';
+      var av = pf.avatar ? '<img class="avatar" src="' + pf.avatar + '" alt="" loading="lazy">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
       var mine = !!(sbUser && String(c.author_id) === String(sbUser.id));
       var acts = [];
       if(SB_ENABLED && sbUser) acts.push('<button class="c-act" data-reply="' + c.id + '" data-name="' + escapeHtml(nm) + '">回复</button>');

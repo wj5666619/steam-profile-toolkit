@@ -1969,7 +1969,7 @@ if(projectGrid){
 
 /* 更新日志卡片 */
 var changelogGrid = el("changelog-grid");
-CHANGELOGS.forEach(function(v){
+CHANGELOGS.slice(0, 5).forEach(function(v){
   var c = document.createElement("div");
   c.className = "card reveal";
   var tags = v.tags.map(function(t){ return '<span class="tag">' + escapeHtml(t) + "</span>"; }).join("");
@@ -2692,6 +2692,13 @@ let admTab = "overview";
 function admName(pr){ return pr ? (pr.nickname || pr.username || "—") : "—"; }
 function adminEmptyRow(span){ return '<tr><td colspan="'+span+'" class="c-empty" style="padding:24px">暂无数据</td></tr>'; }
 function admNum(n){ return Number(n) || 0; }
+function dmFmtTime(iso){
+  if(!iso) return "—";
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return String(iso);
+  var p = function(n){ return n < 10 ? "0" + n : "" + n; };
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
 
 async function redeemAdmin(){
   const errEl = el("admin-code-err");
@@ -2792,7 +2799,7 @@ function renderAdminPosts(){
       : '<span class="thumb" style="display:inline-flex;align-items:center;justify-content:center;color:var(--muted)">无图</span>';
     const author = '<button class="author-link" data-author-id="'+p.author_id+'" data-author-name="'+escapeHtml(admName(pr))+'" data-author-avatar="'+escapeHtml(pr.avatar||"")+'" data-author-level="'+admNum(pr.level)+'">'+
       '<div class="who"><div class="sub" style="color:var(--text)">'+escapeHtml(p.title||"")+'</div><div class="sub">'+escapeHtml(admName(pr))+'</div></div></button>';
-    const acts = p.status === "public"
+    let acts = p.status === "public"
       ? '<button class="mini-btn" data-act="admin-post-hide" data-id="'+p.id+'">隐藏</button>'
       : '<button class="mini-btn" data-act="admin-post-public" data-id="'+p.id+'">设为公开</button>';
     acts += '<button class="mini-btn" data-act="admin-post-view" data-id="'+p.id+'">查看</button>';

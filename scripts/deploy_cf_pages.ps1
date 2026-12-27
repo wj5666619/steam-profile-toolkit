@@ -43,24 +43,36 @@ $CfApi = "https://api.cloudflare.com/client/v4"
 $Headers = @{ Authorization = "Bearer $Token"; "Content-Type" = "application/json" }
 
 # --- 收集站点文件（排除后端 SQL 与缓存） ---
-$files = Get-ChildItem -LiteralPath $Source -Recurse -File | Where-Object {
+$allFiles = Get-ChildItem -LiteralPath $Source -Recurse -File | Where-Object {
     $rel = $_.FullName.Substring($Source.Length + 1)
     $_.Extension.ToLower() -notin @(".pyc", ".log") -and -not $rel.StartsWith("supabase\") -and -not $rel.StartsWith(".wrangler\")
 } | Sort-Object FullName
 
-Write-Host ("site files: " + $files.Count)
-if ($DryRun) { $files | ForEach-Object { "  " + $_.FullName.Substring($Source.Length + 1) }; return }
+$staticFiles = $allFiles | Where-Object { -not $_.FullName.Substring($Source.Length + 1).StartsWith("functions\") }
+$funcFiles   = $allFiles | Where-Object { $_.FullName.Substring($Source.Length + 1).StartsWith("functions\") }
 
-# --- 组装到发布目录 ---
+Write-Host ("site files: " + $staticFiles.Count + "  functions: " + $funcFiles.Count)
+if ($DryRun) { $staticFiles | ForEach-Object { "  " + $_.FullName.Substring($Source.Length + 1) }; $funcFiles | ForEach-Object { "  [fn] " + $_.FullName.Substring($Source.Length + 1) }; return }
+
+# --- 组装到发布目录（作为 wrangler 项目根：静态在根，functions 在根级） ---
 if (Test-Path -LiteralPath $OutDir) { Remove-Item -LiteralPath $OutDir -Recurse -Force }
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
-foreach ($file in $files) {
+foreach ($file in $staticFiles) {
     $rel = $file.FullName.Substring($Source.Length + 1)
     $dest = Join-Path $OutDir $rel
     $destDir = Split-Path $dest -Parent
     if (-not (Test-Path -LiteralPath $destDir)) { New-Item -ItemType Directory -Path $destDir -Force | Out-Null }
     Copy-Item -LiteralPath $file.FullName -Destination $dest -Force
 }
+foreach ($file in $funcFiles) {
+    $rel = $file.FullName.Substring($Source.Length + 1)
+    $dest = Join-Path $OutDir $rel
+    $destDir = Split-Path $dest -Parent
+    if (-not (Test-Path -LiteralPath $destDir)) { New-Item -ItemType Directory -Path $destDir -Force | Out-Null }
+    Copy-Item -LiteralPath $file.FullName -Destination $dest -Force
+}
+# wrangler 配置：声明静态根为当前目录，供 deploy 识别根级 functions/
+'{"name":"' + $ProjectName + '","pages_build_output_dir":".","compatibility_date":"2026-12-27"}' | Set-Content -LiteralPath (Join-Path $OutDir "wrangler.jsonc") -Encoding utf8
 Write-Host ("assembled: " + $OutDir)
 
 # --- 取账户 ID（用于绑定自定义域名） ---
@@ -80,13 +92,14 @@ if (-not $projExists) {
     Write-Host ("pages project exists: " + $ProjectName)
 }
 
-# --- wrangler 直传到 Pages ---
+# --- wrangler 直传到 Pages（在组装目录内执行，读 wrangler.jsonc 识别根级 functions/） ---
 $env:CLOUDFLARE_API_TOKEN = $Token
-$wranglerArgs = @("--yes", "wrangler@latest", "pages", "deploy", $OutDir,
-    "--project-name", $ProjectName, "--branch", $Branch, "--commit-dirty=true")
-Write-Host "wrangler pages deploy ..."
-& npx @wranglerArgs
-if ($LASTEXITCODE -ne 0) { throw "wrangler pages deploy 退出码 " + $LASTEXITCODE }
+Push-Location $OutDir
+try {
+    Write-Host "wrangler pages deploy ..."
+    & npx --yes wrangler@latest pages deploy --project-name $ProjectName --branch $Branch --commit-dirty=true
+    if ($LASTEXITCODE -ne 0) { throw "wrangler pages deploy 退出码 " + $LASTEXITCODE }
+} finally { Pop-Location }
 
 # --- 绑定自定义域名（已存在则跳过） ---
 if ($Domain) {

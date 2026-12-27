@@ -108,3 +108,17 @@ end;
 $$;
 
 grant execute on function public.redeem_admin_code(text) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 7. 管理员跨主体读取通知 / 私信记录（后台核查用，仅读，不开放写）
+--    前端后台"通知 / 消息"类别依赖这两条策略；未执行前后端会按本人策略过滤。
+-- ----------------------------------------------------------------------------
+drop policy if exists "notifications: admin read all" on public.notifications;
+create policy "notifications: admin read all" on public.notifications
+  for select using (public.is_admin());
+
+drop policy if exists "messages: admin read all" on public.messages;
+create policy "messages: admin read all" on public.messages
+  for select using (public.is_admin());
+
+grant select on public.notifications, public.messages to authenticated;

@@ -410,6 +410,49 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .status-pill.banned{background:rgba(248,113,113,.16);color:#f87171}
 .status-pill.done{background:rgba(52,211,153,.16);color:#34d399}
 .status-pill.open{background:rgba(251,191,36,.16);color:#fcd34d}
+
+/* ===================== 后台：Tab / 看板 / 工具条 ===================== */
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 20px}
+.admin-tab{display:inline-flex;align-items:center;gap:7px;background:var(--glass);border:1px solid var(--line-soft);
+  color:var(--muted);border-radius:var(--r-md);padding:9px 15px;font-size:13.5px;transition:var(--t-fast)}
+.admin-tab:hover{background:var(--glass-2);color:var(--text)}
+.admin-tab.active{background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;color:#06202a;font-weight:700}
+.tab-badge{display:inline-flex;align-items:center;min-width:20px;justify-content:center;border-radius:999px;
+  background:var(--glass-2);padding:1px 7px;font-size:12px;font-weight:700}
+.admin-tab.active .tab-badge{background:rgba(6,32,42,.18);color:#06202a}
+.tab-badge.warn{background:rgba(251,191,36,.18);color:#fcd34d}
+.admin-tab.active .tab-badge.warn{background:rgba(6,32,42,.18);color:#06202a}
+.admin-pane{animation:fade .2s ease}
+.admin-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.admin-toolbar input{flex:1;min-width:180px;background:var(--glass);border:1px solid var(--line-soft);
+  border-radius:var(--r-sm);padding:9px 13px;color:var(--text);font-size:13.5px;outline:none;font-family:inherit;transition:var(--t-fast)}
+.admin-toolbar select{background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);
+  padding:9px 13px;color:var(--text);font-size:13.5px;outline:none;font-family:inherit}
+.admin-toolbar input:focus,.admin-toolbar select:focus{border-color:var(--acc);background:var(--glass-2);box-shadow:0 0 0 3px var(--ring)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.stat-card{border:1px solid var(--line-soft);border-radius:var(--r-xl);background:var(--panel-bg);padding:20px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.stat-card .num{font-size:28px;font-weight:800;letter-spacing:.02em}
+.stat-card .lbl{color:var(--muted);font-size:12.5px;margin-top:4px}
+.stat-card.accent .num{background:linear-gradient(135deg,var(--acc),var(--acc-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hot-list{display:flex;flex-direction:column;gap:10px}
+.hot-item{display:flex;align-items:center;gap:13px;padding:11px 12px;border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--glass)}
+.hot-item .rank{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--glass-2);color:var(--muted)}
+.hot-item:nth-child(1) .rank{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06202a}
+.hot-item .hot-cover{width:54px;height:38px;border-radius:8px;object-fit:cover;background:var(--bg-1);flex:none}
+.hot-item .hot-who{flex:1;min-width:0}
+.hot-item .hot-title{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hot-item .hot-meta{color:var(--muted);font-size:12px;margin-top:2px}
+.hot-item .hot-count{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.tag-cloud{display:flex;flex-wrap:wrap;gap:10px}
+.tag-chip{display:inline-flex;align-items:center;gap:7px;background:var(--glass);border:1px solid var(--line-soft);
+  border-radius:999px;padding:7px 13px;font-size:13px}
+.tag-chip .n{color:var(--muted);font-size:12px;font-weight:700}
+.admin-table .u-avatar-mini{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft);flex:none}
+.admin-table .author-link{display:inline-flex;align-items:center;gap:9px;cursor:pointer}
+.admin-table .author-link:hover .hot-title,.admin-table .author-link:hover .who .sub{color:var(--acc-light)}
+.ap-cover-preview{margin-top:10px}
+.ap-cover-preview img{max-height:120px;border-radius:10px;object-fit:cover;background:var(--bg-1)}
 </style>
 </head>
 <body>
@@ -659,31 +702,36 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   </div>
 
   <div id="admin-body" hidden>
-    <!-- 录入公开作品 / 背景 -->
-    <div class="panel" style="margin-top:24px">
-      <h3 style="margin-top:0">后台录入公开作品</h3>
-      <div class="form-row"><label>标题</label><input id="ap-title" type="text" maxlength="80" placeholder="作品 / 背景标题"></div>
-      <div class="form-row"><label>类型</label>
-        <select id="ap-type">
-          <option value="background">Steam背景</option>
-          <option value="artwork">艺术展柜</option>
-          <option value="featured">精选展柜</option>
-          <option value="guide">指南展柜</option>
-          <option value="workshop">创意工坊</option>
-          <option value="custom">自定义</option>
-          <option value="template">模板包</option>
-        </select>
+    <!-- Tab 导航 -->
+    <div class="admin-tabs" id="admin-tabs">
+      <button class="admin-tab active" data-atab="overview">📊 概览</button>
+      <button class="admin-tab" data-atab="posts">🖼 作品 <span class="tab-badge" id="admin-posts-count"></span></button>
+      <button class="admin-tab" data-atab="comments">💬 评论 <span class="tab-badge" id="admin-comments-count"></span></button>
+      <button class="admin-tab" data-atab="reports">⚠ 举报 <span class="tab-badge warn" id="admin-reports-count"></span></button>
+      <button class="admin-tab" data-atab="users">👥 用户 <span class="tab-badge" id="admin-users-count"></span></button>
+      <button class="admin-tab" data-atab="tags">🏷 标签</button>
+      <button class="admin-tab" data-atab="publish">📝 发布</button>
+    </div>
+
+    <!-- 概览 -->
+    <div class="admin-pane" id="adm-pane-overview">
+      <div class="stat-grid" id="adm-stat-grid"></div>
+      <div class="panel" style="margin-top:20px">
+        <h3 style="margin-top:0">热门作品 Top 5</h3>
+        <div id="adm-hot-list" class="hot-list"></div>
       </div>
-      <div class="form-row"><label>封面图链接</label><input id="ap-cover" type="text" placeholder="封面图 URL（可留空）"></div>
-      <div class="form-row"><label>下载 / 成品链接</label><input id="ap-url" type="text" placeholder="图片 / 视频 / 模板包链接（可留空）"></div>
-      <div class="form-row"><label>标签</label><input id="ap-tags" type="text" placeholder="逗号分隔，如：星空, 极简"></div>
-      <div class="form-row"><label>简介</label><textarea id="ap-body" rows="3" placeholder="一句话简介"></textarea></div>
-      <div class="form-actions"><button class="btn primary" id="ap-submit">发布为公开作品</button><span class="form-err" id="ap-err"></span></div>
     </div>
 
     <!-- 作品与背景管理 -->
-    <div class="panel" style="margin-top:24px">
-      <h3 style="margin-top:0">作品与背景 <span class="admin-count" id="admin-posts-count"></span></h3>
+    <div class="admin-pane" id="adm-pane-posts" hidden>
+      <div class="admin-toolbar">
+        <input id="adm-posts-search" type="text" placeholder="搜索标题 / 作者…">
+        <select id="adm-posts-filter">
+          <option value="all">全部状态</option>
+          <option value="public">公开</option>
+          <option value="private">私密 / 隐藏</option>
+        </select>
+      </div>
       <div class="admin-table-wrap"><table class="admin-table" id="admin-posts-table">
         <thead><tr><th>封面</th><th>标题 / 作者</th><th>类型</th><th>状态</th><th>互动</th><th>时间</th><th>操作</th></tr></thead>
         <tbody id="admin-posts"></tbody>
@@ -691,8 +739,10 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     </div>
 
     <!-- 评论管理 -->
-    <div class="panel" style="margin-top:24px">
-      <h3 style="margin-top:0">评论管理 <span class="admin-count" id="admin-comments-count"></span></h3>
+    <div class="admin-pane" id="adm-pane-comments" hidden>
+      <div class="admin-toolbar">
+        <input id="adm-comments-search" type="text" placeholder="搜索评论内容 / 作者…">
+      </div>
       <div class="admin-table-wrap"><table class="admin-table" id="admin-comments-table">
         <thead><tr><th>评论</th><th>作者</th><th>所属作品</th><th>时间</th><th>操作</th></tr></thead>
         <tbody id="admin-comments"></tbody>
@@ -700,8 +750,14 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     </div>
 
     <!-- 举报处理 -->
-    <div class="panel" style="margin-top:24px">
-      <h3 style="margin-top:0">举报处理 <span class="admin-count" id="admin-reports-count"></span></h3>
+    <div class="admin-pane" id="adm-pane-reports" hidden>
+      <div class="admin-toolbar">
+        <select id="adm-reports-filter">
+          <option value="all">全部状态</option>
+          <option value="open">待处理</option>
+          <option value="done">已处理</option>
+        </select>
+      </div>
       <div class="admin-table-wrap"><table class="admin-table" id="admin-reports-table">
         <thead><tr><th>理由 / 详情</th><th>对象</th><th>举报人</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="admin-reports"></tbody>
@@ -709,12 +765,47 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     </div>
 
     <!-- 用户管理 -->
-    <div class="panel" style="margin-top:24px">
-      <h3 style="margin-top:0">用户管理 <span class="admin-count" id="admin-users-count"></span></h3>
+    <div class="admin-pane" id="adm-pane-users" hidden>
+      <div class="admin-toolbar">
+        <input id="adm-users-search" type="text" placeholder="搜索昵称 / 用户名…">
+      </div>
       <div class="admin-table-wrap"><table class="admin-table" id="admin-users-table">
         <thead><tr><th>用户</th><th>等级</th><th>作品数</th><th>注册时间</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="admin-users"></tbody>
       </table></div>
+    </div>
+
+    <!-- 标签汇总 -->
+    <div class="admin-pane" id="adm-pane-tags" hidden>
+      <div class="panel">
+        <h3 style="margin-top:0">全站标签 <span class="admin-count" id="adm-tags-count"></span></h3>
+        <div id="adm-tag-list" class="tag-cloud"></div>
+      </div>
+    </div>
+
+    <!-- 后台录入公开作品 -->
+    <div class="admin-pane" id="adm-pane-publish" hidden>
+      <div class="panel">
+        <h3 style="margin-top:0">录入公开作品</h3>
+        <div class="form-row"><label>标题</label><input id="ap-title" type="text" maxlength="80" placeholder="作品 / 背景标题"></div>
+        <div class="form-row"><label>类型</label>
+          <select id="ap-type">
+            <option value="background">Steam背景</option>
+            <option value="artwork">艺术展柜</option>
+            <option value="featured">精选展柜</option>
+            <option value="guide">指南展柜</option>
+            <option value="workshop">创意工坊</option>
+            <option value="custom">自定义</option>
+            <option value="template">模板包</option>
+          </select>
+        </div>
+        <div class="form-row"><label>封面图链接</label><input id="ap-cover" type="text" placeholder="封面图 URL（可留空）">
+          <div id="ap-cover-preview" class="ap-cover-preview" hidden></div></div>
+        <div class="form-row"><label>下载 / 成品链接</label><input id="ap-url" type="text" placeholder="图片 / 视频 / 模板包链接（可留空）"></div>
+        <div class="form-row"><label>标签</label><input id="ap-tags" type="text" placeholder="逗号分隔，如：星空, 极简"></div>
+        <div class="form-row"><label>简介</label><textarea id="ap-body" rows="3" placeholder="一句话简介"></textarea></div>
+        <div class="form-actions"><button class="btn primary" id="ap-submit">发布为公开作品</button><span class="form-err" id="ap-err"></span></div>
+      </div>
     </div>
   </div>
 </section>
@@ -2448,8 +2539,12 @@ route();
 
 /* ===================== 管理后台 ===================== */
 let adminData = { posts: [], comments: [], reports: [], profiles: [] };
+const admFilter = { qPosts:"", statusPosts:"all", qComments:"", qReports:"all", qUsers:"" };
+let admTab = "overview";
+
 function admName(pr){ return pr ? (pr.nickname || pr.username || "—") : "—"; }
 function adminEmptyRow(span){ return '<tr><td colspan="'+span+'" class="c-empty" style="padding:24px">暂无数据</td></tr>'; }
+function admNum(n){ return Number(n) || 0; }
 
 async function redeemAdmin(){
   const errEl = el("admin-code-err");
@@ -2475,6 +2570,204 @@ async function redeemAdmin(){
   }
 }
 
+function admAgg(){
+  const ps = adminData.posts;
+  const sum = function(k){ return ps.reduce(function(a,p){ return a + admNum(p[k]); }, 0); };
+  const openReports = adminData.reports.filter(function(r){ return !r.resolved; }).length;
+  return {
+    users: adminData.profiles.length, posts: ps.length, comments: adminData.comments.length,
+    likes: sum("likes"), favs: sum("favs"), views: sum("views"), downloads: sum("downloads"),
+    openReports: openReports
+  };
+}
+
+function renderOverview(){
+  const box = el("adm-stat-grid"); if(!box) return;
+  const a = admAgg();
+  const cards = [
+    { lbl:"注册用户", num:a.users, accent:false },
+    { lbl:"作品总数", num:a.posts, accent:false },
+    { lbl:"评论总数", num:a.comments, accent:false },
+    { lbl:"获赞", num:a.likes, accent:true },
+    { lbl:"收藏", num:a.favs, accent:true },
+    { lbl:"浏览量", num:a.views, accent:false },
+    { lbl:"下载量", num:a.downloads, accent:false },
+    { lbl:"待处理举报", num:a.openReports, accent:a.openReports > 0 }
+  ];
+  box.innerHTML = cards.map(function(c){
+    return '<div class="stat-card'+(c.accent?" accent":"")+'"><div class="num">'+c.num+'</div><div class="lbl">'+c.lbl+'</div></div>';
+  }).join("");
+
+  const hot = el("adm-hot-list"); if(!hot) return;
+  const top = psSlice().slice().sort(function(x,y){
+    return admNum(y.likes)*1 + admNum(y.favs)*2 + admNum(y.views)*0.1 -
+           (admNum(x.likes)*1 + admNum(x.favs)*2 + admNum(x.views)*0.1);
+  }).slice(0, 5);
+  if(!top.length){ hot.innerHTML = '<div class="comments-empty">暂无作品</div>'; return; }
+  hot.innerHTML = top.map(function(p,i){
+    const pr = p.profiles || {};
+    const cover = p.cover ? '<img class="hot-cover" src="'+escapeHtml(p.cover)+'">' : '';
+    const score = admNum(p.likes) + " 赞 · " + admNum(p.favs) + " 藏 · " + admNum(p.views) + " 浏览";
+    return '<div class="hot-item"><div class="rank">'+(i+1)+'</div>'+cover+
+      '<div class="hot-who"><div class="hot-title">'+escapeHtml(p.title||"")+'</div>'+
+      '<div class="hot-meta">'+escapeHtml(admName(pr))+'</div></div>'+
+      '<div class="hot-count">'+score+'</div></div>';
+  }).join("");
+}
+
+function psSlice(){ return adminData.posts; }
+
+function filterPosts(){
+  const q = admFilter.qPosts.trim().toLowerCase();
+  return adminData.posts.filter(function(p){
+    const pr = p.profiles || {};
+    const name = (pr.nickname || pr.username || "").toLowerCase();
+    const title = (p.title || "").toLowerCase();
+    if(admFilter.statusPosts === "public" && p.status !== "public") return false;
+    if(admFilter.statusPosts === "private" && p.status === "public") return false;
+    if(q && title.indexOf(q) < 0 && name.indexOf(q) < 0) return false;
+    return true;
+  });
+}
+
+function renderAdminPosts(){
+  const tb = el("admin-posts"); if(!tb) return;
+  const list = filterPosts();
+  el("admin-posts-count").textContent = adminData.posts.length;
+  if(!list.length){ tb.innerHTML = adminEmptyRow(7); return; }
+  tb.innerHTML = list.map(function(p){
+    const pr = p.profiles || {};
+    const type = TYPES[p.type] || {label:p.type,color:"#94a3b8"};
+    const statusPill = p.status === "public"
+      ? '<span class="status-pill public">公开</span>' : '<span class="status-pill private">隐藏</span>';
+    const cover = p.cover
+      ? '<img class="thumb" src="'+escapeHtml(p.cover)+'" style="cursor:zoom-in" data-cover="'+escapeHtml(p.cover)+'">'
+      : '<span class="thumb" style="display:inline-flex;align-items:center;justify-content:center;color:var(--muted)">无图</span>';
+    const author = '<button class="author-link" data-author-id="'+p.author_id+'" data-author-name="'+escapeHtml(admName(pr))+'" data-author-avatar="'+escapeHtml(pr.avatar||"")+'" data-author-level="'+admNum(pr.level)+'">'+
+      '<div class="who"><div class="sub" style="color:var(--text)">'+escapeHtml(p.title||"")+'</div><div class="sub">'+escapeHtml(admName(pr))+'</div></div></button>';
+    const acts = p.status === "public"
+      ? '<button class="mini-btn" data-act="admin-post-hide" data-id="'+p.id+'">隐藏</button>'
+      : '<button class="mini-btn" data-act="admin-post-public" data-id="'+p.id+'">设为公开</button>';
+    acts += '<button class="mini-btn" data-act="admin-post-view" data-id="'+p.id+'">查看</button>';
+    acts += '<button class="mini-btn danger" data-act="admin-post-delete" data-id="'+p.id+'">删除</button>';
+    return '<tr>'
+      + '<td>'+cover+'</td>'
+      + '<td>'+author+'</td>'
+      + '<td><span class="type-tag" style="background:'+type.color+'">'+type.label+'</span></td>'
+      + '<td>'+statusPill+'</td>'
+      + '<td class="sub">赞 '+admNum(p.likes)+' · 藏 '+admNum(p.favs)+' · 下 '+admNum(p.downloads)+' · 览 '+admNum(p.views)+'</td>'
+      + '<td>'+dmFmtTime(p.created_at)+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+  tb.querySelectorAll("[data-cover]").forEach(function(im){
+    im.addEventListener("click", function(){ openLightbox(im.dataset.cover); });
+  });
+}
+
+function renderAdminComments(){
+  const tb = el("admin-comments"); if(!tb) return;
+  const q = admFilter.qComments.trim().toLowerCase();
+  const list = adminData.comments.filter(function(c){
+    const pr = c.profiles || {};
+    const name = (pr.nickname || pr.username || "").toLowerCase();
+    if(q && (c.body||"").toLowerCase().indexOf(q) < 0 && name.indexOf(q) < 0) return false;
+    return true;
+  });
+  el("admin-comments-count").textContent = adminData.comments.length;
+  if(!list.length){ tb.innerHTML = adminEmptyRow(5); return; }
+  tb.innerHTML = list.map(function(c){
+    const pr = c.profiles || {};
+    const postTitle = (c.posts && c.posts.title) || "—";
+    const acts = '<button class="mini-btn danger" data-act="admin-comment-delete" data-id="'+c.id+'">删除</button>';
+    return '<tr><td>'+escapeHtml(c.body||"")+'</td>'
+      + '<td><div class="who"><div>'+escapeHtml(admName(pr))+'</div></div></td>'
+      + '<td>'+escapeHtml(postTitle)+'</td>'
+      + '<td>'+dmFmtTime(c.created_at)+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+function renderAdminReports(){
+  const tb = el("admin-reports"); if(!tb) return;
+  const list = adminData.reports.filter(function(r){
+    if(admFilter.qReports === "open" && r.resolved) return false;
+    if(admFilter.qReports === "done" && !r.resolved) return false;
+    return true;
+  });
+  el("admin-reports-count").textContent = adminData.reports.filter(function(r){ return !r.resolved; }).length;
+  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
+  tb.innerHTML = list.map(function(r){
+    const pr = r.profiles || {};
+    const target = r.posts ? "作品：" + (r.posts.title || "—")
+      : (r.comments ? "评论：" + (r.comments.body || "—") : "—");
+    const targetBtn = r.post_id
+      ? '<button class="mini-btn" data-act="admin-report-view" data-id="'+r.post_id+'">查看作品</button>' : escapeHtml(target);
+    const st = r.resolved ? '<span class="status-pill done">已处理</span>' : '<span class="status-pill open">待处理</span>';
+    const acts = r.resolved ? "" : '<button class="mini-btn" data-act="admin-report-resolve" data-id="'+r.id+'">标记已处理</button>';
+    return '<tr><td><div class="who"><div>'+escapeHtml(r.reason||"")+'</div><div class="sub">'+escapeHtml(r.detail||"")+'</div></div></td>'
+      + '<td>'+targetBtn+'</td>'
+      + '<td>'+escapeHtml(admName(pr))+'</td>'
+      + '<td>'+dmFmtTime(r.created_at)+'</td>'
+      + '<td>'+st+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+function renderAdminUsers(){
+  const tb = el("admin-users"); if(!tb) return;
+  const q = admFilter.qUsers.trim().toLowerCase();
+  const list = adminData.profiles.filter(function(u){
+    if(q && (u.nickname||"").toLowerCase().indexOf(q) < 0 && (u.username||"").toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  el("admin-users-count").textContent = adminData.profiles.length;
+  const postCount = {};
+  adminData.posts.forEach(function(p){ postCount[p.author_id] = (postCount[p.author_id]||0)+1; });
+  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
+  const me = sbUser && sbUser.id;
+  tb.innerHTML = list.map(function(u){
+    const isMe = u.id === me;
+    const st = u.banned ? '<span class="status-pill banned">已封禁</span>' : '<span class="status-pill public">正常</span>';
+    const av = u.avatar ? '<img class="u-avatar-mini" src="'+escapeHtml(u.avatar)+'">' : '<img class="u-avatar-mini" src="assets/logo.png">';
+    let acts;
+    if(u.is_admin && !isMe){ acts = '<span class="sub">管理员</span>'; }
+    else if(isMe){ acts = '<span class="sub">当前账号</span>'; }
+    else {
+      acts = u.banned
+        ? '<button class="mini-btn" data-act="admin-user-unban" data-id="'+u.id+'">解禁</button>'
+        : '<button class="mini-btn danger" data-act="admin-user-ban" data-id="'+u.id+'">封禁</button>';
+    }
+    return '<tr><td><div class="author-link">'+av+'<div class="who"><div>'+escapeHtml(u.nickname||u.username||"—")+'</div><div class="sub">@'+escapeHtml(u.username||"")+'</div></div></div></td>'
+      + '<td>'+levelBadge(u.level||0)+'</td>'
+      + '<td>'+(postCount[u.id]||0)+'</td>'
+      + '<td>'+dmFmtTime(u.created_at)+'</td>'
+      + '<td>'+st+'</td>'
+      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
+  }).join("");
+}
+
+function renderAdminTags(){
+  const box = el("adm-tag-list"); if(!box) return;
+  const map = {};
+  adminData.posts.forEach(function(p){
+    (p.tags || []).forEach(function(t){
+      const k = String(t).trim(); if(!k) return;
+      map[k] = (map[k] || 0) + 1;
+    });
+  });
+  const tags = Object.keys(map).sort(function(a,b){ return map[b] - map[a]; });
+  el("adm-tags-count").textContent = "（" + tags.length + "）";
+  if(!tags.length){ box.innerHTML = '<div class="comments-empty">暂无标签</div>'; return; }
+  box.innerHTML = tags.map(function(t){
+    return '<span class="tag-chip">'+escapeHtml(t)+'<span class="n">'+map[t]+'</span></span>';
+  }).join("");
+}
+
+function renderAllAdmin(){
+  renderOverview(); renderAdminPosts(); renderAdminComments();
+  renderAdminReports(); renderAdminUsers(); renderAdminTags();
+}
+
 async function adminLoad(){
   const guard = el("admin-guard"), body = el("admin-body");
   if(!isAdmin()){ if(guard) guard.hidden = false; if(body) body.hidden = true; return; }
@@ -2492,113 +2785,40 @@ async function adminLoad(){
       posts: postsR.data || [], comments: commentsR.data || [],
       reports: reportsR.data || [], profiles: profilesR.data || []
     };
-    renderAdminPosts(); renderAdminComments(); renderAdminReports(); renderAdminUsers();
+    renderAllAdmin();
   }catch(e){
     var tb = el("admin-posts");
-    if(tb) tb.innerHTML = '<tr><td colspan="6" class="c-empty" style="padding:24px">加载失败：' + escapeHtml(friendlyErr(e)) + "</td></tr>";
+    if(tb) tb.innerHTML = '<tr><td colspan="7" class="c-empty" style="padding:24px">加载失败：' + escapeHtml(friendlyErr(e)) + "</td></tr>";
   }
-}
-
-function renderAdminPosts(){
-  var tb = el("admin-posts"); if(!tb) return;
-  var list = adminData.posts;
-  el("admin-posts-count").textContent = "（" + list.length + "）";
-  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
-  tb.innerHTML = list.map(function(p){
-    var pr = p.profiles || {};
-    var type = TYPES[p.type] || {label:p.type,color:"#94a3b8"};
-    var statusPill = p.status === "public"
-      ? '<span class="status-pill public">公开</span>' : '<span class="status-pill private">隐藏</span>';
-    var cover = p.cover
-      ? '<img class="thumb" src="'+escapeHtml(p.cover)+'">'
-      : '<span class="thumb" style="display:inline-flex;align-items:center;justify-content:center;color:var(--muted)">无图</span>';
-    var acts = p.status === "public"
-      ? '<button class="mini-btn" data-act="admin-post-hide" data-id="'+p.id+'">隐藏</button>'
-      : '<button class="mini-btn" data-act="admin-post-public" data-id="'+p.id+'">设为公开</button>';
-    acts += '<button class="mini-btn danger" data-act="admin-post-delete" data-id="'+p.id+'">删除</button>';
-    return '<tr>'
-      + '<td>'+cover+'</td>'
-      + '<td><div class="who"><div>'+escapeHtml(p.title||"")+'</div><div class="sub">'+escapeHtml(admName(pr))+'</div></div></td>'
-      + '<td><span class="type-tag" style="background:'+type.color+'">'+type.label+'</span></td>'
-      + '<td>'+statusPill+'</td>'
-      + '<td class="sub">赞 '+(p.likes||0)+' · 藏 '+(p.favs||0)+' · 下 '+(p.downloads||0)+'</td>'
-      + '<td>'+dmFmtTime(p.created_at)+'</td>'
-      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
-  }).join("");
-}
-
-function renderAdminComments(){
-  var tb = el("admin-comments"); if(!tb) return;
-  var list = adminData.comments;
-  el("admin-comments-count").textContent = "（" + list.length + "）";
-  if(!list.length){ tb.innerHTML = adminEmptyRow(5); return; }
-  tb.innerHTML = list.map(function(c){
-    var pr = c.profiles || {};
-    var postTitle = (c.posts && c.posts.title) || "—";
-    var acts = '<button class="mini-btn danger" data-act="admin-comment-delete" data-id="'+c.id+'">删除</button>';
-    return '<tr><td>'+escapeHtml(c.body||"")+'</td>'
-      + '<td><div class="who"><div>'+escapeHtml(admName(pr))+'</div></div></td>'
-      + '<td>'+escapeHtml(postTitle)+'</td>'
-      + '<td>'+dmFmtTime(c.created_at)+'</td>'
-      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
-  }).join("");
-}
-
-function renderAdminReports(){
-  var tb = el("admin-reports"); if(!tb) return;
-  var list = adminData.reports;
-  el("admin-reports-count").textContent = "（" + list.length + "）";
-  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
-  tb.innerHTML = list.map(function(r){
-    var pr = r.profiles || {};
-    var target = r.posts ? "作品：" + (r.posts.title || "—")
-      : (r.comments ? "评论：" + (r.comments.body || "—") : "—");
-    var st = r.resolved ? '<span class="status-pill done">已处理</span>' : '<span class="status-pill open">待处理</span>';
-    var acts = r.resolved ? "" : '<button class="mini-btn" data-act="admin-report-resolve" data-id="'+r.id+'">标记已处理</button>';
-    return '<tr><td><div class="who"><div>'+escapeHtml(r.reason||"")+'</div><div class="sub">'+escapeHtml(r.detail||"")+'</div></div></td>'
-      + '<td>'+escapeHtml(target)+'</td>'
-      + '<td>'+escapeHtml(admName(pr))+'</td>'
-      + '<td>'+dmFmtTime(r.created_at)+'</td>'
-      + '<td>'+st+'</td>'
-      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
-  }).join("");
-}
-
-function renderAdminUsers(){
-  var tb = el("admin-users"); if(!tb) return;
-  var list = adminData.profiles;
-  el("admin-users-count").textContent = "（" + list.length + "）";
-  var postCount = {};
-  adminData.posts.forEach(function(p){ postCount[p.author_id] = (postCount[p.author_id]||0)+1; });
-  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
-  var me = sbUser && sbUser.id;
-  tb.innerHTML = list.map(function(u){
-    var isMe = u.id === me;
-    var st = u.banned ? '<span class="status-pill banned">已封禁</span>' : '<span class="status-pill public">正常</span>';
-    var acts;
-    if(u.is_admin && !isMe){ acts = '<span class="sub">管理员</span>'; }
-    else if(isMe){ acts = '<span class="sub">当前账号</span>'; }
-    else {
-      acts = u.banned
-        ? '<button class="mini-btn" data-act="admin-user-unban" data-id="'+u.id+'">解禁</button>'
-        : '<button class="mini-btn danger" data-act="admin-user-ban" data-id="'+u.id+'">封禁</button>';
-    }
-    return '<tr><td><div class="who"><div>'+escapeHtml(u.nickname||u.username||"—")+'</div><div class="sub">@'+escapeHtml(u.username||"")+'</div></div></td>'
-      + '<td>'+levelBadge(u.level||0)+'</td>'
-      + '<td>'+(postCount[u.id]||0)+'</td>'
-      + '<td>'+dmFmtTime(u.created_at)+'</td>'
-      + '<td>'+st+'</td>'
-      + '<td><div class="row-actions">'+acts+'</div></td></tr>';
-  }).join("");
 }
 
 async function adminRefresh(){ await adminLoad(); loadPosts().then(renderAll); }
 
+function adminOpenPost(pid){
+  const p = posts.find(function(x){ return String(x.id).replace(/^sb-/, "") === String(pid); })
+        || adminData.posts.find(function(x){ return String(x.id) === String(pid); });
+  if(p){ closeMask("detail-mask"); openDetail(p); }
+}
+
 document.addEventListener("click", async function(e){
+  const tab = e.target.closest(".admin-tab");
+  if(tab){
+    admTab = tab.dataset.atab;
+    document.querySelectorAll(".admin-tab").forEach(function(t){ t.classList.toggle("active", t === tab); });
+    document.querySelectorAll(".admin-pane").forEach(function(p){ p.hidden = p.id !== "adm-pane-" + admTab; });
+    return;
+  }
+  const authorBtn = e.target.closest(".author-link[data-author-id]");
+  if(authorBtn){
+    openProfile(authorBtn.dataset.authorId, authorBtn.dataset.authorName,
+      authorBtn.dataset.authorAvatar, Number(authorBtn.dataset.authorLevel) || 0);
+    return;
+  }
   var btn = e.target.closest("[data-act^='admin-']");
   if(!btn) return;
   e.stopPropagation();
   const act = btn.dataset.act, id = btn.dataset.id;
+  if(act === "admin-post-view" || act === "admin-report-view"){ adminOpenPost(id); return; }
   const sb = await getSb();
   try{
     if(act === "admin-post-hide"){
@@ -2622,6 +2842,30 @@ document.addEventListener("click", async function(e){
     adminRefresh();
   }catch(err){ alert("操作失败：" + friendlyErr(err)); }
 });
+
+function bindAdminFilters(){
+  const bind = function(id, key, evt){
+    const elx = el(id); if(!elx) return;
+    elx.addEventListener(evt, function(){ admFilter[key] = elx.value; renderAllAdmin(); });
+  };
+  bind("adm-posts-search", "qPosts", "input");
+  bind("adm-posts-filter", "statusPosts", "change");
+  bind("adm-comments-search", "qComments", "input");
+  bind("adm-reports-filter", "qReports", "change");
+  bind("adm-users-search", "qUsers", "input");
+}
+bindAdminFilters();
+
+(function(){
+  const coverIn = el("ap-cover"), pv = el("ap-cover-preview");
+  if(!coverIn || !pv) return;
+  coverIn.addEventListener("input", function(){
+    const v = coverIn.value.trim();
+    if(!v){ pv.hidden = true; pv.innerHTML = ""; return; }
+    pv.hidden = false;
+    pv.innerHTML = '<img src="'+escapeHtml(v)+'">';
+  });
+})();
 
 async function adminPublish(){
   if(!isAdmin()) return;

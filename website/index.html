@@ -1352,8 +1352,7 @@ function normalizePost(p, pf){
   };
 }
 async function loadFromSupabase(){
-  const { createClient } = await importSb();
-  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = await getSb();
   const { data, error } = await sb
     .from("posts")
     .select("*, profiles!author_id(username,nickname,avatar,level,bio,status)")
@@ -1383,7 +1382,6 @@ async function loadPosts(){
     try { posts = await loadFromIssues(); computeLevels(); window.__dataError = null; }
     catch(e){ posts = []; window.__dataError = e; }
   }
-  if(SB_ENABLED) await sbLoadMine();
   postsLoading = false; renderAll();
 }
 
@@ -1436,37 +1434,60 @@ async function getSb(){
 let pollTimer = null;
 let lastPostAt = 0, lastCommentAt = 0;
 const POST_INTERVAL = 10000, COMMENT_INTERVAL = 8000;
+const POLL_INTERVAL = 60000;
 function startPolling(){
   stopPolling();
-  pollTimer = setInterval(function(){ if(sbUser){ refreshNotifBadge(); } }, 30000);
+  if(!sbUser) return;
+  pollTimer = setInterval(function(){ if(sbUser && !document.hidden){ refreshNotifBadge(); } }, POLL_INTERVAL);
 }
 function stopPolling(){ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
+/* 页面回到前台且已登录时恢复轮询，切后台时暂停，避免挂后台持续累计请求 */
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden){ stopPolling(); }
+  else if(sbUser){ startPolling(); }
+});
+
+/* 空闲时再跑的非紧急任务：首屏公开列表不依赖收藏/关注/我的作品/通知 */
+function deferIdle(fn){
+  var ric = window.requestIdleCallback || function(cb){ return setTimeout(cb, 300); };
+  ric(fn, { timeout: 1500 });
+}
 
 function isAdmin(){ return !!(sbProfile && sbProfile.is_admin); }
 function isBanned(){ return !!(sbProfile && sbProfile.banned); }
 function bannedHint(){ return "账号已被封禁，暂不能发布作品或发表评论；如有疑问请联系管理员。"; }
 
+let sbProfilePromise = null;
 /* 校验当前会话在 profiles 中有对应资料；资料缺失（用户被删/会话失效）时清掉脏会话 */
 async function sbEnsureProfile(){
   if(!sbClient){ return false; }
-  if(!sbUser){ sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; syncAuthBtn(); stopPolling(); return false; }
-  try{
-    const { data, error } = await sbClient.from("profiles")
-      .select("username,nickname,avatar,level,bio,status,is_admin,banned").eq("id", sbUser.id).maybeSingle();
-    if(error || !data){
-      await sbClient.auth.signOut();
-      sbUser = null; sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = "";
-      syncAuthBtn(); return false;
-    }
-    sbProfile = data;
-    await sbLoadFavorites();
-    await sbLoadFollows();
-    await sbLoadMine();
-    syncAuthBtn();
-    refreshNotifBadge();
-    startPolling();
-    return true;
-  }catch(e){ return false; }
+  if(!sbUser){ sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; sbProfilePromise = null; syncAuthBtn(); stopPolling(); return false; }
+  if(sbProfilePromise) return sbProfilePromise;
+  sbProfilePromise = (async function(){
+    try{
+      const { data, error } = await sbClient.from("profiles")
+        .select("username,nickname,avatar,level,bio,status,is_admin,banned").eq("id", sbUser.id).maybeSingle();
+      if(error || !data){
+        await sbClient.auth.signOut();
+        sbUser = null; sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = "";
+        syncAuthBtn(); return false;
+      }
+      sbProfile = data;
+      syncAuthBtn();
+      startPolling();
+      /* 收藏/关注/我的作品/通知属非首屏数据，空闲后再补，回填后刷新一次卡片态 */
+      deferIdle(async function(){
+        await sbLoadFavorites();
+        await sbLoadFollows();
+        await sbLoadMine();
+        refreshNotifBadge();
+        renderAll();
+      });
+      return true;
+    }catch(e){ return false; }
+  })();
+  sbProfilePromise.finally(function(){ sbProfilePromise = null; });
+  return sbProfilePromise;
 }
 
 async function sbFetchProfile(authorId){
@@ -1998,7 +2019,7 @@ function cardHtml(p){
       '<span class="like-tag">♥ ' + p.likes + "</span></div>"
     : '<div class="frame"><span class="ph">🖼️</span>' + typeTag(p.type) +
       '<span class="like-tag">♥ ' + p.likes + "</span></div>";
-  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="">' : "";
+  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="" loading="lazy">' : "";
   var desc = p.desc ? '<div class="desc">' + escapeHtml(p.desc) + "</div>" : "";
   var stats = '<div class="p-stats"><span>⬇ <b>' + p.downloads + "</b></span><span>★ <b>" + p.favs + "</b></span><span>👁 <b>" + (p.views || 0) + "</b></span></div>";
   var authorLink = p.author_id
@@ -2458,6 +2479,7 @@ async function submitPublish(){
     }
     closeMask("publish-mask");
     editingPost = null;
+    await sbLoadMine();
     loadPosts().then(renderAll);
   }catch(e){ errEl.textContent = friendlyErr(e); btn.disabled = false; btn.textContent = editingPost ? "保存修改" : "发布"; }
 }
@@ -2624,7 +2646,7 @@ function renderDetail(){
   var dd = el("d-del");
   if(dd) dd.addEventListener("click", async function(){
     if(!confirm("确定删除《" + p.title + "》？点赞、收藏与评论会一并清除，且不可恢复。")) return;
-    try{ await sbDeletePost(p); closeMask("detail-mask"); loadPosts().then(renderAll); }
+    try{ await sbDeletePost(p); closeMask("detail-mask"); await sbLoadMine(); loadPosts().then(renderAll); }
     catch(e){ alert(friendlyErr(e)); }
   });
   var ds = el("d-share");
@@ -3091,7 +3113,7 @@ function renderOverview(){
   if(!top.length){ hot.innerHTML = '<div class="comments-empty">暂无作品</div>'; return; }
   hot.innerHTML = top.map(function(p,i){
     const pr = p.profiles || {};
-    const cover = p.cover ? '<img class="hot-cover" src="'+escapeHtml(p.cover)+'">' : '';
+    const cover = p.cover ? '<img class="hot-cover" src="'+escapeHtml(p.cover)+'" loading="lazy">' : '';
     const score = admNum(p.likes) + " 赞 · " + admNum(p.favs) + " 藏 · " + admNum(p.views) + " 浏览";
     return '<div class="hot-item"><div class="rank">'+(i+1)+'</div>'+cover+
       '<div class="hot-who"><div class="hot-title">'+escapeHtml(p.title||"")+'</div>'+
@@ -3127,7 +3149,7 @@ function renderAdminPosts(){
     const statusPill = p.status === "public"
       ? '<span class="status-pill public">公开</span>' : '<span class="status-pill private">隐藏</span>';
     const cover = p.cover
-      ? '<img class="thumb" src="'+escapeHtml(p.cover)+'" style="cursor:zoom-in" data-cover="'+escapeHtml(p.cover)+'">'
+      ? '<img class="thumb" src="'+escapeHtml(p.cover)+'" loading="lazy" style="cursor:zoom-in" data-cover="'+escapeHtml(p.cover)+'">'
       : '<span class="thumb" style="display:inline-flex;align-items:center;justify-content:center;color:var(--muted)">无图</span>';
     const author = '<button class="author-link" data-author-id="'+p.author_id+'" data-author-name="'+escapeHtml(admName(pr))+'" data-author-avatar="'+escapeHtml(pr.avatar||"")+'" data-author-level="'+admNum(pr.level)+'">'+
       '<div class="who"><div class="sub" style="color:var(--text)">'+escapeHtml(p.title||"")+'</div><div class="sub">'+escapeHtml(admName(pr))+'</div></div></button>';

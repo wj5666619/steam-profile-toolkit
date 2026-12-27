@@ -326,6 +326,11 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .form-hint{color:var(--muted);font-size:12.5px;margin-top:10px;line-height:1.6}
 .switch-row{font-size:13px;color:var(--muted);margin-top:14px}
 .switch-row a{color:var(--acc);cursor:pointer}
+.captcha-row{display:flex;gap:10px;align-items:center}
+.captcha-row input{flex:1}
+.auth-captcha{height:42px;width:118px;flex:none;border:1px solid var(--line-soft);border-radius:var(--r-sm);cursor:pointer;background:var(--glass-2)}
+.captcha-row .captcha-hint{font-size:12px;color:var(--muted)}
+.allowed-mail{font-size:12px;color:var(--muted);margin-top:5px}
 .cover-pick{border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);cursor:pointer;transition:.2s}
 .cover-pick:hover{background:var(--glass-2)}
 .cover-pick img{max-height:120px;margin:0 auto 8px;border-radius:10px}
@@ -1479,6 +1484,47 @@ async function refreshNotifBadge(){
   }catch(e){ notifRows = []; }
 }
 
+/* 注册邮箱白名单：仅放行网易 163/126、QQ、谷歌 Gmail */
+const ALLOWED_MAIL_DOMAINS = ["163.com", "126.com", "qq.com", "gmail.com"];
+function signupEmailAllowed(email){
+  var m = /^\s*[^\s@]+@([^\s@]+?)\s*$/.exec(email || "");
+  return !!m && ALLOWED_MAIL_DOMAINS.indexOf(m[1].toLowerCase()) >= 0;
+}
+
+/* 注册图形验证码：前端随机字符，canvas 绘制，点击可换一张 */
+var captchaText = "";
+var CAPTCHA_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function genCaptcha(){
+  captchaText = "";
+  for(var i = 0; i < 4; i++) captchaText += CAPTCHA_CHARS.charAt(Math.floor(Math.random() * CAPTCHA_CHARS.length));
+  var cv = document.getElementById("auth-captcha");
+  if(!cv) return;
+  if(cv.width !== 118){ cv.width = 118; cv.height = 42; }
+  var ctx = cv.getContext("2d");
+  var w = cv.width, h = cv.height;
+  ctx.clearRect(0, 0, w, h);
+  var palette = ["#4fd1e6", "#a78bfa", "#f472b6", "#facc15"];
+  for(var l = 0; l < 4; l++){
+    ctx.strokeStyle = palette[l % palette.length];
+    ctx.globalAlpha = 0.22;
+    ctx.beginPath();
+    ctx.moveTo(Math.random() * w, Math.random() * h);
+    ctx.lineTo(Math.random() * w, Math.random() * h);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = "bold 22px ui-monospace, monospace";
+  ctx.textBaseline = "middle";
+  var step = w / 4;
+  for(var c = 0; c < captchaText.length; c++){
+    ctx.save();
+    ctx.translate(step * c + step / 2, h / 2 + (Math.random() * 6 - 3));
+    ctx.rotate(Math.random() * 0.6 - 0.3);
+    ctx.fillStyle = palette[c % palette.length];
+    ctx.fillText(captchaText[c], -8, 0);
+    ctx.restore();
+  }
+}
 async function sbSignUp(email, password, username, nickname){
   const sb = await getSb();
   const { data, error } = await sb.auth.signUp({
@@ -2089,9 +2135,13 @@ function renderAuth(){
     ? '<div class="form-row"><label>用户名（唯一标识）</label><input id="auth-username" type="text" maxlength="24" placeholder="英文 / 数字，注册后不可更改"></div>' : "";
   var nickname = signup
     ? '<div class="form-row"><label>昵称（展示用）</label><input id="auth-nickname" type="text" maxlength="24" placeholder="展示昵称"></div>' : "";
+  var mailNote = signup ? '<div class="allowed-mail">仅支持 163 / 126 / QQ / Gmail 邮箱注册</div>' : "";
+  var captcha = signup
+    ? '<div class="form-row"><label>验证码</label><div class="captcha-row"><input id="auth-captcha-code" type="text" maxlength="4" autocomplete="off" placeholder="输入右图字符"><canvas id="auth-captcha" class="auth-captcha" title="看不清？点击换一张"></canvas></div></div>'
+    : "";
   el("auth-body").innerHTML =
-    '<div class="form-row"><label>邮箱</label><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></div>' +
-    username + nickname +
+    '<div class="form-row"><label>邮箱</label><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></div>' + mailNote +
+    username + nickname + captcha +
     '<div class="form-row"><label>密码</label><input id="auth-password" type="password" autocomplete="' + (signup ? "new-password" : "current-password") + '" placeholder="至少 6 位"></div>' +
     '<div class="form-err" id="auth-err"></div>' +
     '<div class="form-actions"><button class="btn primary" id="auth-submit">' + (signup ? "注册" : "登录") + "</button></div>" +
@@ -2102,6 +2152,11 @@ function renderAuth(){
   ["auth-email", "auth-password"].forEach(function(id){
     var i = el(id); i.addEventListener("keydown", function(e){ if(e.key === "Enter") submitAuth(); });
   });
+  if(signup){
+    genCaptcha();
+    var cv = el("auth-captcha"); if(cv) cv.addEventListener("click", genCaptcha);
+    var cc = el("auth-captcha-code"); if(cc) cc.addEventListener("keydown", function(e){ if(e.key === "Enter") submitAuth(); });
+  }
 }
 async function submitAuth(){
   var email = el("auth-email").value.trim();
@@ -2115,6 +2170,13 @@ async function submitAuth(){
       var username = el("auth-username").value.trim();
       var nickname = el("auth-nickname").value.trim() || username;
       if(!username){ errEl.textContent = "请填写用户名"; btn.disabled = false; btn.textContent = "注册"; return; }
+      if(!signupEmailAllowed(email)){ errEl.textContent = "仅支持 163 / 126 / QQ / Gmail 邮箱注册"; btn.disabled = false; btn.textContent = "注册"; return; }
+      var code = (el("auth-captcha-code").value || "").trim();
+      if(code.toLowerCase() !== captchaText.toLowerCase()){
+        errEl.textContent = "验证码不正确，请核对后重试";
+        genCaptcha(); el("auth-captcha-code").value = "";
+        btn.disabled = false; btn.textContent = "注册"; return;
+      }
       var data = await sbSignUp(email, password, username, nickname);
       if(data && data.session){
         el("auth-mask").classList.remove("open"); afterAuth();

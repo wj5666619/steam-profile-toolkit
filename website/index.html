@@ -537,16 +537,18 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .ap-cover-preview img{max-height:120px;border-radius:10px;object-fit:cover;background:var(--bg-1)}
 
 /* ===================== 成就展柜编辑器 ===================== */
-.sc-editor{display:grid;grid-template-columns:320px 1fr;gap:20px;margin-top:24px}
+.sc-editor{display:grid;grid-template-columns:340px 1fr;gap:20px;margin-top:24px;align-items:start}
 @media(max-width:900px){.sc-editor{grid-template-columns:1fr}}
+.sc-assets-band{margin-top:20px}
+.sc-assets-band .sc-asset-box{margin-top:12px}
 .sc-import{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .sc-import input[type=text]{flex:1;min-width:120px;background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:8px 12px;color:var(--text);font-size:13px;outline:none;font-family:inherit}
-.sc-asset-box{max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.sc-asset-box{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
 .sc-group{display:flex;flex-direction:column;gap:8px}
 .sc-group-head{display:flex;align-items:center;gap:8px}
 .sc-group-name{font-size:13px;font-weight:600;color:var(--text)}
 .sc-group-count{font-size:11.5px;color:var(--muted);background:var(--glass-2);border-radius:999px;padding:1px 8px}
-.sc-asset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sc-asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .sc-asset{position:relative;aspect-ratio:1/1;border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--bg-1)}
 .sc-asset img{width:100%;height:100%;object-fit:contain;padding:6px}
 .sc-asset.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--ring)}
@@ -730,7 +732,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 
   <div class="sc-editor">
     <div class="sc-side panel">
-      <h3 style="margin-top:0">素材池</h3>
+      <h3 style="margin-top:0">导入与搜索</h3>
       <div class="sc-import">
         <input type="file" id="sc-file" accept="image/*" multiple hidden>
         <button class="mini-btn" id="sc-upload-btn">上传图片</button>
@@ -748,8 +750,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       </div>
       <div class="sc-game-results" id="sc-game-results"></div>
       <div class="sc-hint" id="sc-remote-status"></div>
-      <div class="sc-asset-box" id="sc-assets"></div>
-      <div class="sc-hint" id="sc-asset-empty">上传或粘贴图标加入素材池；双击图标直接摆到展柜，或拖到右侧格子；单击选中后点格摆放，点两个已占格可互换位置。</div>
       <details class="sc-src">
         <summary>第三方成就站（站点有反爬，自动解析常被拦截，建议复制图标直链粘贴到上方）</summary>
         <a class="sc-src-link" href="https://steamhunters.com" target="_blank" rel="noopener">
@@ -790,6 +790,12 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       </div>
       <div class="sc-preview" id="sc-preview"></div>
     </div>
+  </div>
+
+  <div class="sc-assets-band panel">
+    <h3 style="margin-top:0">素材图标</h3>
+    <div class="sc-hint" id="sc-asset-empty">上传或粘贴图标加入素材池；双击图标直接摆到展柜，或拖到右侧格子；单击选中后点格摆放，点两个已占格可互换位置。</div>
+    <div class="sc-asset-box" id="sc-assets"></div>
   </div>
 </section>
 
@@ -1164,7 +1170,8 @@ const CHANGELOGS = [
     "成就展柜编辑器：支持粘贴第三方网页链接批量提取成就/物品图标，素材可按游戏分组、两格互换，接入 Steam 游戏搜索与在线拉取代理。",
     "健壮性：作品列表加载失败自动退避重试一次；头像/封面加载失败统一回退品牌图不再裂图；注册邮箱放行网易 163/126/yeah/188、QQ、Gmail。",
     "UI 与性能：中宽屏导航不再折行，筛选/标签按钮统一热区与按压反馈，错误与空态区分配色；评论、关注、通知等列表头像补懒加载。",
-    "官网精简：移除「功能」「下载」板块入口与对应页面，导航聚焦模板、作品、背景、成就展柜与开源。"
+    "官网精简：移除「功能」「下载」板块入口与对应页面，导航聚焦模板、作品、背景、成就展柜与开源。",
+    "成就展柜编辑器重排：素材图标网格下移为全宽素材带、多列自适应铺开，左栏只保留上传/链接/网页解析/游戏搜索，右侧为展柜预览，空间利用更均衡。"
   ]},
   {version:"v2.1.8", date:"2026-12-27", tags:["优化","健壮性"], items:[
     "官网：作品列表加载改为骨架屏占位，卡片滚动进场过渡；按钮、输入框、筛选与下拉统一圆角、过渡与按压反馈。",

@@ -264,6 +264,8 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .level-1{background:rgba(196,157,107,.2);color:#e6c89a}
 .level-2{background:rgba(203,213,225,.22);color:#e2e8f0}
 .level-3{background:rgba(251,191,36,.2);color:#fcd34d}
+.level-4{background:rgba(168,85,247,.22);color:#d8b4fe}
+.level-select{background:var(--glass);border:1px solid var(--line-soft);border-radius:8px;padding:5px 8px;color:var(--text);font-size:12.5px;outline:none;font-family:inherit;cursor:pointer}
 .vis-tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:8px;font-size:11px;font-weight:600;background:rgba(148,163,184,.18);color:#cbd5e1;margin-left:6px}
 .p-stats{display:flex;gap:14px;color:var(--muted);font-size:12.5px}
 .p-stats b{color:var(--text);font-weight:600}
@@ -377,6 +379,15 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .gal-dot{width:7px;height:7px;border-radius:50%;border:none;background:rgba(255,255,255,.45);padding:0}
 .gal-dot.on{background:#fff}
 .detail-video{width:100%;border-radius:16px;margin-bottom:16px;max-height:360px;background:#000}
+/* 详情弹窗：宽幅左右两栏，左侧主图完整展示 */
+#detail-mask .modal{width:min(940px,94vw)}
+.detail-layout{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:start}
+.detail-media{min-width:0}
+.detail-side{min-width:0;display:flex;flex-direction:column}
+.detail-media .detail-cover,.detail-media .detail-gallery{margin-bottom:0;max-height:430px}
+.detail-media .detail-cover img,.detail-media .detail-gallery img{object-fit:contain}
+.detail-media .detail-video{margin-bottom:0;max-height:430px}
+@media(max-width:760px){#detail-mask .modal{width:100%}.detail-layout{grid-template-columns:1fr}}
 .detail-author{display:flex;align-items:center;gap:10px;margin:12px 0}
 .detail-author .avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft)}
 .detail-author .who{flex:1;min-width:0}
@@ -1190,7 +1201,7 @@ const TYPES = {
   custom:     { label:"自定义",         color:"#94a3b8" },
   template:   { label:"模板包 .neko",   color:"#fbbf24" }
 };
-const LEVELS = ["新人", "青铜创作者", "白银创作者", "黄金创作者"];
+const LEVELS = ["新人", "青铜创作者", "白银创作者", "黄金创作者", "铂金创作者"];
 const SORTS = [
   { id:"recommend", label:"综合推荐" },
   { id:"new",      label:"最新发布" },
@@ -1466,9 +1477,14 @@ function computeLevels(){
   });
   posts.forEach(function(p){
     if(!p.author_id) return;
-    p.level = levelOf(agg[p.author_id].count, agg[p.author_id].dl);
+    // Supabase 作品的头衔以 profiles 表存储为准（后台可手动设置，不被聚合覆盖）；
+    // 本地 / issue 样例没有作者档案，用聚合等级兜底。
+    if(p.source !== "supabase"){
+      p.level = levelOf(agg[p.author_id].count, agg[p.author_id].dl);
+    }
   });
-  if(sbProfile && agg[sbUser && sbUser.id]){
+  // 当前用户头衔以档案表为准；档案缺等级时才用聚合兜底。
+  if(sbProfile && sbUser && sbProfile.level == null && agg[sbUser.id]){
     sbProfile.level = levelOf(agg[sbUser.id].count, agg[sbUser.id].dl);
   }
 }
@@ -2051,7 +2067,7 @@ function typeTag(type){
   return '<span class="type-tag" style="background:' + t.color + '">' + t.label + "</span>";
 }
 function levelBadge(level){
-  var lv = Math.max(0, Math.min(3, level|0));
+  var lv = Math.max(0, Math.min(LEVELS.length - 1, level|0));
   return '<span class="level-badge level-' + lv + '">' + LEVELS[lv] + "</span>";
 }
 function isVideoUrl(u){
@@ -2667,22 +2683,26 @@ function renderDetail(){
   var ownerBtns = isOwner
     ? '<button class="act-btn" id="d-edit">✏️ 编辑</button><button class="act-btn danger" id="d-del">🗑 删除</button>' : "";
   el("detail-body").innerHTML =
-    cover + video +
-    '<div class="detail-author">' + authorBlock + followBtn + "</div>" +
-    "<h3>" + escapeHtml(p.title) + " " + visTag(p) + "</h3>" +
-    (p.desc ? '<p style="color:var(--muted);font-size:14.5px;margin-top:10px">' + escapeHtml(p.desc) + "</p>" : "") +
-    tagTagsHtml(p) +
-    '<div class="detail-actions">' +
-      '<button class="act-btn" id="d-like">♥ <span class="cnt" id="d-like-cnt">' + p.likes + "</span></button>" +
-      '<button class="act-btn" id="d-fav">★ <span class="cnt" id="d-fav-cnt">' + p.favs + "</span></button>" +
-      '<span class="act-btn">👁 <span class="cnt" id="d-views-cnt">' + (p.views || 0) + "</span></span>" +
-      shareBtn +
-      (p.source === "supabase" ? '<button class="act-btn" id="d-report">⚠ 举报</button>' : "") +
-      dlBtn +
-      ownerBtns +
-    "</div>" +
-    '<div class="comments" id="d-comments"></div>' +
-    '<div class="related" id="d-related"></div>';
+    '<div class="detail-layout">' +
+      '<div class="detail-media">' + cover + video + '</div>' +
+      '<div class="detail-side">' +
+        '<div class="detail-author">' + authorBlock + followBtn + "</div>" +
+        "<h3>" + escapeHtml(p.title) + " " + visTag(p) + "</h3>" +
+        (p.desc ? '<p style="color:var(--muted);font-size:14.5px;margin-top:10px">' + escapeHtml(p.desc) + "</p>" : "") +
+        tagTagsHtml(p) +
+        '<div class="detail-actions">' +
+          '<button class="act-btn" id="d-like">♥ <span class="cnt" id="d-like-cnt">' + p.likes + "</span></button>" +
+          '<button class="act-btn" id="d-fav">★ <span class="cnt" id="d-fav-cnt">' + p.favs + "</span></button>" +
+          '<span class="act-btn">👁 <span class="cnt" id="d-views-cnt">' + (p.views || 0) + "</span></span>" +
+          shareBtn +
+          (p.source === "supabase" ? '<button class="act-btn" id="d-report">⚠ 举报</button>' : "") +
+          dlBtn +
+          ownerBtns +
+        "</div>" +
+        '<div class="comments" id="d-comments"></div>' +
+        '<div class="related" id="d-related"></div>' +
+      "</div>" +
+    "</div>";
   el("d-like").addEventListener("click", onToggleLike);
   el("d-fav").addEventListener("click", onToggleFav);
   var gPrev = el("d-gal-prev");
@@ -3314,8 +3334,11 @@ function renderAdminUsers(){
         ? '<button class="mini-btn" data-act="admin-user-unban" data-id="'+u.id+'">解禁</button>'
         : '<button class="mini-btn danger" data-act="admin-user-ban" data-id="'+u.id+'">封禁</button>';
     }
+    const levelOpts = LEVELS.map(function(lv,i){
+      return '<option value="'+i+'"'+(Number(u.level)===i?' selected':'')+'>'+lv+'</option>';
+    }).join("");
     return '<tr><td><div class="author-link">'+av+'<div class="who"><div>'+escapeHtml(u.nickname||u.username||"—")+'</div><div class="sub">@'+escapeHtml(u.username||"")+'</div></div></div></td>'
-      + '<td>'+levelBadge(u.level||0)+'</td>'
+      + '<td><select class="level-select" data-act="admin-user-level" data-id="'+u.id+'">'+levelOpts+'</select></td>'
       + '<td>'+(postCount[u.id]||0)+'</td>'
       + '<td>'+dmFmtTime(u.created_at)+'</td>'
       + '<td>'+st+'</td>'
@@ -3394,6 +3417,7 @@ document.addEventListener("click", async function(e){
   }
   var btn = e.target.closest("[data-act^='admin-']");
   if(!btn) return;
+  if(btn.tagName === "SELECT") return;
   e.stopPropagation();
   const act = btn.dataset.act, id = btn.dataset.id;
   if(act === "admin-post-view" || act === "admin-report-view"){ adminOpenPost(id); return; }
@@ -3419,6 +3443,16 @@ document.addEventListener("click", async function(e){
     }
     adminRefresh();
   }catch(err){ alert("操作失败：" + friendlyErr(err)); }
+});
+
+document.addEventListener("change", async function(e){
+  const sel = e.target.closest("[data-act='admin-user-level']");
+  if(!sel) return;
+  const sb = await getSb();
+  try{
+    await sb.from("profiles").update({ level: Number(sel.value) }).eq("id", sel.dataset.id);
+    adminRefresh();
+  }catch(err){ alert("头衔更新失败：" + friendlyErr(err)); }
 });
 
 function bindAdminFilters(){

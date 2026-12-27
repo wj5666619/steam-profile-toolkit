@@ -210,7 +210,6 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .hero-text .lead{margin-top:12px}
 .hero-topbar h1{font-size:clamp(26px,4vw,38px);font-weight:900;line-height:1.15;letter-spacing:-.01em;text-shadow:0 2px 24px rgba(6,12,20,.55)}
 .hero-topbar .btn{margin-left:auto}
-.hero-actions{display:flex;gap:14px;flex-wrap:wrap}
 
 /* ===================== 广场工具栏 ===================== */
 .plaza-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;justify-content:space-between}
@@ -270,7 +269,7 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .p-stats{display:flex;gap:14px;color:var(--muted);font-size:12.5px}
 .p-stats b{color:var(--text);font-weight:600}
 
-/* ===================== 功能卡片 ===================== */
+/* ===================== 卡片网格 ===================== */
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:34px}
 .lib-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:18px 0 8px}
 .lib-card{padding:20px}
@@ -284,7 +283,6 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
   background:linear-gradient(135deg,rgba(79,209,230,.18),rgba(167,139,250,.18));border:1px solid var(--line-soft);margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .card h3{font-size:17px;margin-bottom:8px}
 .card p{color:var(--muted);font-size:14px}
-.card .more{margin-top:14px;color:var(--acc);font-size:13px;font-weight:600}
 .repo-card{display:block;color:inherit}
 .repo-card h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .repo-meta{margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -609,8 +607,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <a href="#works" data-view="works">作品商店</a>
     <a href="#steam" data-view="steam">Steam背景</a>
     <a href="#showcase" data-view="showcase">成就展柜</a>
-    <a href="#features" data-view="features">功能</a>
-    <a href="#download" data-view="download">下载</a>
     <a href="#projects" data-view="projects">开源</a>
     <a href="#changelog" data-view="changelog">更新日志</a>
   </div>
@@ -816,78 +812,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <div class="plaza-grid" id="grid-profile"></div>
 </section>
 
-<!-- ===================== 视图：功能 ===================== -->
-<section class="view" id="view-features">
-  <span class="eyebrow">Features</span>
-  <h2>八项工具，覆盖美化全流程</h2>
-  <p class="lead">每张卡片点击可查看详细说明；从素材获取到成品上传，全部在本地完成。</p>
-  <div class="grid" id="feature-grid"></div>
-</section>
-
-<!-- ===================== 视图：下载安装 ===================== -->
-<section class="view" id="view-download">
-  <span class="eyebrow">Download</span>
-  <h2>下载与安装</h2>
-  <p class="lead">单文件桌面程序，免安装；提供自动更新下载物与手动便携包两种形态，外置资源随包分发。</p>
-  <div class="grid" style="margin-top:28px">
-    <div class="panel">
-      <h3>🟦 自动更新版（裸 exe）</h3>
-      <p>程序内「检查更新」下载并自动替换主程序；更新只换 exe，本地主题、模板与偏好保留不动。适合日常使用。</p>
-      <div class="tag-row"><span class="tag">自动更新</span><span class="tag">只换 exe</span><span class="tag">保留本地数据</span></div>
-    </div>
-    <div class="panel">
-      <h3>📦 便携包（zip）</h3>
-      <p>解压即用，内含主程序与外置 <code>data/</code> 资源（ffmpeg、gifsicle、抠图模型、模板）。拷到任意目录双击即可运行，适合离线环境或手动留存。</p>
-      <div class="tag-row"><span class="tag">解压即用</span><span class="tag">含外置资源</span><span class="tag">手动留存</span></div>
-    </div>
-  </div>
-
-  <div class="panel" style="margin-top:20px">
-    <h3>运行要求</h3>
-    <div class="stack">
-      <span class="tag">Windows 64 位</span>
-      <span class="tag">上传 / 管理功能需 Chrome 或 Edge</span>
-      <span class="tag">浏览器内已登录 Steam</span>
-    </div>
-    <p style="color:var(--muted);font-size:13.5px;margin-top:12px">切割、抠图、GIF 处理、五等分等本地功能不依赖浏览器；作品 / 工坊 / 指南上传与主页截图需要调用本机浏览器。</p>
-  </div>
-
-  <div class="panel" style="margin-top:20px">
-    <h3>安装步骤</h3>
-    <div class="note" style="margin-top:6px">
-      1. 在 Releases 下载便携包（zip）或裸 exe；<br>
-      2. 解压到任意目录，保持 exe 与 <code>data/</code> 同级；<br>
-      3. 双击 <code>SteamCanvas.exe</code> 启动，首次加载抠图模型需稍候；<br>
-      4. 首次使用上传功能时，按提示在专用浏览器窗口登录一次 Steam，登录态会留在本机。
-    </div>
-  </div>
-
-  <div class="panel" style="margin-top:20px">
-    <h3>常见问题</h3>
-    <details class="faq">
-      <summary>网络超时 / 连接被拒</summary>
-      <p>在设置里配置代理，上传、获取背景与检查更新统一走该代理；国内直连 Steam 社区可能超时。</p>
-    </details>
-    <details class="faq">
-      <summary>找不到 Chrome / Edge</summary>
-      <p>安装其中之一，或在设置里切换已安装的浏览器。</p>
-    </details>
-    <details class="faq">
-      <summary>模型或 ffmpeg 缺失</summary>
-      <p>核对便携包 <code>data/</code> 目录是否完整解压；裸 exe 需与外置 <code>data/</code> 同级运行。</p>
-    </details>
-    <details class="faq">
-      <summary>首次启动偏慢</summary>
-      <p>单文件程序首次解包并加载抠图模型，属正常现象，后续启动明显变快。</p>
-    </details>
-  </div>
-
-  <div class="hero-actions" style="margin-top:28px">
-    <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">前往 Releases 下载</a>
-    <a class="btn ghost" href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">查看源码仓库</a>
-  </div>
-</section>
-
 <!-- ===================== 视图：开源项目 ===================== -->
 <section class="view" id="view-projects">
   <span class="eyebrow">Open Source</span>
@@ -1038,15 +962,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <footer>
   SteamCanvas · Steam 主页美化社区 · <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">源码仓库</a>
 </footer>
-
-<!-- ===================== 功能详情模态 ===================== -->
-<div class="modal-mask" id="modal-mask">
-  <div class="modal">
-    <button class="modal-close" id="modal-close">×</button>
-    <h3 id="modal-title"></h3>
-    <div id="modal-body"></div>
-  </div>
-</div>
 
 <!-- ===================== 登录 / 注册模态 ===================== -->
 <div class="modal-mask" id="auth-mask">
@@ -1227,43 +1142,7 @@ const PLAZAS = {
   profile:   { types: Object.keys(TYPES),                 filters:[] }
 };
 
-/* ===================== 静态功能 / 素材数据 ===================== */
-const FEATURES = [
-  {icon:"🎨", title:"作图坊 · 智能抠图",
-   brief:"AI 主体分割 + 唱片/CD 动画模板，图层蒙版修边。",
-   detail:"基于 BiRefNet 轻量模型做主体分割，自动生成透明遮罩；内置唱片、CD 等动画模板，支持图层、蒙版、贴图、橡皮擦与恢复笔修边，可导出透明 PNG。",
-   tags:["BiRefNet ONNX","图层蒙版","透明 PNG","动画模板"]},
-  {icon:"✂️", title:"背景切割",
-   brief:"对齐 steam.design 四种切片，静态 Pillow / 动态 FFmpeg。",
-   detail:"按官方 cropBox 几何与四种切片规格，把背景图或视频切成 Steam 展柜可用的分段素材；静态走 Pillow，动态走 FFmpeg，预览与输出保持一致。",
-   tags:["四种切片","官方几何","静态/动态","预览等于输出"]},
-  {icon:"🖼️", title:"GIF 压缩转换",
-   brief:"保持原始尺寸，按帧率 + 颜色数压缩，可转 GIF。",
-   detail:"在不改动画幅的前提下，通过帧率与颜色数下调压缩 GIF 体积，处理透明底与 Steam 末字节规范；支持视频转 GIF 与格式转换，gifsicle 无损二次优化。",
-   tags:["保尺寸","颜色数压缩","透明底","视频转 GIF"]},
-  {icon:"🖐️", title:"五等分",
-   brief:"770×449 画布一次切 5 段展柜 GIF。",
-   detail:"一张素材按 770×449 舞台贴成五段展柜图；FFmpeg 一次编码切五路，filter 层 trim 保证各段帧数一致，最高画质输出。",
-   tags:["五段展柜","一次编码","帧数一致","高清"]},
-  {icon:"🔎", title:"获取 Steam 背景",
-   brief:"CDN / steam.design / 网易云 / QQ 音乐封面批量抓取。",
-   detail:"粘贴素材链接即可识别并批量下载封面背景；支持 CDN、steam.design、网易云音乐与 QQ 音乐封面解析，自动去重与命名。",
-   tags:["多源识别","批量下载","封面解析","自动命名"]},
-  {icon:"💿", title:"指南唱片 / CD 动画",
-   brief:"封面与唱片两种对象，可调速度、缩放、透明底。",
-   detail:"为指南展柜创作封面与旋转唱片动画：选择素材后拖动定位、滚轮缩放、滑块微调；支持旋转速度、画面缩放、中心轴孔与透明底，导出 160×160 GIF 并直接发布指南。",
-   tags:["唱片动画","CD 旋转","透明底","160×160 GIF"]},
-  {icon:"📸", title:"主页截图",
-   brief:"浏览器打开个人主页，出静态长图或循环 GIF。",
-   detail:"在本机浏览器中打开 Steam 个人主页，截取整页静态长图，或录制循环 GIF；成品可直接作为背景或作品素材保存到输出目录。",
-   tags:["整页长图","循环 GIF","自动录制","本地保存"]},
-  {icon:"🚀", title:"上传与管理",
-   brief:"作品 / 工坊 / 指南上传，可挂展柜，登录态留存本机。",
-   detail:"通过浏览器自动化完成艺术作品、创意工坊与指南上传；作品可直接挂到个人工坊展柜，自动选空槽或确认覆盖。登录态与凭证留在本机专用目录，下次免重复扫码；管理器内可批量预览、删除并上展柜。",
-   tags:["Selenium","作品/工坊/指南","挂展柜","持久 profile"]}
-];
-
-/* ===================== 静态更新日志 ===================== */
+/* ===================== 静态开源项目数据 ===================== */
 const PROJECTS = [
   {icon:"🎨", name:"SteamCanvas", repo:"steam-profile-toolkit", lang:"Python", stars:1,
    desc:"本站当前工具：Steam 个人主页美化工具箱，背景切割、GIF 压缩转换、五等分展柜、AI 抠图、批量获取背景与一键上传，PySide6 + Pillow + ffmpeg，Windows 桌面端。",
@@ -1284,7 +1163,8 @@ const CHANGELOGS = [
   {version:"v2.1.9", date:"2026-12-27", tags:["功能","优化","健壮性"], items:[
     "成就展柜编辑器：支持粘贴第三方网页链接批量提取成就/物品图标，素材可按游戏分组、两格互换，接入 Steam 游戏搜索与在线拉取代理。",
     "健壮性：作品列表加载失败自动退避重试一次；头像/封面加载失败统一回退品牌图不再裂图；注册邮箱放行网易 163/126/yeah/188、QQ、Gmail。",
-    "UI 与性能：中宽屏导航不再折行，筛选/标签按钮统一热区与按压反馈，错误与空态区分配色；评论、关注、通知等列表头像补懒加载。"
+    "UI 与性能：中宽屏导航不再折行，筛选/标签按钮统一热区与按压反馈，错误与空态区分配色；评论、关注、通知等列表头像补懒加载。",
+    "官网精简：移除「功能」「下载」板块入口与对应页面，导航聚焦模板、作品、背景、成就展柜与开源。"
   ]},
   {version:"v2.1.8", date:"2026-12-27", tags:["优化","健壮性"], items:[
     "官网：作品列表加载改为骨架屏占位，卡片滚动进场过渡；按钮、输入框、筛选与下拉统一圆角、过渡与按压反馈。",
@@ -2287,16 +2167,6 @@ searchClear.addEventListener("click", function(){
   searchInput.focus();
 });
 
-/* ===================== 功能卡片 / 模态 / 灯箱 ===================== */
-var featureGrid = el("feature-grid");
-FEATURES.forEach(function(f, i){
-  var c = document.createElement("div");
-  c.className = "card reveal";
-  c.innerHTML = '<div class="icon">' + f.icon + "</div><h3>" + f.title + "</h3><p>" + f.brief + '</p><div class="more">查看详情 →</div>';
-  c.addEventListener("click", function(){ openModal(i); });
-  featureGrid.appendChild(c);
-});
-
 /* 开源项目卡片 */
 var projectGrid = el("project-grid");
 if(projectGrid){
@@ -2326,17 +2196,6 @@ CHANGELOGS.slice(0, 5).forEach(function(v){
   c.innerHTML = '<h3>' + escapeHtml(v.version) + " " + date + '</h3><div class="tag-row">' + tags + '</div><ul class="cl-items">' + items + "</ul>";
   changelogGrid.appendChild(c);
 });
-
-var modalMask = el("modal-mask");
-function openModal(i){
-  var f = FEATURES[i];
-  el("modal-title").textContent = f.title;
-  var tagsHtml = f.tags.map(function(t){ return '<span class="tag">' + t + "</span>"; }).join("");
-  el("modal-body").innerHTML = "<p>" + f.detail + "</p>" + tagsHtml;
-  modalMask.classList.add("open");
-}
-el("modal-close").addEventListener("click", function(){ modalMask.classList.remove("open"); });
-modalMask.addEventListener("click", function(e){ if(e.target === modalMask) modalMask.classList.remove("open"); });
 
 var lightbox = el("lightbox");
 function openLightbox(src, cap){ el("lb-img").src = src; lightbox.classList.add("open"); }
@@ -3068,7 +2927,7 @@ el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter")
 ["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
 
 /* ===================== 路由 ===================== */
-var views = ["home","templates","works","steam","showcase","profile","features","download","projects","changelog","admin"];
+var views = ["home","templates","works","steam","showcase","profile","projects","changelog","admin"];
 var pendingPostId = null;
 var pendingAdminUnlock = false;
 function showView(name){

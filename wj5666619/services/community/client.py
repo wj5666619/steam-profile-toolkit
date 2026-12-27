@@ -439,16 +439,53 @@ def bump_downloads(post_id):
     _rpc_silent("bump_post_downloads", {"p_id": post_id})
 
 
+_MIN_FREE = 512 * 1024 ** 2   # 落盘盘剩余低于这个值就中止，别把系统盘写满
+_MAX_BYTES = 512 * 1024 ** 2  # 社区文件（模板包/图片）不该超过 512 MB
+
+
 def download_to(file_url, dest_path, post_id=None):
-    """下载社区文件（模板包 / 图片）到本地路径；返回落盘路径。"""
+    """下载社区文件（模板包 / 图片）到本地路径；返回落盘路径。
+
+    服务端没给 Content-Length 或给了假长度时，读循环理论上可能永不结束
+    （历史上就因此把 %TEMP% 写满过）。所以这里同时卡两道闸：总字节上限，
+    以及落盘盘剩余空间下限——任一触发就删掉半成品并报错。
+    """
     if not file_url:
         raise RuntimeError("下载链接为空")
-    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
-    with _opener().open(file_url, timeout=30) as resp, open(dest_path, "wb") as f:
-        while True:
-            chunk = resp.read(1024 * 1024)
-            if not chunk:
-                break
-            f.write(chunk)
+    import shutil
+    folder = os.path.dirname(dest_path) or "."
+    os.makedirs(folder, exist_ok=True)
+
+    def _free():
+        try:
+            return shutil.disk_usage(folder).free
+        except OSError:
+            return None
+
+    if (_free() or 0) < _MIN_FREE:
+        raise RuntimeError("磁盘剩余空间不足 512 MB，已停止下载")
+
+    written = 0
+    try:
+        with _opener().open(file_url, timeout=30) as resp, open(dest_path, "wb") as f:
+            while True:
+                chunk = resp.read(1024 * 1024)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > _MAX_BYTES:
+                    raise RuntimeError("社区文件超过 512 MB，疑似下载异常，已中止")
+                if written % (64 * 1024 * 1024) < len(chunk):
+                    free = _free()
+                    if free is not None and free < _MIN_FREE:
+                        raise RuntimeError("磁盘剩余空间不足 512 MB，已停止下载")
+                f.write(chunk)
+    except BaseException:
+        try:
+            if os.path.exists(dest_path):
+                os.remove(dest_path)
+        except OSError:
+            pass
+        raise
     bump_downloads(post_id)
     return dest_path

@@ -1893,7 +1893,7 @@ function typeTag(type){
 }
 function levelBadge(level){
   var lv = Math.max(0, Math.min(3, level|0));
-  return '<span class="level-badge level-' + lv + ">" + LEVELS[lv] + "</span>";
+  return '<span class="level-badge level-' + lv + '">' + LEVELS[lv] + "</span>";
 }
 function isVideoUrl(u){
   if(!u || u === "#") return false;

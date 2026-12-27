@@ -706,7 +706,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <button class="u-item" id="u-mine">🖼️ 我的作品</button>
         <button class="u-item" id="u-favs">★ 我的收藏</button>
         <button class="u-item" id="u-history">🕘 最近看过</button>
-        <button class="u-item" id="u-admin" hidden>🛠️ 管理后台</button>
         <button class="u-item danger" id="u-logout">⎋ 退出登录</button>
       </div>
     </div>
@@ -2497,11 +2496,9 @@ function syncAuthBtn(){
     var av = el("u-avatar"); if(av) av.src = sbProfile.avatar || "assets/logo.png";
     var un = el("u-name"); if(un) un.textContent = name;
     var us = el("u-sub"); if(us) us.innerHTML = levelBadge(sbProfile.level || 0);
-    var adm = el("u-admin"); if(adm) adm.hidden = false;
   } else {
     if(navTx) navTx.textContent = "登录 / 注册";
     if(navAv) navAv.hidden = true;
-    var adm0 = el("u-admin"); if(adm0) adm0.hidden = false;
     closeUserDrop();
   }
   var pub = el("nav-publish");
@@ -3180,7 +3177,11 @@ function showView(name){
   });
   if(name === "admin") adminLoad();
 }
+/* 后台隐藏入口：仅通过路径 /guanliyuan（管理员拼音）或别名 /admin、hash #admin 进入，界面菜单不露出 */
+var ADMIN_PATHS = ["/guanliyuan", "/admin"];
 function route(){
+  var path = (location.pathname || "/").replace(/\/+$/, "");
+  if(ADMIN_PATHS.indexOf(path) >= 0){ showView("admin"); return; }
   var raw = location.hash.replace("#","");
   var qIdx = raw.indexOf("?");
   var h = qIdx >= 0 ? raw.slice(0, qIdx) : raw;
@@ -3619,7 +3620,6 @@ async function adminPublish(){
   finally{ btn.disabled = false; btn.textContent = "发布为公开作品"; }
 }
 el("ap-submit").addEventListener("click", adminPublish);
-el("u-admin").addEventListener("click", function(){ closeUserDrop(); showView("admin"); });
 el("admin-unlock").addEventListener("click", redeemAdmin);
 el("admin-export").addEventListener("click", adminExportCSV);
 el("admin-code").addEventListener("keydown", function(e){ if(e.key === "Enter") redeemAdmin(); });

@@ -148,6 +148,34 @@ EFFECTS = {
         ],
         "default": {"radius": 4.0},
     },
+    "brightness": {
+        "timing": "static",
+        "name": "亮度",
+        "group": "look",
+        "params": [
+            ("level", "亮度（%）", _f(0, 200, 100.0)),
+        ],
+        "default": {"level": 100.0},
+    },
+    "contrast": {
+        "timing": "static",
+        "name": "对比度",
+        "group": "look",
+        "params": [
+            ("level", "对比（%）", _f(0, 200, 100.0)),
+        ],
+        "default": {"level": 100.0},
+    },
+    "tint": {
+        "timing": "static",
+        "name": "色调",
+        "group": "look",
+        "params": [
+            ("strength", "强度", _f(0, 100, 40.0)),
+            ("color", "颜色", _color("#67d5ff")),
+        ],
+        "default": {"strength": 40.0, "color": "#67d5ff"},
+    },
     # ---------------- 时间 ----------------
     "flicker": {
         "timing": "cycle",

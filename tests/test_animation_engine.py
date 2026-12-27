@@ -84,3 +84,22 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(out.size, image.size)
         self.assertEqual(out.mode, "RGBA")
         self.assertNotEqual(out.tobytes(), image.tobytes())
+
+    def test_brightness_contrast_tint(self):
+        image = Image.new("RGBA", (64, 64), "navy")
+        image.paste("white", (12, 12, 44, 44))
+        # 各滤镜默认/零强度不改动原图
+        for kind, params in [("brightness", {"level": 100.0}),
+                             ("contrast", {"level": 100.0}),
+                             ("tint", {"strength": 0.0})]:
+            clear = {"effects": add([], kind, params)}
+            self.assertEqual(render.apply(image, clear, .5).im.tobytes(), image.tobytes())
+        # 生效后保持尺寸与 RGBA，且像素发生变化
+        for kind, params in [("brightness", {"level": 160.0}),
+                             ("contrast", {"level": 160.0}),
+                             ("tint", {"strength": 60.0, "color": "#67d5ff"})]:
+            eff = {"effects": add([], kind, params)}
+            out = render.apply(image, eff, .5).im
+            self.assertEqual(out.size, image.size)
+            self.assertEqual(out.mode, "RGBA")
+            self.assertNotEqual(out.tobytes(), image.tobytes())

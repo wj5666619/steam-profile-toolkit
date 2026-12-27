@@ -3,7 +3,7 @@
 只依赖 PIL；被 scene.Scene 的 frame() 调用。
 """
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 from math import sin, cos, tau
 from types import MappingProxyType
 from .animation import effect_track, is_particle
@@ -180,12 +180,39 @@ def _blur(im, p, factor):
     return im.filter(ImageFilter.GaussianBlur(radius))
 
 
+def _brightness(im, p, factor):
+    v = float(p.get("level", 100.0)) / 100.0
+    if abs(v - 1.0) <= 1e-4:
+        return im
+    return ImageEnhance.Brightness(im).enhance(v)
+
+
+def _contrast(im, p, factor):
+    v = float(p.get("level", 100.0)) / 100.0
+    if abs(v - 1.0) <= 1e-4:
+        return im
+    return ImageEnhance.Contrast(im).enhance(v)
+
+
+def _tint(im, p, factor):
+    s = max(0.0, min(1.0, float(p.get("strength", 40.0)) / 100.0))
+    if s <= 0:
+        return im
+    layer = Image.new("RGBA", im.size, p.get("color", "#67d5ff"))
+    layer.putalpha(layer.getchannel("A").point(lambda v: int(v * s)))
+    out = im.copy()
+    out.alpha_composite(layer)
+    return out
+
+
 RENDERERS = MappingProxyType({
     "rotate": rotate, "sway": sway, "float": float_y, "breath": breathe,
     "move": move, "shake": shake, "flicker": flicker, "fadein": fade_in,
     "glitch": glitch, "wave": wave, "glow": image_filter(_glow),
     "outline": image_filter(_outline), "shadow": image_filter(_shadow),
     "blur": image_filter(_blur),
+    "brightness": image_filter(_brightness), "contrast": image_filter(_contrast),
+    "tint": image_filter(_tint),
 })
 
 

@@ -523,12 +523,23 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 @media(max-width:900px){.sc-editor{grid-template-columns:1fr}}
 .sc-import{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .sc-import input[type=text]{flex:1;min-width:120px;background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:8px 12px;color:var(--text);font-size:13px;outline:none;font-family:inherit}
-.sc-asset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-height:360px;overflow-y:auto}
+.sc-asset-box{max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.sc-group{display:flex;flex-direction:column;gap:8px}
+.sc-group-head{display:flex;align-items:center;gap:8px}
+.sc-group-name{font-size:13px;font-weight:600;color:var(--text)}
+.sc-group-count{font-size:11.5px;color:var(--muted);background:var(--glass-2);border-radius:999px;padding:1px 8px}
+.sc-asset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .sc-asset{position:relative;aspect-ratio:1/1;border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--bg-1)}
 .sc-asset img{width:100%;height:100%;object-fit:contain;padding:6px}
 .sc-asset.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--ring)}
 .sc-asset .sc-del{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.62);color:#fca5a5;font-size:12px;line-height:18px;text-align:center;cursor:pointer}
 .sc-hint{color:var(--muted);font-size:13px;margin-top:10px}
+.sc-game-results{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.sc-game-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--glass);cursor:pointer}
+.sc-game-item:hover{border-color:var(--acc)}
+.sc-game-item img{width:46px;height:30px;object-fit:cover;border-radius:6px;background:var(--bg-1);flex:none}
+.sc-game-item .g-name{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-game-item .g-appid{color:var(--muted);font-size:11px}
 .sc-main{display:flex;flex-direction:column;gap:16px}
 .sc-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .sc-toolbar input[type=text]{flex:1;min-width:140px;background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:9px 13px;color:var(--text);font-size:13.5px;outline:none;font-family:inherit}
@@ -541,6 +552,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .sc-grid{display:grid;gap:10px}
 .sc-cell{aspect-ratio:1/1;border-radius:10px;background:rgba(255,255,255,.05);display:grid;place-items:center;overflow:hidden;cursor:pointer;border:1px solid transparent}
 .sc-cell.filled{background:rgba(255,255,255,.08)}
+.sc-cell.swap-from{border-color:var(--acc);box-shadow:0 0 0 2px var(--ring)}
 .sc-cell img{width:78%;height:78%;object-fit:contain}
 .sc-cell .sc-empty-ic{color:var(--muted);opacity:.4;font-size:18px}
 .sc-card-foot{display:flex;gap:32px;margin-top:14px;color:#8a7a63;font-size:13px}
@@ -694,11 +706,18 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="sc-import">
         <input type="file" id="sc-file" accept="image/*" multiple hidden>
         <button class="mini-btn" id="sc-upload-btn">上传图片</button>
+        <input id="sc-group" type="text" placeholder="游戏名 / 分组（可选）" autocomplete="off">
         <input id="sc-url" type="text" placeholder="粘贴成就图标链接" autocomplete="off">
         <button class="mini-btn" id="sc-url-add">添加</button>
       </div>
-      <div class="sc-asset-grid" id="sc-assets"></div>
-      <div class="sc-hint" id="sc-asset-empty">上传图片或粘贴图标链接后，点选素材，再点右侧格子摆放。</div>
+      <div class="sc-import">
+        <input id="sc-game" type="text" placeholder="输入游戏名，在线拉取成就图标" autocomplete="off">
+        <button class="mini-btn" id="sc-search-btn">搜索游戏</button>
+      </div>
+      <div class="sc-game-results" id="sc-game-results"></div>
+      <div class="sc-hint" id="sc-remote-status"></div>
+      <div class="sc-asset-box" id="sc-assets"></div>
+      <div class="sc-hint" id="sc-asset-empty">上传或粘贴图标加入素材池（可填游戏名分组）；点选素材后点格摆放，点两个已占格可互换位置。</div>
     </div>
 
     <div class="sc-main panel">
@@ -3410,19 +3429,30 @@ el("admin-export").addEventListener("click", adminExportCSV);
 el("admin-code").addEventListener("keydown", function(e){ if(e.key === "Enter") redeemAdmin(); });
 
 /* ===================== 成就展柜编辑器 ===================== */
-let scAssets = [], scSlots = [], scSel = null, scAid = 0;
+let scAssets = [], scSlots = [], scSel = null, scAid = 0, scSwapFrom = null;
 function scAssetById(id){ return scAssets.find(function(a){ return a.id === id; }); }
-function addScAsset(src, name){
-  scAssets.push({ id: ++scAid, src: src, name: name || "图标" });
+function scCurrentGroup(){ return (el("sc-group").value || "").trim() || "未分组"; }
+function addScAsset(src, name, group){
+  scAssets.push({ id: ++scAid, src: src, name: name || "图标", group: group || scCurrentGroup() });
   renderScAssets();
 }
 function renderScAssets(){
   const box = el("sc-assets"); if(!box) return;
   const empty = el("sc-asset-empty"); if(empty) empty.style.display = scAssets.length ? "none" : "block";
-  box.innerHTML = scAssets.map(function(a){
-    return '<div class="sc-asset'+(scSel === a.id ? " sel" : "")+'" data-asset="'+a.id+'">'+
-      '<img src="'+escapeHtml(a.src)+'" alt="'+escapeHtml(a.name)+'">'+
-      '<div class="sc-del" data-del="'+a.id+'" title="移除">×</div></div>';
+  const groups = [], byGroup = {};
+  scAssets.forEach(function(a){
+    if(!byGroup[a.group]){ byGroup[a.group] = []; groups.push(a.group); }
+    byGroup[a.group].push(a);
+  });
+  box.innerHTML = groups.map(function(g){
+    const items = byGroup[g];
+    const cells = items.map(function(a){
+      return '<div class="sc-asset'+(scSel === a.id ? " sel" : "")+'" data-asset="'+a.id+'">'+
+        '<img src="'+escapeHtml(a.src)+'" alt="'+escapeHtml(a.name)+'" title="'+escapeHtml(a.name)+'">'+
+        '<div class="sc-del" data-del="'+a.id+'" title="移除">×</div></div>';
+    }).join("");
+    return '<div class="sc-group"><div class="sc-group-head"><span class="sc-group-name">'+escapeHtml(g)+'</span><span class="sc-group-count">'+items.length+'</span></div>'+
+      '<div class="sc-asset-grid">'+cells+'</div></div>';
   }).join("");
 }
 function renderScPreview(){
@@ -3437,7 +3467,7 @@ function renderScPreview(){
   scSlots.forEach(function(assetId, i){
     const cell = document.createElement("div");
     const asset = scAssetById(assetId);
-    cell.className = "sc-cell" + (asset ? " filled" : "");
+    cell.className = "sc-cell" + (asset ? " filled" : "") + (scSwapFrom === i ? " swap-from" : "");
     cell.dataset.slot = i;
     cell.innerHTML = asset ? '<img src="'+escapeHtml(asset.src)+'" alt="">' : '<span class="sc-empty-ic">+</span>';
     grid.appendChild(cell);
@@ -3465,13 +3495,24 @@ document.addEventListener("click", function(e){
   if(ass){
     const id = +ass.dataset.asset;
     scSel = scSel === id ? null : id;
+    scSwapFrom = null;
     renderScAssets(); return;
   }
   const cell = e.target.closest("#sc-preview .sc-cell");
   if(cell){
     const i = +cell.dataset.slot;
-    if(scSel){ scSlots[i] = scSel; }
-    else if(scSlots[i]){ scSlots[i] = null; }
+    if(scSel){
+      scSlots[i] = scSel;
+    } else if(scSlots[i]){
+      if(scSwapFrom === null){ scSwapFrom = i; }
+      else if(scSwapFrom === i){ scSwapFrom = null; }
+      else {
+        const t = scSlots[scSwapFrom]; scSlots[scSwapFrom] = scSlots[i]; scSlots[i] = t;
+        scSwapFrom = null;
+      }
+    } else {
+      scSwapFrom = null;
+    }
     renderScPreview();
   }
 });
@@ -3491,11 +3532,56 @@ el("sc-url-add").addEventListener("click", function(){
   el("sc-url").value = "";
 });
 el("sc-url").addEventListener("keydown", function(e){ if(e.key === "Enter") el("sc-url-add").click(); });
+
+/* 在线按游戏拉取成就图标（经同源代理；代理不可用时降级为手动上传 / 粘贴链接） */
+async function scApi(path){
+  const r = await fetch(path, { headers: { "Accept": "application/json" } });
+  if(!r.ok){
+    let msg = "请求失败 (" + r.status + ")";
+    try{ const j = await r.json(); if(j.error) msg = j.error; }catch(_){}
+    throw new Error(msg);
+  }
+  return r.json();
+}
+async function scSearchGames(){
+  const term = (el("sc-game").value || "").trim();
+  const box = el("sc-game-results"), status = el("sc-remote-status");
+  if(!term){ status.textContent = "请输入游戏名"; return; }
+  status.textContent = "搜索中…"; box.innerHTML = "";
+  try{
+    const data = await scApi("/api/games?term=" + encodeURIComponent(term));
+    const items = data.items || [];
+    if(!items.length){ status.textContent = "未找到相关游戏"; return; }
+    status.textContent = "";
+    box.innerHTML = items.map(function(g){
+      const img = g.image ? '<img src="'+escapeHtml(g.image)+'" alt="">' : '<span class="g-appid"></span>';
+      return '<div class="sc-game-item" data-appid="'+g.id+'" data-name="'+escapeHtml(g.name)+'">'+img+
+        '<span class="g-name">'+escapeHtml(g.name)+'</span><span class="g-appid">AppID '+g.id+'</span></div>';
+    }).join("");
+  }catch(e){ status.textContent = "在线搜索暂不可用：" + e.message + "（可手动上传或粘贴链接）"; }
+}
+async function scFetchAchievements(appid, gameName){
+  const status = el("sc-remote-status");
+  status.textContent = "正在拉取「" + gameName + "」成就…";
+  try{
+    const data = await scApi("/api/achievements?appid=" + encodeURIComponent(appid));
+    const ach = data.achievements || [];
+    if(!ach.length){ status.textContent = "该游戏暂无可导入的成就图标"; return; }
+    ach.forEach(function(a){ addScAsset(a.icon, a.name, gameName); });
+    status.textContent = "已从「" + gameName + "」导入 " + ach.length + " 个成就图标";
+  }catch(e){ status.textContent = "成就拉取失败：" + e.message + "（可手动上传或粘贴链接）"; }
+}
+el("sc-search-btn").addEventListener("click", scSearchGames);
+el("sc-game").addEventListener("keydown", function(e){ if(e.key === "Enter") scSearchGames(); });
+el("sc-game-results").addEventListener("click", function(e){
+  const it = e.target.closest(".sc-game-item"); if(!it) return;
+  scFetchAchievements(it.dataset.appid, it.dataset.name);
+});
 el("sc-rows").addEventListener("change", renderScPreview);
 el("sc-cols").addEventListener("change", renderScPreview);
 el("sc-title").addEventListener("input", renderScPreview);
 el("sc-clear-all").addEventListener("click", function(){
-  scSlots = scSlots.map(function(){ return null; }); renderScPreview();
+  scSlots = scSlots.map(function(){ return null; }); scSwapFrom = null; renderScPreview();
 });
 
 function scRoundRect(ctx, x, y, w, h, r){

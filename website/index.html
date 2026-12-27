@@ -1499,7 +1499,7 @@ async function getSb(){
 let pollTimer = null;
 let lastPostAt = 0, lastCommentAt = 0;
 const POST_INTERVAL = 10000, COMMENT_INTERVAL = 8000;
-const POLL_INTERVAL = 60000;
+const POLL_INTERVAL = 120000;
 function startPolling(){
   stopPolling();
   if(!sbUser) return;
@@ -1519,7 +1519,11 @@ function deferIdle(fn){
 }
 
 function isAdmin(){ return !!(sbProfile && sbProfile.is_admin); }
-function isBanned(){ return !!(sbProfile && sbProfile.banned); }
+function isBanned(){
+  if(!sbProfile || !sbProfile.banned) return false;
+  if(sbProfile.banned_until && new Date(sbProfile.banned_until) <= new Date()) return false; // 定时封禁已到期
+  return true;
+}
 function bannedHint(){ return "账号已被封禁，暂不能发布作品或发表评论；如有疑问请联系管理员。"; }
 
 let sbProfilePromise = null;
@@ -1531,7 +1535,7 @@ async function sbEnsureProfile(){
   sbProfilePromise = (async function(){
     try{
       const { data, error } = await sbClient.from("profiles")
-        .select("username,nickname,avatar,level,bio,status,is_admin,banned").eq("id", sbUser.id).maybeSingle();
+        .select("username,nickname,avatar,level,bio,status,is_admin,banned,banned_until").eq("id", sbUser.id).maybeSingle();
       if(error || !data){
         await sbClient.auth.signOut();
         sbUser = null; sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = "";
@@ -1905,6 +1909,44 @@ async function sbDeleteComment(commentId){
 
 /* 举报：作品或评论二选一，记录举报人 / 理由 / 补充说明 */
 let reportTarget = null;
+
+/* ===================== 内容审核：本地敏感词第一道 + 方舟大模型复核 ===================== */
+/* 本地词表仅拦截明显违规内容，语义判断交给服务端 AI；匹配忽略大小写、去空白 */
+const BANNED_WORDS = [
+  "赌博", "博彩", "赌场", "百家乐", "六合彩", "时时彩", "彩票赚钱",
+  "色情", "约炮", "裸聊", "黄片", "淫秽", "卖淫", "招嫖",
+  "毒品", "吸毒", "大麻", "冰毒", "海洛因", "摇头丸",
+  "枪支买卖", "诈骗", "刷单赚钱", "刷单返利", "加微信赚钱", "日赚千金",
+  "傻逼", "操你", "母狗"
+];
+function localBannedHit(text){
+  var t = String(text || "").toLowerCase().replace(/\s+/g, "");
+  for(var i = 0; i < BANNED_WORDS.length; i++){
+    if(t.indexOf(BANNED_WORDS[i].toLowerCase()) >= 0) return BANNED_WORDS[i];
+  }
+  return "";
+}
+/* 调服务端审核；未配置 / 服务抖动时降级放行（fail-open），仅本地词表拦截 */
+async function moderateContent(payload){
+  var hit = localBannedHit([payload.title, payload.body, payload.tags, payload.nickname].filter(Boolean).join(" "));
+  if(hit) return { pass: false, reason: "内容包含违规词「" + hit + "」，请修改后再发布" };
+  try{
+    var r = await fetch("/api/moderate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+    var body = null;
+    try{ body = await r.json(); }catch(_){}
+    if(r.status === 501 || !body || body.degraded || body.notConfigured){
+      return { pass: true, degraded: true }; // 审核服务未配置或不可用：降级放行
+    }
+    return { pass: body.pass !== false, reason: body.reason || "内容不符合社区规范", label: body.label || "" };
+  }catch(e){
+    return { pass: true, degraded: true }; // 网络失败不阻断正常发布
+  }
+}
+
 async function sbReport(postId, commentId, reason, detail){
   const sb = await getSb();
   const row = { reporter_id: sbUser.id, reason: reason, detail: detail || null };
@@ -2517,6 +2559,8 @@ async function submitAuth(){
       var username = el("auth-username").value.trim();
       var nickname = el("auth-nickname").value.trim() || username;
       if(!username){ errEl.textContent = "请填写用户名"; btn.disabled = false; btn.textContent = "注册"; return; }
+      if(!/^[A-Za-z0-9_]{3,24}$/.test(username)){ errEl.textContent = "用户名需为 3-24 位英文、数字或下划线"; btn.disabled = false; btn.textContent = "注册"; return; }
+      if(nickname.length > 24){ errEl.textContent = "昵称最长 24 个字符"; btn.disabled = false; btn.textContent = "注册"; return; }
       if(!signupEmailAllowed(email)){ errEl.textContent = "仅支持 163 / 126 / QQ / Gmail 邮箱注册"; btn.disabled = false; btn.textContent = "注册"; return; }
       var code = (el("auth-captcha-code").value || "").trim();
       if(code.toLowerCase() !== captchaText.toLowerCase()){
@@ -2598,6 +2642,9 @@ async function submitPublish(){
   var tags = tagsRaw ? tagsRaw.split(/[,，、\s]+/).filter(Boolean).slice(0, 8) : [];
   if(urlRaw && !/^https?:\/\//i.test(urlRaw)){ errEl.textContent = "链接需以 http:// 或 https:// 开头"; return; }
   if(!editingPost && Date.now() - lastPostAt < POST_INTERVAL){ errEl.textContent = "发布太频繁，请 " + Math.ceil((POST_INTERVAL - (Date.now() - lastPostAt)) / 1000) + " 秒后再试"; return; }
+  /* 内容审核：本地敏感词 + 服务端 AI 复核；违规则不进入上传 / 入库 */
+  var mod = await moderateContent({ title: title, body: body, tags: tags, nickname: sbProfile && sbProfile.nickname, kind: type });
+  if(!mod.pass){ errEl.textContent = mod.reason || "内容不符合社区规范"; return; }
   var coverFile = el("pub-cover").files[0] || null;
   var extraFiles = Array.prototype.slice.call((el("pub-imgs").files || []));
   var extraUrls = [];
@@ -2621,6 +2668,7 @@ async function submitPublish(){
 /* ===================== 作品详情 / 评论 ===================== */
 let detailPost = null;
 let detailGalIdx = 0;
+const viewedPostIds = new Set(); // 会话内已计过浏览量的作品，避免重复打开重复 +1
 function galleryImages(p){
   var imgs = (p.images && p.images.length) ? p.images.slice() : [];
   if(p.cover && imgs.indexOf(p.cover) < 0) imgs.unshift(p.cover);
@@ -2691,9 +2739,11 @@ function openDetail(p){
 }
 async function bumpViews(){
   var p = detailPost; if(!p || p.source !== "supabase") return;
+  var pid = String(p.id).replace(/^sb-/, "");
+  if(viewedPostIds.has(pid)) return; // 同一会话内只计一次浏览
+  viewedPostIds.add(pid);
   try{
     const sb = await getSb();
-    const pid = String(p.id).replace(/^sb-/, "");
     // 优先服务端原子自增 RPC；RPC 未部署时回退前端读改写（并发可能丢更新）。
     const rpc = await sb.rpc("bump_post_views", { p_id: pid });
     if(!rpc.error){
@@ -2705,7 +2755,7 @@ async function bumpViews(){
     await sb.from("posts").update({ views: nv }).eq("id", pid);
     p.views = nv;
     const v = el("d-views-cnt"); if(v) v.textContent = nv;
-  }catch(e){ /* 浏览量失败静默，不影响浏览 */ }
+  }catch(e){ viewedPostIds.delete(pid); /* 计数失败不占用本次名额，下次进入可重试 */ }
 }
 async function bumpDownloads(){
   var p = detailPost; if(!p || p.source !== "supabase") return;
@@ -2859,7 +2909,7 @@ function commentsBox(){
   var ph = replyingTo ? "回复 @" + replyingTo.name + "：" : "写下你的评论…（@ 可提及作者）";
   return '<div class="comment-box-wrap">' +
     '<div class="mention-pop" id="mention-pop" hidden></div>' +
-    '<div class="comment-box"><input id="d-comment" placeholder="' + escapeHtml(ph) + '"><button class="btn primary sm" id="d-comment-send">发送</button></div>' +
+    '<div class="comment-box"><input id="d-comment" maxlength="300" placeholder="' + escapeHtml(ph) + '"><button class="btn primary sm" id="d-comment-send">发送</button></div>' +
   '</div>';
 }
 function renderComments(rows){
@@ -2941,6 +2991,8 @@ async function submitComment(){
   if(Date.now() - lastCommentAt < COMMENT_INTERVAL){ alert("评论太快，请稍后再发"); return; }
   try{
     var parentId = replyingTo ? replyingTo.id : null;
+    var mod = await moderateContent({ body: text, nickname: sbProfile && sbProfile.nickname, kind: "comment" });
+    if(!mod.pass){ alert(mod.reason || "评论不符合社区规范"); return; }
     var mentions = parseMentions(text, mentionCandidates);
     var cid = await sbAddComment(detailPost.id, text, parentId, mentions);
     lastCommentAt = Date.now();
@@ -3081,6 +3133,8 @@ async function saveProfile(){
     if(pwd1.length < 6){ errEl.textContent = "新密码至少 6 位"; return; }
     if(pwd1 !== pwd2){ errEl.textContent = "两次输入的新密码不一致"; return; }
   }
+  const mod = await moderateContent({ nickname: nickname, body: bio + " " + status, kind: "profile" });
+  if(!mod.pass){ errEl.textContent = mod.reason || "资料不符合社区规范"; return; }
   const btn = el("pe-submit"); btn.disabled = true; btn.textContent = "保存中…";
   try{
     let avatar = sbProfile.avatar || "";
@@ -3378,15 +3432,20 @@ function renderAdminUsers(){
   const me = sbUser && sbUser.id;
   tb.innerHTML = list.map(function(u){
     const isMe = u.id === me;
-    const st = u.banned ? '<span class="status-pill banned">已封禁</span>' : '<span class="status-pill public">正常</span>';
+    const expiredBan = u.banned_until && new Date(u.banned_until) <= new Date();
+    let st;
+    if(!u.banned || expiredBan){ st = '<span class="status-pill public">正常</span>'; }
+    else if(u.banned_until){ st = '<span class="status-pill banned">封至 '+escapeHtml(dmFmtTime(u.banned_until))+'</span>'; }
+    else { st = '<span class="status-pill banned">已封禁</span>'; }
     const av = u.avatar ? '<img class="u-avatar-mini" src="'+escapeHtml(u.avatar)+'" onerror="imgFallback(this)">' : '<img class="u-avatar-mini" src="assets/logo.png">';
     let acts;
     if(u.is_admin && !isMe){ acts = '<span class="sub">管理员</span>'; }
     else if(isMe){ acts = '<span class="sub">当前账号</span>'; }
     else {
-      acts = u.banned
+      acts = u.banned && !expiredBan
         ? '<button class="mini-btn" data-act="admin-user-unban" data-id="'+u.id+'">解禁</button>'
-        : '<button class="mini-btn danger" data-act="admin-user-ban" data-id="'+u.id+'">封禁</button>';
+        : '<button class="mini-btn danger" data-act="admin-user-ban" data-id="'+u.id+'">封禁</button>'
+          + '<button class="mini-btn" data-act="admin-user-ban-3d" data-id="'+u.id+'">封3天</button>';
     }
     const levelOpts = LEVELS.map(function(lv,i){
       return '<option value="'+i+'"'+(Number(u.level)===i?' selected':'')+'>'+lv+'</option>';
@@ -3433,7 +3492,7 @@ async function adminLoad(){
       sb.from("posts").select("id,author_id,type,title,cover,body,url,tags,status,likes,favs,downloads,views,created_at,profiles!author_id(username,nickname,avatar,level,banned)").order("created_at",{ascending:false}),
       sb.from("comments").select("id,post_id,author_id,body,created_at,profiles!author_id(username,nickname,avatar),posts(title)").order("created_at",{ascending:false}).limit(200),
       sb.from("reports").select("id,post_id,comment_id,reporter_id,reason,detail,resolved,handled_at,created_at,profiles!reporter_id(username,nickname),posts(title),comments(body)").order("created_at",{ascending:false}).limit(200),
-      sb.from("profiles").select("id,username,nickname,avatar,level,created_at,is_admin,banned").order("created_at",{ascending:false})
+      sb.from("profiles").select("id,username,nickname,avatar,level,created_at,is_admin,banned,banned_until").order("created_at",{ascending:false})
     ]);
     adminData = {
       posts: postsR.data || [], comments: commentsR.data || [],
@@ -3491,9 +3550,13 @@ document.addEventListener("click", async function(e){
       await sb.from("reports").update({ resolved:true, handled_at:new Date().toISOString() }).eq("id", id);
     } else if(act === "admin-user-ban"){
       if(!confirm("确定封禁该用户？封禁后其无法发帖或评论。")) return;
-      await sb.from("profiles").update({ banned:true }).eq("id", id);
+      await sb.from("profiles").update({ banned:true, banned_until:null }).eq("id", id);
+    } else if(act === "admin-user-ban-3d"){
+      if(!confirm("确定将该用户封禁三天？到期后自动解封。")) return;
+      const rpc = await sb.rpc("ban_user_until", { p_uid: id, p_days: 3 });
+      if(rpc.error) throw rpc.error;
     } else if(act === "admin-user-unban"){
-      await sb.from("profiles").update({ banned:false }).eq("id", id);
+      await sb.from("profiles").update({ banned:false, banned_until:null }).eq("id", id);
     }
     adminRefresh();
   }catch(err){ alert("操作失败：" + friendlyErr(err)); }

@@ -12,7 +12,7 @@
 
 进入项目 → SQL Editor → 新建查询，把 `schema.sql` 全文粘进去执行。新库一次执行即可，已包含后台所需的 `is_admin / banned` 字段、管理员 RLS 策略与举报处理状态。
 
-若库是在后台功能上线前建好的，无需重跑 `schema.sql`，只需追加执行增量脚本 `admin.sql`（可重复执行，缺列补列、缺策略补策略）。
+若库是在后台功能上线前建好的，无需重跑 `schema.sql`，只需追加执行增量脚本 `admin.sql`（可重复执行，缺列补列、缺策略补策略）。增量包含：每日注册上限 20、定时封禁 `banned_until`（到期自动解封）、`ban_user_until` 封三天 RPC、封禁拦截按到期判定。
 
 ## 3. 建存储桶
 
@@ -59,4 +59,18 @@ Project Settings → API，复制两项到官网前端配置占位：
 - 兑换等价于把当前账号 `profiles.is_admin` 置为 `true`；如需收回管理员身份，在 SQL Editor 把该账号 `is_admin` 改回 `false`。
 
 > 管理员判定与跨主体读写全部由数据库 RLS 兜底；前端仍只持有公开的 `anon key`，`service_role` 密钥不进前端。除自己外的管理员账号不可被后台封禁。
+
+## 8. 内容审核与风控
+
+- **注册限额**：触发器 `signup_quota` 限制当日新注册账号不超过 20 个，超额在 `auth.users` 插入时回滚。
+- **定时封禁**：`profiles.banned_until` 记录封禁到期时间；为空表示永久封禁，到期后 `is_banned_now()` 自动视为解封，无需手动操作。后台「封3天」调用 `ban_user_until(uid, 3)` RPC。
+- **AI 内容审核**：作品标题/正文/标签、评论、个人资料在入库前先经 `/api/moderate`（Cloudflare Pages Function）调方舟豆包大模型判定。需在 Pages 项目环境变量配置：
+
+  | 环境变量 | 说明 |
+  |---|---|
+  | `ARK_API_KEY` | 方舟 API Key |
+  | `ARK_MODEL` | 接入点 ID 或模型名 |
+
+  未配置或审核服务抖动时，前端降级为仅本地敏感词预审，不阻断正常发布；违规内容在提交前拦截，不入库。
+- 本地敏感词表在前端 `BANNED_WORDS`，作为 AI 审核之外的第一道拦截。
 

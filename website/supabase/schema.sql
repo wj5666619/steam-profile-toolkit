@@ -17,6 +17,7 @@ create table public.profiles (
   level       smallint not null default 0,   -- 0 新人 / 1 青铜 / 2 白银 / 3 黄金 / 4 铂金创作者 / 5 板块主 / 6 管理员 / 7 网站站主（后台可手动设置）
   is_admin    boolean not null default false, -- 后台管理员标记
   banned      boolean not null default false, -- 封禁：禁止发帖 / 评论
+  banned_until timestamptz,                   -- 定时封禁到期时间；null=永久封禁，到期自动解封
   created_at  timestamptz not null default now()
 );
 
@@ -189,12 +190,23 @@ create policy "profiles: read public"   on public.profiles for select using (tru
 create policy "profiles: write own"     on public.profiles for update using (auth.uid() = id);
 create policy "profiles: insert own"    on public.profiles for insert with check (auth.uid() = id);
 
+-- 封禁判定：被封禁且（永久封禁或定时封禁未到期）；到期自动放行
+create or replace function public.is_banned_now(p_uid uuid)
+returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists(
+    select 1 from public.profiles
+    where id = p_uid
+      and banned = true
+      and (banned_until is null or banned_until > now())
+  );
+$$;
+
 -- posts：公开作品可读；本人可增改删自己的作品；管理员可跨主体读写
 create policy "posts: read public" on public.posts for select
   using (status = 'public' or author_id = auth.uid());
 create policy "posts: create own"   on public.posts for insert
-  with check (auth.uid() = author_id
-    and not exists (select 1 from public.profiles where id = auth.uid() and banned));
+  with check (auth.uid() = author_id and not public.is_banned_now(auth.uid()));
 create policy "posts: update own"   on public.posts for update using (auth.uid() = author_id);
 create policy "posts: delete own"  on public.posts for delete using (auth.uid() = author_id);
 
@@ -223,8 +235,7 @@ create policy "follows: toggle" on public.follows for all using (auth.uid() = fo
 -- comments：公开读；本人写/删自己的评论；管理员可删任意评论
 create policy "comments: read"  on public.comments for select using (true);
 create policy "comments: create" on public.comments for insert
-  with check (auth.uid() = author_id
-    and not exists (select 1 from public.profiles where id = auth.uid() and banned));
+  with check (auth.uid() = author_id and not public.is_banned_now(auth.uid()));
 create policy "comments: delete own" on public.comments for delete using (auth.uid() = author_id);
 create policy "comments: admin read all"   on public.comments for select using (public.is_admin());
 create policy "comments: admin delete all" on public.comments for delete using (public.is_admin());
@@ -376,6 +387,38 @@ end $$;
 
 create trigger comments_rate_limit before insert on public.comments
   for each row execute function public.rate_limit_comment();
+
+-- 每日注册限额 20：当日注册达上限后，后续注册在 auth.users 插入时回滚
+create or replace function public.enforce_signup_quota()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_today int;
+begin
+  select count(*) into v_today from auth.users
+   where created_at >= date_trunc('day', now());
+  if v_today > 20 then
+    raise exception '今日注册名额已满，请明天再试';
+  end if;
+  return new;
+end $$;
+
+create trigger signup_quota after insert on auth.users
+  for each row execute function public.enforce_signup_quota();
+
+-- 审核处置：把违规账号封三天（管理员/RPC 调用），到期自动解封
+create or replace function public.ban_user_until(p_uid uuid, p_days int default 3)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception '无权操作';
+  end if;
+  update public.profiles
+    set banned = true,
+        banned_until = now() + make_interval(days => p_days)
+    where id = p_uid;
+end $$;
 
 -- ============================================================================
 -- 存储桶：post-images 公共可读，登录用户可上传；仅本人可改/删自己的文件

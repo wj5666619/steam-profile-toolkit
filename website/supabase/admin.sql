@@ -181,3 +181,74 @@ create trigger comments_rate_limit before insert on public.comments
 -- 存储桶收紧复核：post-images 仅允许写本人目录（folder 第一级 = 用户 id），
 -- 读保持公共；策略在 Storage → Policies 配置，与 schema.sql 末尾注释一致。
 
+-- ----------------------------------------------------------------------------
+-- 9. 每日注册限额（20）+ 定时封禁（违规封三天，到期自动解封）
+-- ----------------------------------------------------------------------------
+-- 定时封禁到期时间：null 表示永久封禁（沿用 banned 布尔）；有值则到期自动视为解封
+alter table public.profiles
+  add column if not exists banned_until timestamptz;
+
+-- 封禁判定：被封禁且（永久封禁或未到期）；到期自动放行，无需手动解封
+create or replace function public.is_banned_now(p_uid uuid)
+returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists(
+    select 1 from public.profiles
+    where id = p_uid
+      and banned = true
+      and (banned_until is null or banned_until > now())
+  );
+$$;
+
+-- 发帖 / 评论拦截策略：改用定时封禁判定（永久封禁或三天内未到期）
+drop policy if exists "posts: create own" on public.posts;
+create policy "posts: create own" on public.posts for insert
+  with check (
+    auth.uid() = author_id
+    and not public.is_banned_now(auth.uid())
+  );
+
+drop policy if exists "comments: create" on public.comments;
+create policy "comments: create" on public.comments for insert
+  with check (
+    auth.uid() = author_id
+    and not public.is_banned_now(auth.uid())
+  );
+
+-- 每日注册限额：当日注册账号达到 20 个后，后续注册在 auth.users 插入时回滚
+create or replace function public.enforce_signup_quota()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_today int;
+begin
+  select count(*) into v_today
+    from auth.users
+   where created_at >= date_trunc('day', now());
+  if v_today > 20 then
+    raise exception '今日注册名额已满，请明天再试';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists signup_quota on auth.users;
+create trigger signup_quota after insert on auth.users
+  for each row execute function public.enforce_signup_quota();
+
+-- 审核处置用 RPC（security definer，供服务端审核链路把违规账号封三天；管理员仍可手动解禁）
+create or replace function public.ban_user_until(p_uid uuid, p_days int default 3)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception '无权操作';
+  end if;
+  update public.profiles
+    set banned = true,
+        banned_until = now() + make_interval(days => p_days)
+    where id = p_uid;
+end $$;
+
+grant execute on function public.is_banned_now(uuid) to authenticated;
+grant execute on function public.ban_user_until(uuid, int) to authenticated;
+

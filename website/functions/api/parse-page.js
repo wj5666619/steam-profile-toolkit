@@ -1,6 +1,6 @@
 // Pages Function：抓取第三方网页，批量提取其中的成就 / 物品图标，规避浏览器跨域。
 // 路由：GET /api/parse-page?url=<网页或图片链接>
-// 说明：仅做静态 HTML 内 <img>/背景图提取；JS 动态渲染的站点抓不到，需按具体页面补规则。
+// 说明：仅做静态 HTML 内 <img>/背景图提取；JS 动态渲染 / Cloudflare 挑战页抓不到，需按具体页面补规则。
 
 const MAX_ITEMS = 60;
 const MAX_BODY = 1_000_000;          // 网页正文上限 1MB
@@ -11,6 +11,13 @@ const ACH_RE = /(steamcommunity|steamstatic|akamaihd|fastly)\.(com|net|com\.cn)\
 // 站点框架装饰资源（logo / 菜单 / 按钮 / 样式图标），不作为素材
 const UI_RE = /\/(public\/shared\/images|responsive|css|skins?)\//i;
 const PRIVATE_HOST = /^(localhost|.*\.local|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|::1|fc|fd)/i;
+// 浏览器 UA / 头，降低被反爬误判为爬虫的概率（Cloudflare JS 挑战仍需浏览器环境，服务端无法通过）
+const BROWSER_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+  "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+  "Referer": "https://store.steampowered.com/"
+};
 
 function json(obj, status){
   return new Response(JSON.stringify(obj), {
@@ -61,25 +68,40 @@ export async function onRequestGet(context){
   }
 
   let html = "";
+  let r;
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT);
-    const r = await fetch(target.toString(), {
-      headers: { "User-Agent": "SteamCanvas/1.0", "Accept-Language": "zh-CN,en" },
+    r = await fetch(target.toString(), {
+      headers: BROWSER_HEADERS,
       redirect: "follow",
       signal: ctrl.signal,
       cf: { cacheTtl: 300 }
     });
     clearTimeout(timer);
-    if(!r.ok) return json({ error: "页面抓取失败 (" + r.status + ")" }, 502);
-    const ct = r.headers.get("content-type") || "";
-    const body = await r.text();
-    html = body.length > MAX_BODY ? body.slice(0, MAX_BODY) : body;
-    if(!/html|xml|text/.test(ct) && !/<img/i.test(html)){
-      return json({ error: "页面不是可解析的网页" }, 415);
-    }
   } catch(e){
-    return json({ error: "页面抓取失败，请核对链接或稍后重试" }, 502);
+    const msg = (e && e.name === "AbortError")
+      ? "站点响应超时，请稍后重试或改用图片直链"
+      : "站点无法连接，可改用图片直链";
+    return json({ error: msg }, 502);
+  }
+
+  if(!r.ok){
+    if(r.status === 403 || r.status === 429 || r.status === 503){
+      return json({ error: "站点开启了反爬保护，自动抓取被拦截；请在新窗口打开站点，复制图标直链粘贴到上方输入框" }, 502);
+    }
+    return json({ error: "上游站点返回错误 (" + r.status + ")" }, 502);
+  }
+
+  let body = "";
+  try {
+    body = await r.text();
+  } catch(e){
+    return json({ error: "页面内容读取失败，可改用图片直链" }, 502);
+  }
+  html = body.length > MAX_BODY ? body.slice(0, MAX_BODY) : body;
+  if(!/html|xml|text/.test(r.headers.get("content-type") || "") && !/<img/i.test(html)){
+    return json({ error: "页面不是可解析的网页" }, 415);
   }
 
   const cands = new Map();

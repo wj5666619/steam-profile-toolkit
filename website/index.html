@@ -747,7 +747,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="sc-game-results" id="sc-game-results"></div>
       <div class="sc-hint" id="sc-remote-status"></div>
       <div class="sc-src">
-        <div class="sc-src-title">第三方成就站（新窗口打开，可复制图标链接）</div>
+        <div class="sc-src-title">第三方成就站（新窗口打开；站点有反爬，自动解析常被拦截，请复制图标直链粘贴到上方）</div>
         <a class="sc-src-link" href="https://steamhunters.com" target="_blank" rel="noopener">
           <span>SteamHunters <small>成就稀有度 · 完成度追踪</small></span><span class="repo-link">→</span>
         </a>
@@ -3653,7 +3653,7 @@ async function scFetchAchievements(appid, gameName){
     if(!ach.length){ status.textContent = "该游戏暂无可导入的成就图标"; return; }
     ach.forEach(function(a){ addScAsset(a.icon, a.name, gameName); });
     status.textContent = "已从「" + gameName + "」导入 " + ach.length + " 个成就图标";
-  }catch(e){ status.textContent = e.notConfigured ? "在线成就拉取暂未开放，可手动上传或粘贴链接" : ("成就拉取失败：" + e.message + "（可手动上传或粘贴链接）"); }
+  }catch(e){ status.textContent = e.notConfigured ? "在线成就拉取暂未开放（需站点配置 Steam API Key），可手动上传或粘贴链接" : ("成就拉取失败：" + (e.message || "请稍后重试") + "（可手动上传或粘贴链接）"); }
 }
 async function scParsePage(){
   const status = el("sc-remote-status");
@@ -3663,12 +3663,12 @@ async function scParsePage(){
   try{
     const data = await scApi("/api/parse-page?url=" + encodeURIComponent(v));
     const items = data.items || [];
-    if(!items.length){ status.textContent = "未从该页面提取到图标，可改用图片直链或手动上传"; return; }
+    if(!items.length){ status.textContent = "未从该页面提取到图标（多为反爬或动态页面），可改用图片直链或手动上传"; return; }
     const g = scCurrentGroup();
     items.forEach(function(a){ addScAsset(a.icon, a.name, g); });
     el("sc-page-url").value = "";
     status.textContent = "已从网页提取 " + items.length + " 个图标到「" + g + "」分组";
-  }catch(e){ status.textContent = e.notConfigured ? "在线解析暂未开放，可手动上传或粘贴链接" : ("网页解析失败：" + e.message + "（可粘贴图片直链或手动上传）"); }
+  }catch(e){ status.textContent = e.notConfigured ? "在线解析暂未开放，可手动上传或粘贴链接" : (e.message || "解析失败，请改用图片直链或手动上传"); }
 }
 el("sc-search-btn").addEventListener("click", scSearchGames);
 el("sc-game").addEventListener("keydown", function(e){ if(e.key === "Enter") scSearchGames(); });

@@ -453,6 +453,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .admin-table .who{display:flex;flex-direction:column;gap:2px}
 .admin-table .who .sub{color:var(--muted);font-size:12px}
 .admin-table .sub{color:var(--muted);font-size:12px}
+.admin-table .c-body-cell{color:var(--text);min-width:180px;white-space:normal;line-height:1.5}
 .admin-table .row-actions{display:flex;gap:8px;flex-wrap:wrap;white-space:nowrap}
 .admin-table .mini-btn{background:var(--glass);border:1px solid var(--line-soft);color:var(--text);border-radius:9px;padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:inherit}
 .admin-table .mini-btn:hover{background:var(--glass-2)}
@@ -810,7 +811,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <input id="adm-comments-search" type="text" placeholder="搜索评论内容 / 作者…">
       </div>
       <div class="admin-table-wrap"><table class="admin-table" id="admin-comments-table">
-        <thead><tr><th>评论</th><th>作者</th><th>所属作品</th><th>时间</th><th>操作</th></tr></thead>
+        <thead><tr><th style="width:46px">#</th><th>评论内容</th><th>作者</th><th>所属作品</th><th>时间</th><th>操作</th></tr></thead>
         <tbody id="admin-comments"></tbody>
       </table></div>
     </div>
@@ -3059,12 +3060,13 @@ function renderAdminComments(){
     return true;
   });
   el("admin-comments-count").textContent = adminData.comments.length;
-  if(!list.length){ tb.innerHTML = adminEmptyRow(5); return; }
-  tb.innerHTML = list.map(function(c){
+  if(!list.length){ tb.innerHTML = adminEmptyRow(6); return; }
+  tb.innerHTML = list.map(function(c, i){
     const pr = c.profiles || {};
     const postTitle = (c.posts && c.posts.title) || "—";
     const acts = '<button class="mini-btn danger" data-act="admin-comment-delete" data-id="'+c.id+'">删除</button>';
-    return '<tr><td>'+escapeHtml(c.body||"")+'</td>'
+    return '<tr><td class="sub">'+(i+1)+'</td>'
+      + '<td class="c-body-cell">'+escapeHtml(c.body||"")+'</td>'
       + '<td><div class="who"><div>'+escapeHtml(admName(pr))+'</div></div></td>'
       + '<td>'+escapeHtml(postTitle)+'</td>'
       + '<td>'+dmFmtTime(c.created_at)+'</td>'

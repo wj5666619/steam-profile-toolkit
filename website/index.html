@@ -3653,7 +3653,11 @@ async function scFetchAchievements(appid, gameName){
     if(!ach.length){ status.textContent = "该游戏暂无可导入的成就图标"; return; }
     ach.forEach(function(a){ addScAsset(a.icon, a.name, gameName); });
     status.textContent = "已从「" + gameName + "」导入 " + ach.length + " 个成就图标";
-  }catch(e){ status.textContent = e.notConfigured ? "在线成就拉取暂未开放（需站点配置 Steam API Key），可手动上传或粘贴链接" : ("成就拉取失败：" + (e.message || "请稍后重试") + "（可手动上传或粘贴链接）"); }
+  }catch(e){
+    if(e.notConfigured){ status.textContent = "在线成就拉取暂未开放（需站点配置 Steam API Key），可手动上传或粘贴链接"; return; }
+    if(e.status === 502 || e.status === 503){ status.textContent = "成就服务暂时不可用，请稍后重试，或手动上传 / 粘贴图标直链"; }
+    else{ status.textContent = "成就拉取失败：" + (e.message || "请稍后重试") + "（可手动上传或粘贴链接）"; }
+  }
 }
 async function scParsePage(){
   const status = el("sc-remote-status");
@@ -3668,7 +3672,14 @@ async function scParsePage(){
     items.forEach(function(a){ addScAsset(a.icon, a.name, g); });
     el("sc-page-url").value = "";
     status.textContent = "已从网页提取 " + items.length + " 个图标到「" + g + "」分组";
-  }catch(e){ status.textContent = e.notConfigured ? "在线解析暂未开放，可手动上传或粘贴链接" : (e.message || "解析失败，请改用图片直链或手动上传"); }
+  }catch(e){
+    if(e.notConfigured){ status.textContent = "在线解析暂未开放，可手动上传或粘贴链接"; return; }
+    if(e.status === 403 || e.status === 429 || e.status === 503 || e.status === 502){
+      status.textContent = "该站点反爬拦截或暂时不可用，请在新窗口打开站点，复制图标直链粘贴到上方；也可手动上传";
+    } else {
+      status.textContent = e.message || "解析失败，请改用图片直链或手动上传";
+    }
+  }
 }
 el("sc-search-btn").addEventListener("click", scSearchGames);
 el("sc-game").addEventListener("keydown", function(e){ if(e.key === "Enter") scSearchGames(); });

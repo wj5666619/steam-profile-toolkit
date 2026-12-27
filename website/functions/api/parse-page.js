@@ -68,6 +68,7 @@ export async function onRequestGet(context){
   }
 
   let html = "";
+  try {
   let r;
   try {
     const ctrl = new AbortController();
@@ -137,4 +138,7 @@ export async function onRequestGet(context){
   items.sort((a, b) => (b.ach ? 1 : 0) - (a.ach ? 1 : 0));
   items = items.slice(0, MAX_ITEMS).map(({ name, icon }) => ({ name, icon }));
   return json({ items });
+  } catch(e){
+    return json({ error: "页面解析失败，可改用图片直链或手动上传" }, 502);
+  }
 }

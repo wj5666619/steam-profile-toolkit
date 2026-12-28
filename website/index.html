@@ -370,6 +370,8 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .admin-code-box{display:flex;gap:10px;justify-content:center;max-width:420px;margin:16px auto 0}
 .admin-code-box input{flex:1}
 .admin-code-box .btn{white-space:nowrap}
+.admin-back{margin-top:16px}
+.admin-back:hover{border-color:var(--acc);color:var(--acc-light)}
 .form-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 .form-hint{color:var(--muted);font-size:12.5px;margin-top:10px;line-height:1.6}
 .switch-row{font-size:13px;color:var(--muted);margin-top:14px}
@@ -914,6 +916,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <button class="btn primary" id="admin-unlock">进入后台</button>
     </div>
     <div class="form-err" id="admin-code-err"></div>
+    <button class="mini-btn admin-back" id="admin-back-guard">← 返回主页</button>
   </div>
 
   <div id="admin-body" hidden>
@@ -927,6 +930,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <button class="admin-tab" data-atab="users">👥 用户 <span class="tab-badge" id="admin-users-count"></span></button>
       <button class="admin-tab" data-atab="tags">🏷 标签</button>
       <button class="admin-tab" data-atab="publish">📝 发布</button>
+      <button class="mini-btn" id="admin-back-body">← 返回主页</button>
       <button class="mini-btn" id="admin-export" style="margin-left:auto">⬇ 导出当前表 CSV</button>
     </div>
 
@@ -3074,7 +3078,14 @@ el("nav-menu-btn").addEventListener("click", function(e){
   navLinks.classList.toggle("open");
 });
 navLinks.addEventListener("click", function(e){
-  if(e.target.closest("a")) navLinks.classList.remove("open");
+  var a = e.target.closest("a");
+  if(a && ADMIN_PATHS.indexOf((location.pathname || "/").replace(/\/+$/, "")) >= 0){
+    e.preventDefault();
+    var h = (a.getAttribute("href") || "#home").replace("#", "");
+    history.replaceState(null, "", location.origin + "/#" + h);
+    showView(h);
+  }
+  if(a) navLinks.classList.remove("open");
 });
 function closeUserDrop(){ var d = el("user-drop"); if(d) d.hidden = true; }
 
@@ -3223,21 +3234,28 @@ function showView(name){
   if(name === "admin") adminLoad();
   if(name === "steam") loadRemoteBackgrounds();
 }
+/* 从后台/隐藏路径返回主页：同时把地址栏路径归位到根，避免刷新又落回后台 */
+function goHome(){
+  history.replaceState(null, "", location.origin + "/#home");
+  showView("home");
+}
 /* 后台隐藏入口：仅通过路径 /guanliyuan（管理员拼音）或别名 /admin、hash #admin 进入，界面菜单不露出 */
 var ADMIN_PATHS = ["/guanliyuan", "/admin"];
 function route(){
   var path = (location.pathname || "/").replace(/\/+$/, "");
-  if(ADMIN_PATHS.indexOf(path) >= 0){ showView("admin"); return; }
   var raw = location.hash.replace("#","");
   var qIdx = raw.indexOf("?");
   var h = qIdx >= 0 ? raw.slice(0, qIdx) : raw;
   var params = new URLSearchParams(qIdx >= 0 ? raw.slice(qIdx + 1) : "");
   var pid = params.get("post");
+  // hash 显式指定了站内视图时优先走 hash（避免从后台点导航被路径判断拉回）
+  if(views.indexOf(h) >= 0){ showView(h); return; }
   if(pid){
     var p = posts.find(function(x){ return String(x.id).replace(/^sb-/, "") === pid; });
     if(p){ showView("home"); openDetail(p); return; }
     pendingPostId = pid;
   }
+  if(ADMIN_PATHS.indexOf(path) >= 0){ showView("admin"); return; }
   showView(h);
 }
 window.addEventListener("hashchange", route);
@@ -3668,6 +3686,8 @@ async function adminPublish(){
 el("ap-submit").addEventListener("click", adminPublish);
 el("admin-unlock").addEventListener("click", redeemAdmin);
 el("admin-export").addEventListener("click", adminExportCSV);
+el("admin-back-guard").addEventListener("click", goHome);
+el("admin-back-body").addEventListener("click", goHome);
 el("admin-code").addEventListener("keydown", function(e){ if(e.key === "Enter") redeemAdmin(); });
 
 /* ===================== 成就展柜编辑器 ===================== */

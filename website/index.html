@@ -308,6 +308,8 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .vis-tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:8px;font-size:11px;font-weight:600;background:rgba(148,163,184,.18);color:#cbd5e1;margin-left:6px}
 .p-stats{display:flex;gap:14px;color:var(--muted);font-size:12.5px}
 .p-stats b{color:var(--text);font-weight:600}
+.fav-group-btn{margin-left:auto;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:12px;border-radius:8px;padding:4px 9px;cursor:pointer}
+.fav-group-btn:hover{color:var(--text);border-color:var(--accent)}
 
 /* ===================== 卡片网格 ===================== */
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:34px}
@@ -1227,6 +1229,11 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <button class="btn" id="set-clear-history">清除浏览历史</button>
         <button class="btn" id="set-clear-search">清除搜索历史</button>
       </div>
+      <div class="pw-divider">账号</div>
+      <div class="form-actions">
+        <button class="btn danger" id="set-delete-account">注销账号</button>
+      </div>
+      <div class="form-hint">注销后你的作品、评论、收藏、关注与私信将一并删除，且不可恢复。</div>
       <div class="form-hint">偏好与历史仅保存在本机浏览器，不会上传到服务器。</div>
     </div>
   </div>
@@ -1250,6 +1257,15 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <div class="form-row"><label>补充说明（可选）</label><textarea id="report-detail" maxlength="300" rows="3" placeholder="补充具体情况，便于处理"></textarea></div>
     <div class="form-err" id="report-err"></div>
     <div class="form-actions"><button class="btn" data-close="report-mask">取消</button><button class="btn primary" id="report-submit">提交举报</button></div>
+  </div>
+</div>
+
+<!-- ===================== 收藏归组 ===================== -->
+<div class="modal-mask" id="fav-group-mask">
+  <div class="modal">
+    <button class="modal-close" data-close="fav-group-mask">×</button>
+    <h3>移动到分组</h3>
+    <div class="profile-edit" id="fav-group-list"></div>
   </div>
 </div>
 
@@ -1666,6 +1682,7 @@ let favGroupOf = {};        // post_id -> group_id
 let favFilterGroup = "";    // 收藏夹当前选中分组（"" 全部）
 let followIds = new Set();  // 当前用户关注的 following_id 集合
 let followCount = { following:0, followers:0 };
+let unreadChat = 0;        // 私信未读条数（并入铃铛红点）
 let viewScope = "";        // "" | "mine" | "favs"
 let tagFilter = "";        // 类型下拉选中的单个标签
 let tagFilters = new Set(); // 卡片标签 chip 多选集合
@@ -1774,6 +1791,39 @@ async function sbLoadFavorites(){
   });
   const { data: grp } = await sbClient.from("favorite_groups").select("id, name").eq("owner_id", sbUser.id).order("created_at", { asc: true });
   favGroups = (grp || []).map(function(g){ return { id: String(g.id), name: g.name }; });
+}
+
+/* 把已有收藏移入指定分组；groupId 为空则归回未分组 */
+async function moveFavToGroup(postId, groupId){
+  const sb = await getSb();
+  const { error } = await sb.from("favorites")
+    .update({ group_id: groupId || null }).eq("post_id", postId).eq("user_id", sbUser.id);
+  if(error) throw error;
+  if(groupId) favGroupOf[postId] = groupId; else delete favGroupOf[postId];
+}
+let favGroupTarget = null;
+async function openFavGroupPicker(p){
+  if(!sbUser){ openAuth("signin"); return; }
+  favGroupTarget = p;
+  var pid = String(p.id).replace(/^sb-/, "");
+  var box = el("fav-group-list");
+  var opts = [{ id:"", name:"未分组" }].concat(favGroups);
+  box.innerHTML = "";
+  opts.forEach(function(g){
+    var cur = favGroupOf[pid] === g.id;
+    var b = document.createElement("button");
+    b.className = "filter-btn" + (cur ? " active" : "");
+    b.textContent = (cur ? "✓ " : "") + g.name;
+    b.addEventListener("click", async function(){
+      try{
+        await moveFavToGroup(pid, g.id || null);
+        await sbLoadFavorites(); renderProfile(); renderAll();
+        closeMask("fav-group-mask");
+      }catch(e){ alert(friendlyErr(e)); }
+    });
+    box.appendChild(b);
+  });
+  el("fav-group-mask").classList.add("open");
 }
 
 /* 拉取关注关系与关注/粉丝计数 */
@@ -1965,7 +2015,7 @@ async function renderNotif(){
   updateNotifBadge();
 }
 function updateNotifBadge(){
-  var n = notifRows.filter(function(x){ return !x.read; }).length;
+  var n = notifRows.filter(function(x){ return !x.read; }).length + unreadChat;
   var b = el("notif-badge");
   var bell = el("u-notif");
   if(n > 0){ b.hidden = false; b.textContent = n > 99 ? "99+" : n; if(bell) bell.classList.add("has-unread"); }
@@ -1978,10 +2028,13 @@ async function clearNotifBadge(){
   updateNotifBadge();
 }
 async function refreshNotifBadge(){
-  if(!sbUser){ notifRows = []; updateNotifBadge(); return; }
-  if(!getPrefs().notify){ notifRows = []; updateNotifBadge(); return; }
+  if(!sbUser){ notifRows = []; unreadChat = 0; updateNotifBadge(); return; }
+  if(!getPrefs().notify){ notifRows = []; unreadChat = 0; updateNotifBadge(); return; }
   try{
     notifRows = await sbFetchNotifications();
+    const sb = await getSb();
+    const { data } = await sb.rpc("chat_unread_count");
+    unreadChat = Number(data) || 0;
     updateNotifBadge();
   }catch(e){ /* 拉取失败时保留现有角标，不因一次网络抖动误清 */ }
 }
@@ -2055,8 +2108,30 @@ async function sbSignIn(email, password){
 }
 async function sbSignOut(){
   const sb = await getSb();
-  stopPolling();
+  stopPolling(); stopChatPolling();
+  unreadChat = 0;
   await sb.auth.signOut();
+}
+
+/* 账号自助注销：后端 RPC 删除本人全部公开数据并注销账号（不依赖 service_role） */
+async function sbDeleteAccount(){
+  if(!sbUser) return;
+  if(!confirm("确定要注销账号吗？\n你的作品、评论、收藏、关注与私信将被一并删除，且不可恢复。")) return;
+  if(!confirm("再次确认：此操作不可撤销，是否继续？")) return;
+  try{
+    const sb = await getSb();
+    const { error } = await sb.rpc("self_delete_account");
+    if(error) throw error;
+    await sb.auth.signOut();
+    sbUser = null; sbProfile = null;
+    favPostIds = new Set(); favGroupOf = {}; favGroups = [];
+    followIds = new Set(); followCount = { following:0, followers:0 };
+    viewScope = ""; notifRows = [];
+    stopPolling();
+    closeMask("settings-mask"); closeUserDrop();
+    showView("home"); renderAll();
+    alert("账号已注销");
+  }catch(e){ alert(friendlyErr(e)); }
 }
 
 /* 点赞 / 收藏：切换关联表，posts 冗余计数由数据库触发器同步 */
@@ -2174,13 +2249,9 @@ async function sbMarkChatRead(otherId){
   }catch(e){}
 }
 let chatOtherId = null;
-async function openChatList(){
-  if(!sbUser){ openAuth("signin"); return; }
-  chatOtherId = null;
-  el("chat-mask").classList.add("open");
-  el("chat-pane").hidden = true;
-  el("chat-conv-list").hidden = false;
-  el("chat-empty").hidden = true;
+let chatTimer = null;
+function stopChatPolling(){ if(chatTimer){ clearInterval(chatTimer); chatTimer = null; } }
+async function renderConvList(){
   var list = await sbFetchConversations();
   var box = el("chat-conv-list");
   if(!list.length){ box.innerHTML = '<div class="chat-empty">暂无私信，从创作者主页或作品详情发起。</div>'; return; }
@@ -2199,6 +2270,17 @@ async function openChatList(){
     box.appendChild(item);
   });
 }
+async function openChatList(){
+  if(!sbUser){ openAuth("signin"); return; }
+  chatOtherId = null;
+  el("chat-mask").classList.add("open");
+  el("chat-pane").hidden = true;
+  el("chat-conv-list").hidden = false;
+  el("chat-empty").hidden = true;
+  await renderConvList();
+  stopChatPolling();
+  chatTimer = setInterval(function(){ if(!el("chat-mask").classList.contains("open")){ stopChatPolling(); return; } renderConvList(); }, 10000);
+}
 async function openChat(otherId, name, avatar){
   chatOtherId = otherId;
   el("chat-conv-list").hidden = true;
@@ -2206,6 +2288,14 @@ async function openChat(otherId, name, avatar){
   el("chat-other-name").textContent = name || "用户";
   await renderChatMsgs(otherId);
   await sbMarkChatRead(otherId);
+  refreshNotifBadge();
+  stopChatPolling();
+  chatTimer = setInterval(async function(){
+    if(!el("chat-mask").classList.contains("open")){ stopChatPolling(); return; }
+    await renderChatMsgs(chatOtherId);
+    await sbMarkChatRead(chatOtherId);
+    refreshNotifBadge();
+  }, 10000);
 }
 async function renderChatMsgs(otherId){
   var msgs = await sbFetchMessages(otherId);
@@ -2487,11 +2577,15 @@ function cardHtml(p){
   var avatar = p.avatar ? '<img class="avatar" src="' + escapeHtml(p.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : "";
   var cmt = (p.source === "supabase" && (p.commentCount || 0) > 0) ? '<span>💬 <b>' + p.commentCount + "</b></span>" : "";
   var stats = '<div class="p-stats"><span>⬇ <b>' + p.downloads + "</b></span><span>★ <b>" + p.favs + "</b></span><span>👁 <b>" + (p.views || 0) + "</b></span>" + cmt + "</div>";
+  var groupBtn = "";
+  if(viewScope === "favs" && p.source === "supabase"){
+    groupBtn = '<button class="fav-group-btn" data-group-post="' + String(p.id).replace(/^sb-/, "") + '" title="移动到分组">📁 归组</button>';
+  }
   var authorLink = p.author_id
     ? '<button class="author-link" data-author-id="' + p.author_id + '" data-author-name="' + escapeHtml(p.author) + '" data-author-avatar="' + escapeHtml(p.avatar || "") + '" data-author-level="' + p.level + '">' + avatar + '<span>' + escapeHtml(p.author) + "</span></button>"
     : avatar + '<span class="author">' + escapeHtml(p.author) + "</span>";
   return frame + '<div class="body"><h3>' + escapeHtml(p.title) + " " + visTag(p) + "</h3>" + desc + tagTagsHtml(p) +
-    '<div class="p-meta">' + authorLink + levelBadge(p.level) + "</div>" + stats + "</div>";
+    '<div class="p-meta">' + authorLink + levelBadge(p.level) + "</div>" + stats + groupBtn + "</div>";
 }
 
 function buildItem(p, idx){
@@ -2500,6 +2594,8 @@ function buildItem(p, idx){
   item.style.setProperty("--i", idx % PLAZA_PAGE_SIZE);
   item.innerHTML = cardHtml(p);
   item.addEventListener("click", function(e){
+    var gc = e.target.closest(".fav-group-btn");
+    if(gc){ e.stopPropagation(); var gp = posts.find(function(x){ return String(x.id).replace(/^sb-/, "") === gc.dataset.groupPost; }); if(gp) openFavGroupPicker(gp); return; }
     var tc = e.target.closest(".tag-chip");
     if(tc){ e.stopPropagation(); setTagFilter(tc.dataset.tag); return; }
     var al = e.target.closest(".author-link");
@@ -2870,7 +2966,7 @@ function restoreSiteMeta(){
   setMeta("og-url", metaBackup.ogUrl);
   metaBackup = null;
 }
-function closeMask(id){ var m=el(id); if(!m) return; m.classList.remove("open"); if(id === "detail-mask") restoreSiteMeta(); }
+function closeMask(id){ var m=el(id); if(!m) return; m.classList.remove("open"); if(id === "detail-mask") restoreSiteMeta(); if(id === "chat-mask") stopChatPolling(); }
 document.querySelectorAll("[data-close]").forEach(function(btn){
   btn.addEventListener("click", function(){ closeMask(btn.dataset.close); });
 });
@@ -3668,6 +3764,7 @@ el("set-clear-search").addEventListener("click", function(){
   var b = el("set-clear-search"); b.textContent = "已清除";
   setTimeout(function(){ b.textContent = "清除搜索历史"; }, 1500);
 });
+el("set-delete-account").addEventListener("click", sbDeleteAccount);
 
 /* ===================== 编辑资料 ===================== */
 let peAvatarFile = null;

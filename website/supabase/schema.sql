@@ -139,7 +139,7 @@ create table public.notifications (
   id          uuid primary key default gen_random_uuid(),
   recipient_id uuid not null references public.profiles(id) on delete cascade,
   actor_id    uuid not null references public.profiles(id) on delete cascade,
-  type        text not null check (type in ('like','fav','comment','follow','mention')),
+  type        text not null check (type in ('like','fav','comment','mention','follow','msg')),
   post_id     uuid references public.posts(id) on delete cascade,
   comment_id  uuid references public.comments(id) on delete cascade,
   body        text,                              -- 评论内容 / 通知摘要
@@ -429,6 +429,36 @@ language sql security definer stable set search_path = public as $$
   select post_id, count(*)::bigint from public.comments group by post_id;
 $$;
 grant execute on function public.post_comment_counts() to anon, authenticated;
+
+-- 账号自助注销：本人删除自身全部公开数据并注销账号（security definer）
+create or replace function public.self_delete_account()
+returns void
+language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception '未登录，请先登录'; end if;
+  delete from public.messages      where sender_id = v_uid or recipient_id = v_uid;
+  delete from public.notifications where recipient_id = v_uid or actor_id = v_uid;
+  delete from public.reports       where reporter_id = v_uid;
+  delete from public.follows       where follower_id = v_uid or following_id = v_uid;
+  delete from public.favorites     where user_id = v_uid;
+  delete from public.likes         where user_id = v_uid;
+  delete from public.comments       where author_id = v_uid;
+  delete from public.posts          where author_id = v_uid;
+  delete from public.favorite_groups where owner_id = v_uid;
+  delete from public.profiles      where id = v_uid;
+  delete from auth.users            where id = v_uid;
+end $$;
+grant execute on function public.self_delete_account() to authenticated;
+
+-- 私信未读条数（并入通知铃铛红点）
+create or replace function public.chat_unread_count()
+returns bigint
+language sql security definer stable set search_path = public as $$
+  select count(*)::bigint from public.messages
+  where recipient_id = auth.uid() and read = false;
+$$;
+grant execute on function public.chat_unread_count() to authenticated;
 
 -- 审核处置：把违规账号封三天（管理员/RPC 调用），到期自动解封
 create or replace function public.ban_user_until(p_uid uuid, p_days int default 3)

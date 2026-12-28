@@ -311,3 +311,44 @@ create policy "favorite_groups: delete own" on public.favorite_groups for delete
 
 grant select, insert, update, delete on public.favorite_groups to authenticated;
 
+-- ----------------------------------------------------------------------------
+-- 13. 私信通知类型 / 账号自助注销 / 私信未读计数
+-- ----------------------------------------------------------------------------
+-- 13.1 notifications 类型补充 msg（站内私信通知）
+alter table public.notifications drop constraint if exists notifications_type_check;
+alter table public.notifications add constraint notifications_type_check
+  check (type in ('like','fav','comment','mention','follow','msg'));
+
+-- 13.2 账号自助注销：本人删除自身全部公开数据并注销账号（security definer；
+--      函数 owner 拥有跨 schema 权限，前端 anon/authenticated 无需 service_role）
+create or replace function public.self_delete_account()
+returns void
+language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception '未登录，请先登录';
+  end if;
+  delete from public.messages      where sender_id = v_uid or recipient_id = v_uid;
+  delete from public.notifications where recipient_id = v_uid or actor_id = v_uid;
+  delete from public.reports       where reporter_id = v_uid;
+  delete from public.follows       where follower_id = v_uid or following_id = v_uid;
+  delete from public.favorites     where user_id = v_uid;
+  delete from public.likes         where user_id = v_uid;
+  delete from public.comments       where author_id = v_uid;
+  delete from public.posts          where author_id = v_uid;
+  delete from public.favorite_groups where owner_id = v_uid;
+  delete from public.profiles      where id = v_uid;
+  delete from auth.users            where id = v_uid;
+end $$;
+grant execute on function public.self_delete_account() to authenticated;
+
+-- 13.3 私信未读条数（并入通知铃铛红点）
+create or replace function public.chat_unread_count()
+returns bigint
+language sql security definer stable set search_path = public as $$
+  select count(*)::bigint from public.messages
+  where recipient_id = auth.uid() and read = false;
+$$;
+grant execute on function public.chat_unread_count() to authenticated;
+

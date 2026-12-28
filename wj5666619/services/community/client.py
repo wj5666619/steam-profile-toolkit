@@ -162,7 +162,10 @@ def login(email, password):
         )
     except urllib.error.HTTPError as e:
         detail = _supabase_msg(e)
-        if e.code == 400 and "credential" in (detail or "").lower():
+        low = (detail or "").lower()
+        if e.code == 400 and ("not confirmed" in low or "unconfirmed" in low or "not verified" in low):
+            raise RuntimeError("登录失败：邮箱尚未确认，请先在官网点击邮件内的确认链接")
+        if e.code == 400 and "credential" in low:
             raise RuntimeError("登录失败：邮箱或密码不正确")
         raise RuntimeError("登录失败：" + (detail or describe(e))) from e
     except Exception as e:

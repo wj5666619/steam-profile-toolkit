@@ -33,9 +33,19 @@ Project Settings → API，复制两项到官网前端配置占位：
 
 ## 5. 认证方式
 
-前端用 Supabase 内置邮箱 + 密码注册登录（可选邮箱验证码，在 Authentication → Providers → Email 里开关）。
+前端用 Supabase 内置邮箱 + 密码注册登录。
 - 注册：`email / username / nickname / password`，触发器自动把用户写入 `profiles`。
 - 头像、封面、模板包等文件上传到 `post-images`，取回公共 URL 存进 `posts.cover` / `posts.body`。
+
+### 邮箱确认（路径 A：Supabase 内置确认链接）
+
+当前项目 `mailer_autoconfirm=true`（自动确认）：注册后不发确认邮件、账号直接通过。前端已做兼容：一旦后台开启确认，注册未确认会进入「确认邮件已发送」面板，支持重发确认邮件；确认链接回跳由 supabase-js 自动换会话。
+
+要在后台开启邮箱确认（需 Supabase 管理权限，anon key 无权改）：
+
+1. Authentication → Providers → Email → 关闭 **Autoconfirm**（即打开 Confirm email）。
+2. Authentication → URL Configuration → Site URL / Redirect URLs 填 `https://steamcanvas.kz.ci`，确保确认链接回到本站。
+3. 发件通道：Supabase 内置 SMTP 仅发给组织团队成员、限 2 封/小时，公开注册用户收不到；面向公开社区需配置**自定义 SMTP** 或 Send Email Hook，才能给任意邮箱发确认邮件。
 
 ## 6. 免费档与注意事项
 

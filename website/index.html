@@ -385,6 +385,11 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .auth-captcha{height:42px;width:118px;flex:none;border:1px solid var(--line-soft);border-radius:var(--r-sm);cursor:pointer;background:var(--glass-2)}
 .captcha-row .captcha-hint{font-size:12px;color:var(--muted)}
 .allowed-mail{font-size:12px;color:var(--muted);margin-top:5px}
+.confirm-panel .cp-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:8px}
+.confirm-panel .cp-desc{font-size:13px;color:var(--muted);line-height:1.7}
+.confirm-panel .cp-desc b{color:var(--acc-light)}
+.confirm-panel .cp-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.confirm-panel .cp-note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
 .cover-pick{border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);cursor:pointer;transition:background var(--t-fast),border-color var(--t-fast)}
 .cover-pick:hover{background:var(--glass-2)}
 .cover-pick img{max-height:120px;margin:0 auto 8px;border-radius:10px}
@@ -1262,6 +1267,9 @@ const PROJECTS = [
 ];
 
 const CHANGELOGS = [
+  {version:"v2.2.4", date:"2026-12-28", tags:["账号","优化"], items:[
+    "适配 Supabase 内置邮箱确认流程：注册后若需邮箱验证，引导查收确认邮件并支持一键重发；确认链接回到本站自动登录，补充未确认邮箱的错误提示。"
+  ]},
   {version:"v2.2.3", date:"2026-12-28", tags:["安全","优化"], items:[
     "官网新增安全响应头：禁止点击劫持与外部嵌入、关闭 MIME 嗅探、收紧引用来源与浏览器权限策略；静态资源长缓存不可变，HTML 不缓存以保证发版即时生效。",
     "新增「设置」面板：通知提醒开关（关闭后停止后台轮询与未读红点），可一键清除浏览历史与搜索历史，偏好仅保存在本机浏览器。",
@@ -1549,7 +1557,9 @@ let tagFilters = new Set(); // 卡片标签 chip 多选集合
 async function getSb(){
   if(sbClient) return sbClient;
   const { createClient } = await importSb();
-  sbClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sbClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    persistSession: true, autoRefreshToken: true, detectSessionInUrl: true
+  });
   sbClient.auth.onAuthStateChange(function(_evt, session){
     sbUser = session ? session.user : null;
     sbEnsureProfile();
@@ -1884,6 +1894,11 @@ async function sbSignUp(email, password, username, nickname){
   });
   if(error) throw error;
   return data;
+}
+async function sbResendConfirm(email){
+  const sb = await getSb();
+  const { error } = await sb.auth.resend({ type: "signup", email: email });
+  if(error) throw error;
 }
 async function sbSignIn(email, password){
   const sb = await getSb();
@@ -2545,6 +2560,7 @@ document.querySelectorAll(".modal-mask").forEach(function(m){
 
 function friendlyErr(e){
   var m = (e && e.message) || String(e || "");
+  if(/not confirmed|not_confirmed|email_not_verified|not_verified|unconfirmed/i.test(m)) return "邮箱尚未确认，请先点击邮件内的确认链接；没收到可在注册页重新发送确认邮件。";
   if(/Invalid login credentials|invalid_credentials/i.test(m)) return "邮箱或密码不正确";
   if(/already registered|already_exists|User already|registered/i.test(m)) return "该邮箱已注册，可直接登录";
   if(/Password should be|password/i.test(m) && /length|6/i.test(m)) return "密码长度不符合要求（至少 6 位）";
@@ -2643,6 +2659,36 @@ function renderAuth(){
     var cc = el("auth-captcha-code"); if(cc) cc.addEventListener("keydown", function(e){ if(e.key === "Enter") submitAuth(); });
   }
 }
+var pendingConfirmEmail = "";
+function renderConfirmPending(email){
+  pendingConfirmEmail = email;
+  el("auth-title").textContent = "确认邮箱";
+  el("auth-body").innerHTML =
+    '<div class="confirm-panel">' +
+      '<div class="cp-title">确认邮件已发送</div>' +
+      '<div class="cp-desc">确认邮件已发送至 <b>' + escapeHtml(email) + '</b>，点击邮件内的确认链接即可激活账号；激活后用该邮箱登录本站社区。</div>' +
+      '<div class="cp-actions">' +
+        '<button class="btn primary" id="cp-resend">重新发送确认邮件</button>' +
+        '<button class="btn ghost" id="cp-back">返回登录</button>' +
+      '</div>' +
+      '<div class="cp-note">收件箱未收到时请先检查垃圾邮件；确认链接有时效，请尽快点击。</div>' +
+      '<div class="form-err" id="auth-err"></div>' +
+    '</div>';
+  el("cp-resend").addEventListener("click", resendConfirm);
+  el("cp-back").addEventListener("click", function(){ authMode = "signin"; renderAuth(); });
+}
+async function resendConfirm(){
+  var btn = el("cp-resend"), errEl = el("auth-err");
+  if(btn) btn.disabled = true;
+  try{
+    await sbResendConfirm(pendingConfirmEmail);
+    if(btn){ btn.disabled = false; btn.textContent = "已重发"; }
+    if(errEl) errEl.textContent = "确认邮件已重新发送，请查收。";
+  }catch(e){
+    if(btn){ btn.disabled = false; btn.textContent = "重新发送确认邮件"; }
+    if(errEl) errEl.textContent = friendlyErr(e);
+  }
+}
 async function submitAuth(){
   var email = el("auth-email").value.trim();
   var password = el("auth-password").value;
@@ -2668,9 +2714,7 @@ async function submitAuth(){
       if(data && data.session){
         el("auth-mask").classList.remove("open"); afterAuth();
       } else {
-        errEl.textContent = "注册成功；若开启了邮箱验证，请查收邮件确认后再登录。";
-        btn.disabled = false; btn.textContent = "注册";
-        authMode = "signin"; renderAuth();
+        renderConfirmPending(email);
       }
     } else {
       await sbSignIn(email, password);

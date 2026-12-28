@@ -27,7 +27,7 @@ from PySide6.QtWidgets import QMessageBox
 from wj5666619.common.net import describe
 from wj5666619.common.paths import unique_path
 from wj5666619.ui.widgets.template_editor import TemplateEditor
-from wj5666619.media.image.template import FREE, GUIDE
+from wj5666619.media.image.template import FREE, GUIDE, KINDS, load_bundle
 from wj5666619.ui.widgets.choice_menu import ChoiceMenu
 from wj5666619.ui.widgets.checkbox import OutlinedCheckBox
 from wj5666619.jobs.guide_job import GuideFramesWorker
@@ -100,6 +100,28 @@ class GuidePageMixin:
         if editor is not None:
             editor.reset(doc, assets)
             editor.set_use_mode(True)
+
+    def apply_template_bundle(self, path):
+        """社区下载的 .neko 模板包：切到作图坊并载入对应编辑器。
+
+        供社区页下载完成后一键套用；返回是否成功进入载入流程。
+        """
+        try:
+            doc, _ = load_bundle(path)
+        except Exception as e:
+            QMessageBox.warning(self, "模板打不开", describe(e))
+            return False
+        kind = doc.get("kind")
+        if kind not in KINDS:
+            QMessageBox.warning(self, "模板类型不支持", "该模板类型：" + str(kind))
+            return False
+        self.open_studio()
+        self.open_editor(kind)
+        editor = self.editors.get(kind)
+        if editor is None:
+            return False
+        editor.load(path)
+        return True
 
     def studio_cutout(self):
         page = self.cutout_page

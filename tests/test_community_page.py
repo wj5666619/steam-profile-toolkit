@@ -4,19 +4,31 @@
 """
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from PySide6.QtWidgets import QApplication, QWidget
+from PIL import Image
+from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from wj5666619.ui.pages.community_page import COMMUNITY_TYPES, CommunityPageMixin
+from wj5666619.ui.pages.guide_page import GuidePageMixin
+from wj5666619.media.image.template import GUIDE, preset, save_bundle
 from wj5666619.services.community import client as community_client
 
 
 class CommunityStub(CommunityPageMixin, QWidget):
+    pass
+
+
+class StudioStub(GuidePageMixin, QWidget):
+    """只套用作图坊 mixin 方法；open_studio / open_editor / editors 由测试桩填。"""
     pass
 
 
@@ -91,6 +103,66 @@ class CommunityPage(unittest.TestCase):
             self.assertIn("未登录", self.w.community_status.text())
         finally:
             community_client.current_session = orig
+
+    # -------------------------------------------------- 模板一键套用 ----
+    def _make_neko(self, folder, name="t.neko"):
+        p = Path(folder) / name
+        save_bundle(p, preset(GUIDE, "无"), {}, Image.new("RGBA", (160, 160)))
+        return str(p)
+
+    def test_download_done_applies_neko_pack(self):
+        applied = []
+        self.w.apply_template_bundle = lambda p: applied.append(p) or True
+        post = _post(type="template", url="https://example.com/a.neko")
+        self.w._community_render([post])
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = self._make_neko(tmp)
+            with patch.object(QMessageBox, "information", lambda *a, **k: None):
+                self.w._community_on_download_done(dest)
+        self.assertEqual(applied, [dest])
+
+    def test_download_done_skips_non_template(self):
+        applied = []
+        self.w.apply_template_bundle = lambda p: applied.append(p) or True
+        post = _post(type="artwork", url="https://example.com/a.png")
+        self.w._community_render([post])
+        with patch.object(QMessageBox, "information", lambda *a, **k: None):
+            self.w._community_on_download_done("C:/out/a.png")
+        self.assertEqual(applied, [])
+
+    def test_apply_bundle_opens_studio_and_loads(self):
+        host = StudioStub()
+        host.editors = {}
+        opened = []
+        host.open_studio = lambda: opened.append("studio")
+        captured = {}
+
+        def fake_open_editor(kind):
+            captured["kind"] = kind
+            editor = SimpleNamespace(
+                load=lambda p: captured.setdefault("path", p))
+            host.editors[kind] = editor
+
+        host.open_editor = fake_open_editor
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = self._make_neko(tmp)
+            ok = host.apply_template_bundle(dest)
+        self.assertTrue(ok)
+        self.assertEqual(opened, ["studio"])
+        self.assertEqual(captured["kind"], GUIDE)
+        self.assertEqual(captured["path"], dest)
+
+    def test_apply_bundle_rejects_broken_file(self):
+        host = StudioStub()
+        host.editors = {}
+        host.open_studio = lambda: None
+        host.open_editor = lambda kind: None
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "bad.neko"
+            dest.write_bytes(b"not a zip")
+            with patch.object(QMessageBox, "warning", lambda *a, **k: None):
+                ok = host.apply_template_bundle(str(dest))
+        self.assertFalse(ok)
 
 
 if __name__ == "__main__":

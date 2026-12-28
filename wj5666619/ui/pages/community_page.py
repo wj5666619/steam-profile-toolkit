@@ -330,6 +330,15 @@ class CommunityPageMixin:
     def _community_on_download_done(self, path):
         self._community_action_worker = None
         self.btn_community_download.setEnabled(True)
+        p = self._community_current_post()
+        is_pack = (p is not None and p.get("type") == "template") \
+            or str(path).lower().endswith(".neko")
+        if is_pack and hasattr(self, "apply_template_bundle"):
+            if self.apply_template_bundle(str(path)):
+                QMessageBox.information(
+                    self, "已载入作图坊",
+                    "模板已载入作图坊，可直接微调、替换素材或导出。")
+                return
         QMessageBox.information(self, "下载完成", "已保存到：" + str(path))
 
     def _community_on_download_fail(self, msg):

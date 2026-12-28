@@ -74,13 +74,5 @@ Project Settings → API，复制两项到官网前端配置占位：
 
 - **注册限额**：触发器 `signup_quota` 限制当日新注册账号不超过 20 个，超额在 `auth.users` 插入时回滚。
 - **定时封禁**：`profiles.banned_until` 记录封禁到期时间；为空表示永久封禁，到期后 `is_banned_now()` 自动视为解封，无需手动操作。后台「封3天」调用 `ban_user_until(uid, 3)` RPC。
-- **AI 内容审核**：作品标题/正文/标签、评论、个人资料在入库前先经 `/api/moderate`（Cloudflare Pages Function）调方舟豆包大模型判定。需在 Pages 项目环境变量配置：
-
-  | 环境变量 | 说明 |
-  |---|---|
-  | `ARK_API_KEY` | 方舟 API Key |
-  | `ARK_MODEL` | 接入点 ID 或模型名 |
-
-  未配置或审核服务抖动时，前端降级为仅本地敏感词预审，不阻断正常发布；违规内容在提交前拦截，不入库。
-- 本地敏感词表在前端 `BANNED_WORDS`，作为 AI 审核之外的第一道拦截。
+- **本地敏感词拦截**：作品标题/正文/标签、评论、个人资料在入库前先过前端 `BANNED_WORDS` 词表，命中赌博、色情、毒品、辱骂引流等明显违规词直接拦截，不进入上传与入库；词表在前端 `BANNED_WORDS`。
 

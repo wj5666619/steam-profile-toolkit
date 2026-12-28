@@ -2018,8 +2018,8 @@ async function sbDeleteComment(commentId){
 /* 举报：作品或评论二选一，记录举报人 / 理由 / 补充说明 */
 let reportTarget = null;
 
-/* ===================== 内容审核：本地敏感词第一道 + 方舟大模型复核 ===================== */
-/* 本地词表仅拦截明显违规内容，语义判断交给服务端 AI；匹配忽略大小写、去空白 */
+/* ===================== 内容审核：本地敏感词第一道拦截 ===================== */
+/* 本地词表拦截明显违规内容；匹配忽略大小写、去空白 */
 const BANNED_WORDS = [
   "赌博", "博彩", "赌场", "百家乐", "六合彩", "时时彩", "彩票赚钱",
   "色情", "约炮", "裸聊", "黄片", "淫秽", "卖淫", "招嫖",
@@ -2034,25 +2034,11 @@ function localBannedHit(text){
   }
   return "";
 }
-/* 调服务端审核；未配置 / 服务抖动时降级放行（fail-open），仅本地词表拦截 */
+/* 本地敏感词拦截；命中明显违规词则不进入上传 / 入库 */
 async function moderateContent(payload){
   var hit = localBannedHit([payload.title, payload.body, payload.tags, payload.nickname].filter(Boolean).join(" "));
   if(hit) return { pass: false, reason: "内容包含违规词「" + hit + "」，请修改后再发布" };
-  try{
-    var r = await fetch("/api/moderate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify(payload || {})
-    });
-    var body = null;
-    try{ body = await r.json(); }catch(_){}
-    if(r.status === 501 || !body || body.degraded || body.notConfigured){
-      return { pass: true, degraded: true }; // 审核服务未配置或不可用：降级放行
-    }
-    return { pass: body.pass !== false, reason: body.reason || "内容不符合社区规范", label: body.label || "" };
-  }catch(e){
-    return { pass: true, degraded: true }; // 网络失败不阻断正常发布
-  }
+  return { pass: true };
 }
 
 async function sbReport(postId, commentId, reason, detail){
@@ -2810,7 +2796,7 @@ async function submitPublish(){
   btn.disabled = true; btn.textContent = editingPost ? "保存中…" : "发布中…";
   function resetBtn(){ btn.disabled = false; btn.textContent = idleLabel; }
   try{
-    /* 内容审核：本地敏感词 + 服务端 AI 复核；违规则不进入上传 / 入库 */
+    /* 内容审核：本地敏感词拦截；违规则不进入上传 / 入库 */
     var mod = await moderateContent({ title: title, body: body, tags: tags, nickname: sbProfile && sbProfile.nickname, kind: type });
     if(!mod.pass){ errEl.textContent = mod.reason || "内容不符合社区规范"; resetBtn(); return; }
     var coverFile = el("pub-cover").files[0] || null;

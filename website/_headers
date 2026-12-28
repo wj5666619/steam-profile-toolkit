@@ -1,0 +1,22 @@
+# Cloudflare Pages 响应头：安全加固 + 静态资源缓存
+# 顺序：更具体的路径规则优先于通配规则。
+
+# ---- 全站安全响应头 ----
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Object-CSP: object-src 'none'
+  Base-CSP: base-uri 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://fastly.jsdelivr.net https://esm.sh; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co https://api.github.com https://ark.cn-beijing.volces.com https://store.steampowered.com https://api.steampowered.com https://showcasemaker.com https://*.steamstatic.com https://steamcommunity.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+
+# ---- 静态资源：长缓存 + 不可变（文件名不变即可长期命中 CDN） ----
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# ---- HTML 入口：不缓存，保证发版即时生效 ----
+/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate

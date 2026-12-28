@@ -4,7 +4,7 @@
 
 const FETCH_TIMEOUT = 10_000;
 const MAX_BODY = 1_500_000;
-const MAX_ITEMS = 60;
+const MAX_ITEMS = 180;
 
 const BROWSER_HEADERS = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -69,13 +69,19 @@ function parseShowcaseMaker(html){
     try { j = JSON.parse(decodeHtml(db[1])); } catch(_){ continue; }
     if(!j.image) continue;
     const animated = !!(j.movie || j.mp4);
+    const game = textOf(body, /bgp-card__game"[^>]*>([^<]+)/i);
+    const metaRaw = textOf(body, /bgp-card__meta"[^>]*>([^<]+)/i);
+    const ptMatch = metaRaw.match(/\d[\d\s]*\d|\d/);
+    const points = ptMatch ? parseInt(ptMatch[0].replace(/\D/g, ""), 10) || 0 : 0;
     out.push({
       name: j.name || "背景",
       cover: j.image,
       video: j.movie || j.mp4 || "",
-      game: textOf(body, /bgp-card__game"[^>]*>([^<]+)</i),
-      points: textOf(body, /bgp-card__meta"[^>]*>([^<]+)</i),
+      game,
+      points,
+      pointsText: metaRaw.replace(/points?/i, "").trim(),
       animated,
+      category: "points",
       url: (j.appid && j.defid)
         ? "https://store.steampowered.com/points/shop/app/" + j.appid + "/reward/" + j.defid
         : "",

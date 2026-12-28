@@ -260,6 +260,8 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .p-meta{display:flex;align-items:center;gap:9px;margin-top:auto}
 .p-meta .avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft)}
 .p-meta .author{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-tag{display:inline-flex;align-items:center;gap:4px;color:#fbbf24;font-size:12px;font-weight:600;white-space:nowrap;
+  background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.25);padding:3px 9px;border-radius:9px}
 .author-link{display:inline-flex;align-items:center;gap:7px;background:transparent;border:none;padding:0;cursor:pointer;min-width:0;max-width:100%}
 .author-link span{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 .author-link:hover span{color:var(--acc-light)}
@@ -1215,7 +1217,7 @@ const PLAZAS = {
   templates: { types: ["template"],                      filters:["template"] },
   works:     { types: ["artwork","featured","guide","workshop","custom"], filters:["artwork","featured","guide","workshop","custom"] },
   steam:     { types: ["background"],                     filters:["background"],
-              subfilters:[{id:"static",label:"静态背景"},{id:"animated",label:"动态背景"}] },
+              subfilters:[{id:"animated",label:"点数动态"}] },
   profile:   { types: Object.keys(TYPES),                 filters:[] }
 };
 
@@ -1453,8 +1455,11 @@ function remoteToItem(rb, i){
   return {
     source: "remote", id: "rb-" + i, title: rb.name || "背景",
     cover: rb.cover || "", url: rb.url || "",
-    desc: rb.game || rb.points || "", likes: 0, favs: 0, downloads: 0, views: 0,
-    author: "", level: 0, type: "background", animated: !!rb.animated, video: rb.video || ""
+    desc: rb.game || "", game: rb.game || "",
+    points: rb.points || 0, pointsText: rb.pointsText || "",
+    likes: 0, favs: 0, downloads: 0, views: 0,
+    author: "", level: 0, type: "background", animated: !!rb.animated,
+    video: rb.video || "", category: rb.category || "points"
   };
 }
 async function loadRemoteBackgrounds(){
@@ -2134,7 +2139,9 @@ function plazaPosts(plaza){
   if(plaza === "steam" && !personal){
     list = list.concat(remoteBackgrounds);
   }
-  if(tagFilter) list = list.filter(function(p){ return (p.tags || []).indexOf(tagFilter) >= 0; });
+  if(tagFilter) list = list.filter(function(p){
+    return (p.tags || []).indexOf(tagFilter) >= 0 || p.game === tagFilter;
+  });
   if(tagFilters.size) list = list.filter(function(p){
     return (p.tags || []).some(function(t){ return tagFilters.has(t); });
   });
@@ -2183,7 +2190,10 @@ function cardHtml(p){
     : '<div class="frame"><span class="ph">🖼️</span>' + typeTag(p.type) + likeTag + "</div>";
   var desc = p.desc ? '<div class="desc">' + escapeHtml(p.desc) + "</div>" : "";
   if(remote){
-    var meta = '<div class="p-meta"><span class="author">第三方背景库 ↗</span></div>';
+    var ptTag = p.points
+      ? '<span class="pt-tag">💠 ' + Number(p.points).toLocaleString("zh-CN") + " 点</span>"
+      : "";
+    var meta = '<div class="p-meta"><span class="author">第三方背景库 ↗</span>' + ptTag + "</div>";
     return frame + '<div class="body"><h3>' + escapeHtml(p.title) + "</h3>" + desc + meta + "</div>";
   }
   var avatar = p.avatar ? '<img class="avatar" src="' + escapeHtml(p.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : "";
@@ -2273,8 +2283,7 @@ function renderSteamStat(){
   var total = remote.length;
   if(!total){ el.textContent = "背景库收录后会在这里展示"; return; }
   var animated = remote.filter(function(r){ return r.animated; }).length;
-  var static = total - animated;
-  el.innerHTML = "点数商店 <b>" + total + "</b> 款背景 · 静态 <b>" + static + "</b> / 动态 <b>" + animated + "</b>";
+  el.innerHTML = "点数商店 <b>" + total + "</b> 款背景 · 点数动态 <b>" + animated + "</b>";
 }
 function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); renderSteamStat(); syncFollowStats(); renderHomeTagCloud(); }
 
@@ -2356,6 +2365,7 @@ function genreTags(){
     if(p.type !== "background") return;
     (p.tags || []).forEach(function(t){ tags[t] = true; });
   });
+  remoteBackgrounds.forEach(function(p){ if(p.game) tags[p.game] = true; });
   return Object.keys(tags).sort();
 }
 function bindGenres(){

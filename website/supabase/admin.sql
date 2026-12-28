@@ -279,3 +279,35 @@ drop trigger if exists profiles_guard_privileged on public.profiles;
 create trigger profiles_guard_privileged before update on public.profiles
   for each row execute function public.guard_profile_privileged_cols();
 
+-- ----------------------------------------------------------------------------
+-- 11. 作品评论计数（按 post_id 聚合，供列表卡片 / 详情展示评论条数）
+-- ----------------------------------------------------------------------------
+create or replace function public.post_comment_counts()
+returns table(post_id uuid, n bigint)
+language sql security definer stable set search_path = public as $$
+  select post_id, count(*)::bigint from public.comments group by post_id;
+$$;
+grant execute on function public.post_comment_counts() to anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 12. 收藏分组：分组表 + favorites.group_id（空 group_id 归默认收藏夹）
+-- ----------------------------------------------------------------------------
+create table if not exists public.favorite_groups (
+  id         uuid primary key default gen_random_uuid(),
+  owner_id   uuid not null references public.profiles(id) on delete cascade,
+  name       text not null check (char_length(name) between 1 and 24),
+  created_at timestamptz not null default now()
+);
+
+alter table public.favorites
+  add column if not exists group_id uuid references public.favorite_groups(id) on delete set null;
+
+alter table public.favorite_groups enable row level security;
+
+create policy "favorite_groups: read own"   on public.favorite_groups for select using (auth.uid() = owner_id);
+create policy "favorite_groups: create own" on public.favorite_groups for insert with check (auth.uid() = owner_id);
+create policy "favorite_groups: update own" on public.favorite_groups for update using (auth.uid() = owner_id);
+create policy "favorite_groups: delete own" on public.favorite_groups for delete using (auth.uid() = owner_id);
+
+grant select, insert, update, delete on public.favorite_groups to authenticated;
+

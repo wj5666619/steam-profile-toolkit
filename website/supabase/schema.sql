@@ -59,9 +59,17 @@ create table public.likes (
   primary key (post_id, user_id)
 );
 
+create table public.favorite_groups (
+  id         uuid primary key default gen_random_uuid(),
+  owner_id   uuid not null references public.profiles(id) on delete cascade,
+  name       text not null check (char_length(name) between 1 and 24),
+  created_at timestamptz not null default now()
+);
+
 create table public.favorites (
   post_id    uuid references public.posts(id) on delete cascade,
   user_id    uuid references public.profiles(id) on delete cascade,
+  group_id   uuid references public.favorite_groups(id) on delete set null,
   created_at timestamptz not null default now(),
   primary key (post_id, user_id)
 );
@@ -405,6 +413,22 @@ end $$;
 
 create trigger signup_quota after insert on auth.users
   for each row execute function public.enforce_signup_quota();
+
+-- 收藏分组：本人读写；空 group_id 归默认收藏夹
+alter table public.favorite_groups enable row level security;
+create policy "favorite_groups: read own"   on public.favorite_groups for select using (auth.uid() = owner_id);
+create policy "favorite_groups: create own" on public.favorite_groups for insert with check (auth.uid() = owner_id);
+create policy "favorite_groups: update own" on public.favorite_groups for update using (auth.uid() = owner_id);
+create policy "favorite_groups: delete own" on public.favorite_groups for delete using (auth.uid() = owner_id);
+grant select, insert, update, delete on public.favorite_groups to authenticated;
+
+-- 作品评论计数（按 post_id 聚合，供列表卡片 / 详情展示评论条数）
+create or replace function public.post_comment_counts()
+returns table(post_id uuid, n bigint)
+language sql security definer stable set search_path = public as $$
+  select post_id, count(*)::bigint from public.comments group by post_id;
+$$;
+grant execute on function public.post_comment_counts() to anon, authenticated;
 
 -- 审核处置：把违规账号封三天（管理员/RPC 调用），到期自动解封
 create or replace function public.ban_user_until(p_uid uuid, p_days int default 3)

@@ -1,14 +1,14 @@
 // Pages Function：代理第三方背景库，解析背景列表，规避浏览器跨域。
-// 路由：GET /api/backgrounds?src=showcasemaker
-// 说明：仅做静态 HTML 内结构化卡片提取；上游 JS 动态渲染 / Cloudflare 挑战页抓不到时降级返回空列表。
+// 路由：GET /api/backgrounds?src=showcasemaker|steamprofile|all（默认 all 聚合）
+// 说明：HTML 源做卡片提取；JSON 源直接读 items 结构化字段。上游 JS 动态渲染 / 挑战页抓不到时降级返回空列表。
 
 const FETCH_TIMEOUT = 10_000;
 const MAX_BODY = 1_500_000;
-const MAX_ITEMS = 180;
+const MAX_ITEMS = 220;
 
 const BROWSER_HEADERS = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept": "text/html,application/json,*/*;q=0.8",
   "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8"
 };
 
@@ -18,7 +18,13 @@ const PRIVATE_HOST = /^(localhost|.*\.local|127\.|0\.0\.0\.0|10\.|192\.168\.|169
 const SOURCES = {
   showcasemaker: {
     url: "https://showcasemaker.com/en/backgrounds/animated",
+    kind: "html",
     parse: parseShowcaseMaker
+  },
+  steamprofile: {
+    url: "https://steamprofile.io/api/v1/backgrounds?limit=40",
+    kind: "json",
+    parse: parseSteamprofile
   }
 };
 
@@ -81,7 +87,7 @@ function parseShowcaseMaker(html){
       points,
       pointsText: metaRaw.replace(/points?/i, "").trim(),
       animated,
-      category: "points",
+      category: animated ? "animated" : "static",
       url: (j.appid && j.defid)
         ? "https://store.steampowered.com/points/shop/app/" + j.appid + "/reward/" + j.defid
         : "",
@@ -91,7 +97,30 @@ function parseShowcaseMaker(html){
   return out.slice(0, MAX_ITEMS);
 }
 
-async function fetchHtml(target){
+// steamprofile：公开 JSON API，items 含 name/game_name/url/type/video_url_*/points_shop_url
+function parseSteamprofile(text){
+  let j;
+  try { j = JSON.parse(text); } catch(_){ return []; }
+  const items = Array.isArray(j.items) ? j.items : [];
+  return items.slice(0, 40).map(function(it){
+    if(!it.url) return null;
+    const animated = it.type === "animated";
+    return {
+      name: it.name || "背景",
+      cover: it.url,
+      video: it.video_url_webm || it.video_url_mp4 || "",
+      game: it.game_name || "",
+      points: 0,
+      pointsText: "",
+      animated,
+      category: animated ? "animated" : "static",
+      url: it.points_shop_url || "",
+      source: "steamprofile"
+    };
+  }).filter(Boolean);
+}
+
+async function fetchText(target){
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT);
   try {
@@ -109,21 +138,38 @@ async function fetchHtml(target){
   }
 }
 
+async function loadSource(key){
+  const source = SOURCES[key];
+  if(!source) return [];
+  const target = new URL(source.url);
+  if(PRIVATE_HOST.test(target.hostname)) return [];
+  const html = await fetchText(source.url);
+  return source.parse(html);
+}
+
 export async function onRequestGet(context){
   const { request } = context;
   const url = new URL(request.url);
-  const src = (url.searchParams.get("src") || "showcasemaker").trim();
-  const source = SOURCES[src];
-  if(!source) return json({ items: [], error: "未知背景源" }, 400);
+  const src = (url.searchParams.get("src") || "all").trim().toLowerCase();
 
-  let target;
-  try { target = new URL(source.url); } catch(_){ return json({ items: [], error: "源地址配置错误" }, 500); }
-  if(PRIVATE_HOST.test(target.hostname)) return json({ items: [], error: "不支持内网地址" }, 400);
+  const keys = src === "all" ? Object.keys(SOURCES) : [src];
+  const valid = keys.filter(k => SOURCES[k]);
+  if(!valid.length) return json({ items: [], error: "未知背景源" }, 400);
 
   try {
-    const html = await fetchHtml(source.url);
-    const items = source.parse(html);
-    return json({ items, source: src });
+    const settled = await Promise.allSettled(valid.map(loadSource));
+    const seen = new Set();
+    const items = [];
+    for(const r of settled){
+      if(r.status !== "fulfilled") continue;
+      for(const it of r.value){
+        const dedupe = it.cover || it.name;
+        if(!dedupe || seen.has(dedupe)) continue;
+        seen.add(dedupe);
+        items.push(it);
+      }
+    }
+    return json({ items: items.slice(0, MAX_ITEMS), source: src });
   } catch(e){
     const msg = (e && e.name === "AbortError") ? "背景库响应超时" : "背景库暂不可用";
     return json({ items: [], error: msg, degraded: true }, 200);

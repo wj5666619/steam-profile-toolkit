@@ -788,7 +788,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <section class="view" id="view-steam">
   <span class="eyebrow">Backgrounds</span>
   <h2>Steam 背景</h2>
-  <p class="lead">点数商店动态个人资料背景精选，点击卡片预览封面，可前往点数商店获取。</p>
+  <p class="lead">精选第三方个人资料背景（动态 / 静态），点击卡片预览封面，可前往点数商店获取。</p>
   <p class="plaza-stat" id="steam-stat"></p>
   <div class="plaza-bar">
     <div class="filter-bar" id="filter-steam"></div>
@@ -797,6 +797,24 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <select class="sort-select" data-plaza="steam"></select>
     </div>
   </div>
+  <details class="sc-src">
+    <summary>更多背景资源站（点击在新标签前往浏览）</summary>
+    <a class="sc-src-link" href="https://store.steampowered.com/points/shop/" target="_blank" rel="noopener">
+      <span>Steam 点数商店 <small>官方动态背景与物品奖励</small></span><span class="repo-link">→</span>
+    </a>
+    <a class="sc-src-link" href="https://steamprofile.io/en/backgrounds" target="_blank" rel="noopener">
+      <span>SteamProfile <small>静态 / 动态背景大全</small></span><span class="repo-link">→</span>
+    </a>
+    <a class="sc-src-link" href="https://showcasemaker.com/en/backgrounds/animated" target="_blank" rel="noopener">
+      <span>Showcase Maker <small>点数动态背景精选</small></span><span class="repo-link">→</span>
+    </a>
+    <a class="sc-src-link" href="https://www.steamcardexchange.net/index.php?action=backgrounds" target="_blank" rel="noopener">
+      <span>Steam Card Exchange <small>库存背景与交易市场</small></span><span class="repo-link">→</span>
+    </a>
+    <a class="sc-src-link" href="https://steam.design/" target="_blank" rel="noopener">
+      <span>steam.design <small>个人主页展柜样式预览</small></span><span class="repo-link">→</span>
+    </a>
+  </details>
   <div class="plaza-grid" id="grid-steam"></div>
   <div class="load-more" id="more-steam" hidden></div>
 </section>
@@ -1245,7 +1263,7 @@ const PLAZAS = {
   templates: { types: ["template"],                      filters:["template"] },
   works:     { types: ["artwork","featured","guide","workshop","custom"], filters:["artwork","featured","guide","workshop","custom"] },
   steam:     { types: ["background"],                     filters:["background"],
-              subfilters:[{id:"animated",label:"点数动态"}] },
+              subfilters:[{id:"animated",label:"点数动态"},{id:"static",label:"静态背景"}] },
   profile:   { types: Object.keys(TYPES),                 filters:[] }
 };
 
@@ -1267,6 +1285,10 @@ const PROJECTS = [
 ];
 
 const CHANGELOGS = [
+  {version:"v2.2.5", date:"2026-12-28", tags:["功能","优化"], items:[
+    "背景页接入第二第三方源 SteamProfile（含静态 / 动态背景），服务端聚合两源并去重后在站内网格预览；筛选新增「静态背景」分类，统计同步展示动态 / 静态数量。",
+    "背景页新增外部资源入口：官方点数商店、SteamProfile、Showcase Maker、Steam Card Exchange、steam.design，可在新标签前往浏览获取。"
+  ]},
   {version:"v2.2.4", date:"2026-12-28", tags:["账号","优化"], items:[
     "适配 Supabase 内置邮箱确认流程：注册后若需邮箱验证，引导查收确认邮件并支持一键重发；确认链接回到本站自动登录，补充未确认邮箱的错误提示。"
   ]},
@@ -2339,7 +2361,8 @@ function renderSteamStat(){
   var total = remote.length;
   if(!total){ el.textContent = "背景库收录后会在这里展示"; return; }
   var animated = remote.filter(function(r){ return r.animated; }).length;
-  el.innerHTML = "点数商店 <b>" + total + "</b> 款背景 · 点数动态 <b>" + animated + "</b>";
+  var staticBg = total - animated;
+  el.innerHTML = "收录 <b>" + total + "</b> 款背景 · 动态 <b>" + animated + "</b> · 静态 <b>" + staticBg + "</b>";
 }
 function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); renderSteamStat(); syncFollowStats(); renderHomeTagCloud(); }
 

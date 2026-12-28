@@ -1,13 +1,15 @@
 {
-  "version": "2.2.1",
-  "date": "2026-12-27",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.1/SteamCanvas-2.2.1.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.1/SteamCanvas-2.2.1.exe",
-  "sha256": "a2770b56dd7d55911726482c6a4986a9f1302f1a5402eda49d786f1021b87517",
-  "size": 65980675,
+  "version": "2.2.3",
+  "date": "2026-12-28",
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.3/SteamCanvas-2.2.3.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.3/SteamCanvas-2.2.3.exe",
+  "sha256": "8eee5168251dc7f751e6f40f0d359d17be424266bd28b05d8ac23d1fc4b79723",
+  "size": 65982260,
   "kind": "exe",
   "changelog": [
-    "作图坊外观特效新增「亮度」「对比度」「色调」滤镜，亮度/对比按百分比调节、色调按强度叠加自定义颜色，可与发光/描边/阴影/模糊叠加"
+    "模板包下载后可一键载入作图坊，可继续微调、替换素材或导出；损坏的模板包会被拒绝并提示",
+    "社区页未选中作品时，点赞/收藏/下载/打开按钮置灰，避免空选操作",
+    "界面说明与强调文字配色跟随所选主题，切换深色主题不再残留固定灰蓝色"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

@@ -305,12 +305,12 @@ class UploadPageMixin:
         pick_box.addWidget(self.btn_guide_pick_gif)
         pick_row.addLayout(pick_box)
         pick_row.addStretch()   # 选择图片靠左，花体字库与预设模板被推到右边
-        # 花体字库：默认浏览器打开 yaytext.com
+        # 昵称字体：切到作图坊内置的装饰字体生成器
         fancy_box = QVBoxLayout()
         fancy_box.setSpacing(2)
-        fancy_box.addWidget(_caption("花体字"))
-        self.btn_fancy_fonts = QPushButton("花体字库")
-        self.btn_fancy_fonts.setToolTip("用默认浏览器打开 yaytext.com 生成花体字")
+        fancy_box.addWidget(_caption("昵称字体"))
+        self.btn_fancy_fonts = QPushButton("昵称字体")
+        self.btn_fancy_fonts.setToolTip("在作图坊生成花体、粗体、圆圈等装饰昵称，一键复制")
         self.btn_fancy_fonts.clicked.connect(self.open_fancy_fonts)
         fancy_box.addWidget(self.btn_fancy_fonts)
         pick_row.addLayout(fancy_box)

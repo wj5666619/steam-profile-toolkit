@@ -462,12 +462,9 @@ class ShellMixin:
             QMessageBox.warning(self, "无法打开网站", "请在浏览器中访问 " + url.toString())
 
     def open_fancy_fonts(self):
-        """用系统默认浏览器打开花体字库网站。"""
-        url = QUrl("https://yaytext.com/")
-        if not QDesktopServices.openUrl(url):
-            QMessageBox.warning(self, "打开失败", "无法调用默认浏览器打开 https://yaytext.com/")
-        else:
-            self.guide_log_append("已用默认浏览器打开花体字库 yaytext.com")
+        """切到作图坊内置的昵称字体生成器。"""
+        self.open_studio()
+        self._show_tool(self.fonts_tool)
 
     def open_text_templates(self):
         """打开预设模板管理窗口（非模态，可反复打开）。"""

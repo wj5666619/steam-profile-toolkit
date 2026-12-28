@@ -1,15 +1,16 @@
 {
-  "version": "2.2.3",
+  "version": "2.2.4",
   "date": "2026-12-28",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.3/SteamCanvas-2.2.3.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.3/SteamCanvas-2.2.3.exe",
-  "sha256": "8eee5168251dc7f751e6f40f0d359d17be424266bd28b05d8ac23d1fc4b79723",
-  "size": 65982260,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.4/SteamCanvas-2.2.4.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.4/SteamCanvas-2.2.4.exe",
+  "sha256": "102b5100b4aa6a90dca0e57f4d4d509e08a538cc80285cf1695c373d3b327fd6",
+  "size": 66005889,
   "kind": "exe",
   "changelog": [
-    "模板包下载后可一键载入作图坊，可继续微调、替换素材或导出；损坏的模板包会被拒绝并提示",
-    "社区页未选中作品时，点赞/收藏/下载/打开按钮置灰，避免空选操作",
-    "界面说明与强调文字配色跟随所选主题，切换深色主题不再残留固定灰蓝色"
+    "作图坊新增「昵称字体」：本地生成花体、粗体、圆圈、上标、倒转等 12 种装饰字体，一键复制，不再依赖外部站点。",
+    "新增「文字展示柜」：多行昵称 / 简介排成展示图，可调画布尺寸、字号、对齐、行距、文字与描边颜色，支持透明底导出 PNG。",
+    "新增「像素点阵」：点阵绘制 / 擦除 / 反色 / 清空，前景背景色与透明底可选，按格边长导出 PNG。",
+    "颜色选择按钮按底色明度自适应对比文字色，浅色主题下不再白字糊底。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

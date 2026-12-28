@@ -30,6 +30,8 @@ from wj5666619.ui.widgets.template_editor import TemplateEditor
 from wj5666619.media.image.template import FREE, GUIDE, KINDS, load_bundle
 from wj5666619.ui.widgets.choice_menu import ChoiceMenu
 from wj5666619.ui.widgets.checkbox import OutlinedCheckBox
+from wj5666619.ui.widgets.text_tools import FontsToolWidget, ShowcaseToolWidget
+from wj5666619.ui.widgets.dotart_tool import DotArtToolWidget
 from wj5666619.jobs.guide_job import GuideFramesWorker
 from wj5666619.media.image.gif import gif_size_frames_safe
 from wj5666619.media.image.gif import quint_apply_steam_suffix
@@ -70,13 +72,32 @@ class GuidePageMixin:
             "抠图", "智能去除背景，手动修边并导出透明图片",
             lambda: self.studio_stack.setCurrentWidget(self.cutout_page))
         self.studio_menu.add_choice(
+            "昵称字体", "把昵称转成花体、粗体、圆圈等装饰字体，一键复制",
+            lambda: self._show_tool(self.fonts_tool))
+        self.studio_menu.add_choice(
+            "文字展示柜", "多行昵称/简介排成主页展示图，可调配色、对齐与描边并导出",
+            lambda: self._show_tool(self.showcase_tool))
+        self.studio_menu.add_choice(
+            "像素点阵", "在点阵上亲手画一张像素小图，导出 PNG 贴到主页",
+            lambda: self._show_tool(self.dotart_tool))
+        self.studio_menu.add_choice(
             "作品商店", "在浏览器中浏览大家的主页成品、模板与背景",
             lambda: self.open_website("#works"))
         self.studio_stack.addWidget(self.studio_menu)
         self.guide_creator = self._build_guide_creator()
         self.studio_stack.addWidget(self.guide_creator)
+        self.fonts_tool = FontsToolWidget()
+        self.showcase_tool = ShowcaseToolWidget()
+        self.dotart_tool = DotArtToolWidget()
+        self.studio_stack.addWidget(self.fonts_tool)
+        self.studio_stack.addWidget(self.showcase_tool)
+        self.studio_stack.addWidget(self.dotart_tool)
         self.studio_stack.currentChanged.connect(self._sync_studio_preview)
         return self.studio_stack
+
+    def _show_tool(self, widget):
+        self.switch_mode(self.stack.indexOf(self.studio_page))
+        self.studio_stack.setCurrentWidget(widget)
 
     def open_guide_creator(self):
         self.switch_mode(self.stack.indexOf(self.studio_page))

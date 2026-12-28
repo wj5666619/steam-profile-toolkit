@@ -242,11 +242,14 @@ class CommunityPageMixin:
 
         tags = "、".join(p.get("tags") or [])
         visibility = _VISIBILITY.get(p.get("visibility", "public"), "公开")
+        game = (p.get("game_name") or "").strip()
         lines = [
             f"<b>{p.get('title', '未命名作品')}</b>",
             f"作者：{p.get('author', 'guest')}　类型：{_TYPE_LABEL.get(p.get('type', ''), '')}",
             f"可见性：{visibility}　点赞 {p.get('likes', 0)}　收藏 {p.get('favs', 0)}　浏览 {p.get('views', 0)}",
         ]
+        if game:
+            lines.append("关联游戏：" + game)
         if tags:
             lines.append("标签：" + tags)
         body = (p.get("body") or "").strip()

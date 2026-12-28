@@ -319,6 +319,8 @@ def _normalize_post(p):
         "body": p.get("body") or "",
         "url": p.get("url") or "",
         "tags": p.get("tags") or [],
+        "game_name": p.get("game_name") or "",
+        "appid": p.get("appid") or "",
         "visibility": p.get("status") or "public",
         "likes": p.get("likes") or 0,
         "favs": p.get("favs") or 0,

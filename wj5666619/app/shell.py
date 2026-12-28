@@ -17,6 +17,8 @@ from PySide6.QtGui import QDropEvent
 from PySide6.QtGui import QFont
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtGui import QIcon
+from PySide6.QtGui import QKeySequence
+from PySide6.QtGui import QShortcut
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWidgets import QHBoxLayout
 from PySide6.QtWidgets import QLabel
@@ -401,6 +403,18 @@ class ShellMixin:
         self.community_page = self._build_community_page()
         self.stack.addWidget(self.community_page)
         root.addWidget(self.stack, 1)
+
+        # Ctrl+1…7 快速切换顶部模块（与 tab 顺序一致）；复用按钮既有点击接线。
+        self._tab_shortcuts = []
+        tab_buttons = (
+            self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab, self.btn_fetch_tab,
+            self.btn_upload_tab, self.btn_studio_tab, self.btn_community_tab,
+        )
+        for idx, btn in enumerate(tab_buttons, start=1):
+            sc = QShortcut(QKeySequence(f"Ctrl+{idx}"), self)
+            sc.setContext(Qt.ApplicationShortcut)
+            sc.activated.connect(btn.click)
+            self._tab_shortcuts.append(sc)
 
         # 所有输出目录统一默认到「桌面/艺术作品」，启动时自动建好该文件夹。
         default_out = default_output_dir()

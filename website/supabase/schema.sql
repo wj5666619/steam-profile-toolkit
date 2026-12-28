@@ -37,6 +37,8 @@ create table public.posts (
   url         text,                          -- 视频 / 模板包 / 成品下载链接
   tags        text[] not null default '{}',
   images      text[] not null default '{}',  -- 图集补充图（封面 cover 单独存）
+  appid       text,                           -- 关联游戏 Steam appid（可空，按游戏筛选）
+  game_name   text,                           -- 关联游戏名（可空）
   downloads   int not null default 0,
   likes       int not null default 0,
   favs        int not null default 0,
@@ -48,6 +50,7 @@ create table public.posts (
 create index posts_type_idx     on public.posts (type, created_at desc);
 create index posts_author_idx   on public.posts (author_id);
 create index posts_tags_idx      on public.posts using gin (tags);
+create index posts_appid_idx     on public.posts (appid);
 
 -- ----------------------------------------------------------------------------
 -- 3. 点赞 / 收藏 / 关注
@@ -63,6 +66,7 @@ create table public.favorite_groups (
   id         uuid primary key default gen_random_uuid(),
   owner_id   uuid not null references public.profiles(id) on delete cascade,
   name       text not null check (char_length(name) between 1 and 24),
+  cover      text,                                      -- 分组封面图（可空）
   created_at timestamptz not null default now()
 );
 
@@ -92,10 +96,19 @@ create table public.comments (
   body       text not null,
   parent_id  uuid references public.comments(id) on delete cascade,
   mentions   uuid[] not null default '{}',   -- 本条评论 @ 到的用户
+  likes      int not null default 0,         -- 评论点赞冗余计数
   created_at timestamptz not null default now()
 );
 
 create index comments_post_idx on public.comments (post_id, created_at asc);
+
+-- 评论点赞明细（点赞 / 取消点赞写此表，触发器同步 comments.likes）
+create table public.comment_likes (
+  comment_id uuid references public.comments(id) on delete cascade,
+  user_id    uuid references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (comment_id, user_id)
+);
 
 -- ----------------------------------------------------------------------------
 -- 5. 举报表：作品或评论二选一被举报，记录举报人 / 理由 / 补充说明
@@ -125,6 +138,7 @@ create table public.messages (
   recipient_id  uuid not null references public.profiles(id) on delete cascade,
   body          text not null,
   read          boolean not null default false,
+  read_at       timestamptz,                    -- 已读回执时间戳（read=true 时回填）
   recalled      boolean not null default false,   -- 发送方撤回；接收方看到「消息已撤回」
   created_at    timestamptz not null default now(),
   check (sender_id <> recipient_id)
@@ -159,6 +173,7 @@ alter table public.likes    enable row level security;
 alter table public.favorites enable row level security;
 alter table public.follows  enable row level security;
 alter table public.comments enable row level security;
+alter table public.comment_likes enable row level security;
 alter table public.reports  enable row level security;
 alter table public.messages enable row level security;
 alter table public.notifications enable row level security;
@@ -248,6 +263,11 @@ create policy "comments: delete own" on public.comments for delete using (auth.u
 create policy "comments: admin read all"   on public.comments for select using (public.is_admin());
 create policy "comments: admin delete all" on public.comments for delete using (public.is_admin());
 
+-- comment_likes：公开读；本人可插删自己的点赞
+create policy "comment_likes: read"   on public.comment_likes for select using (true);
+create policy "comment_likes: toggle" on public.comment_likes for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
 -- reports：举报人可提交、可读自己提交的记录；管理员可读全部并标记处理
 create policy "reports: insert own" on public.reports for insert with check (auth.uid() = reporter_id);
 create policy "reports: read own"   on public.reports for select using (auth.uid() = reporter_id);
@@ -284,10 +304,10 @@ create policy "messages: admin read all" on public.messages
 -- （新建表不会自动继承默认 GRANT，需手动授予 anon / authenticated）
 -- ----------------------------------------------------------------------------
 grant usage on schema public to anon, authenticated;
-grant select on public.profiles, posts, likes, favorites, follows, comments, reports, messages to anon, authenticated;
+grant select on public.profiles, posts, likes, favorites, follows, comments, comment_likes, reports, messages to anon, authenticated;
 grant select on public.notifications to authenticated;
 grant insert, update, delete on public.posts to authenticated;
-grant insert, update, delete on public.likes, favorites, follows, comments to authenticated;
+grant insert, update, delete on public.likes, favorites, follows, comments, comment_likes to authenticated;
 grant insert, update on public.reports to authenticated;
 grant insert, update on public.messages to authenticated;
 grant insert, update on public.notifications to authenticated;
@@ -348,6 +368,21 @@ end $$;
 create trigger favorites_sync after insert or delete on public.favorites
   for each row execute function public.sync_fav_count();
 
+-- 评论点赞计数同步
+create or replace function public.sync_comment_like_count()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.comments set likes = likes + 1 where id = new.comment_id;
+  elsif tg_op = 'DELETE' then
+    update public.comments set likes = greatest(likes - 1, 0) where id = old.comment_id;
+  end if;
+  return null;
+end $$;
+
+create trigger comment_likes_sync after insert or delete on public.comment_likes
+  for each row execute function public.sync_comment_like_count();
+
 -- ----------------------------------------------------------------------------
 -- 计数原子自增 RPC（避免前端读改写并发丢更新）；anon / authenticated 均可调用
 -- ----------------------------------------------------------------------------
@@ -395,6 +430,21 @@ end $$;
 
 create trigger comments_rate_limit before insert on public.comments
   for each row execute function public.rate_limit_comment();
+
+-- 私信限流：同一发送方 10 秒内仅一条
+create or replace function public.rate_limit_message()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.messages
+             where sender_id = new.sender_id
+               and created_at > now() - interval '10 seconds') then
+    raise exception '私信发送太快，请稍后再试';
+  end if;
+  return new;
+end $$;
+
+create trigger messages_rate_limit before insert on public.messages
+  for each row execute function public.rate_limit_message();
 
 -- 每日注册限额 20：当日注册达上限后，后续注册在 auth.users 插入时回滚
 create or replace function public.enforce_signup_quota()

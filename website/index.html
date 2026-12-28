@@ -59,6 +59,7 @@ a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
 button{font-family:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:10px}
+.p-stats b,.cnt,.stat-card .num,.rank,.c-like-n,.tag-chip .n,.hot-who .n{font-variant-numeric:tabular-nums}
 
 /* ===================== 琉璃背景光斑 ===================== */
 .aurora{position:fixed;inset:0;z-index:-2;overflow:hidden;
@@ -157,6 +158,8 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .chat-bubble{max-width:70%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.5}
 .chat-bubble.mine{align-self:flex-end;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06202a}
 .chat-bubble.theirs{align-self:flex-start;background:var(--glass)}
+.msg-recall{margin-left:8px;border:none;background:rgba(255,255,255,.18);color:inherit;font-size:11px;padding:2px 8px;border-radius:8px;cursor:pointer}
+.msg-recall:hover{background:rgba(255,255,255,.32)}
 .chat-input-row{display:flex;gap:8px}
 .chat-input-row input{flex:1}
 .follow-item .f-meta{font-size:12px;color:var(--muted);margin-top:2px}
@@ -249,6 +252,10 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .profile-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 18px}
 .profile-fav-groups{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
 .profile-fav-groups .filter-btn.active{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06202a;border-color:transparent;font-weight:700}
+.fav-group-chip{display:inline-flex;align-items:center;gap:4px}
+.fav-group-thumb{width:18px;height:18px;border-radius:5px;object-fit:cover;flex:none}
+.fav-group-rename{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 4px;border-radius:6px;line-height:1}
+.fav-group-rename:hover{color:var(--acc-light);background:var(--glass)}
 .profile-tabs .filter-btn.active{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06202a;border-color:transparent;font-weight:700}
 .filter-btn{display:inline-flex;align-items:center;min-height:34px;padding:8px 14px;border-radius:var(--r-sm);border:1px solid var(--line-soft);background:var(--glass);
   color:var(--muted);font-size:13.5px;transition:color var(--t-fast),background var(--t-fast),border-color var(--t-fast),transform var(--t-fast)}
@@ -361,6 +368,7 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 .tag-chip{display:inline-flex;align-items:center;min-height:30px;padding:4px 10px;border-radius:9px;background:var(--glass);border:1px solid var(--line-soft);font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;transition:color var(--t-fast),border-color var(--t-fast),background var(--t-fast),transform var(--t-fast)}
 .tag-chip:hover{color:var(--acc-light);border-color:var(--acc)}
 .tag-chip:active{transform:scale(.96)}
+.tag-chip.game-chip{cursor:default;color:var(--acc-light);border-color:rgba(96,165,250,.35);font-weight:600}
 .note{margin-top:20px;padding:16px 18px;border-radius:14px;background:var(--glass-2);border:1px solid var(--line-soft);color:var(--muted);font-size:13.5px}
 .faq{border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--glass);margin-top:10px;overflow:hidden}
 .faq summary{padding:13px 16px;cursor:pointer;font-size:14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
@@ -472,6 +480,9 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .comment .c-act{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;padding:2px 6px;border-radius:8px}
 .comment .c-act:hover{color:var(--acc-light);background:var(--glass)}
 .comment .c-act.danger:hover{color:#f87171;background:var(--glass)}
+.comment .c-like{display:inline-flex;gap:3px;align-items:center}
+.comment .c-like.on{color:var(--acc-light);font-weight:600}
+.comment .c-like.on .c-like-ic{filter:none}
 .act-btn.danger{color:#f87171;border-color:rgba(248,113,113,.35)}
 .act-btn.danger:hover{background:rgba(248,113,113,.12)}
 .comment-box-wrap{position:relative;margin-top:14px}
@@ -745,6 +756,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <button class="u-item" id="u-msg">✉️ 私信</button>
         <button class="u-item" id="u-mine">🖼️ 我的作品</button>
         <button class="u-item" id="u-favs">★ 我的收藏</button>
+        <button class="u-item" id="u-likes">❤ 赞过的作品</button>
         <button class="u-item" id="u-history">🕘 最近看过</button>
         <button class="u-item" id="u-settings">⚙️ 设置</button>
         <button class="u-item danger" id="u-logout">⎋ 退出登录</button>
@@ -1549,6 +1561,8 @@ function normalizePost(p, pf){
     likes: p.likes || 0, downloads: p.downloads || 0, favs: p.favs || 0,
     views: p.views || 0, commentCount: commentCounts[String(p.id)] || 0,
     tags: Array.isArray(p.tags) ? p.tags : [],
+    game_name: p.game_name || "",
+    appid: p.appid || "",
     desc: p.body || "",
     body: p.body || "",
     url: p.url || "#",
@@ -1677,6 +1691,8 @@ let sbClient = null;
 let sbUser = null;
 let sbProfile = null;      // 当前用户在 profiles 表的记录（username/nickname/avatar/level）
 let favPostIds = new Set(); // 当前用户收藏的作品 post_id 集合
+let likePostIds = new Set(); // 当前用户点赞过的作品 post_id 集合
+let commentLikeIds = new Set(); // 当前用户点赞过的评论 comment_id 集合
 let favGroups = [];         // 收藏分组列表 {id, name}
 let favGroupOf = {};        // post_id -> group_id
 let favFilterGroup = "";    // 收藏夹当前选中分组（"" 全部）
@@ -1702,6 +1718,7 @@ async function getSb(){
 
 let pollTimer = null;
 let lastPostAt = 0, lastCommentAt = 0;
+let likeBusy = false, favBusy = false, msgBusy = false;
 const POST_INTERVAL = 10000, COMMENT_INTERVAL = 8000;
 const POLL_INTERVAL = 120000;
 function startPolling(){
@@ -1735,7 +1752,7 @@ let sbProfilePromise = null;
 /* 校验当前会话在 profiles 中有对应资料；资料缺失（用户被删/会话失效）时清掉脏会话 */
 async function sbEnsureProfile(){
   if(!sbClient){ return false; }
-  if(!sbUser){ sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; sbProfilePromise = null; syncAuthBtn(); stopPolling(); return false; }
+  if(!sbUser){ sbProfile = null; favPostIds = new Set(); likePostIds = new Set(); commentLikeIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; sbProfilePromise = null; syncAuthBtn(); stopPolling(); return false; }
   if(sbProfilePromise) return sbProfilePromise;
   sbProfilePromise = (async function(){
     try{
@@ -1750,7 +1767,7 @@ async function sbEnsureProfile(){
       const { data, error } = res;
       if(error || !data){
         await sbClient.auth.signOut();
-        sbUser = null; sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = "";
+        sbUser = null; sbProfile = null; favPostIds = new Set(); likePostIds = new Set(); commentLikeIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = "";
         syncAuthBtn(); return false;
       }
       sbProfile = data;
@@ -1759,6 +1776,7 @@ async function sbEnsureProfile(){
       /* 收藏/关注/我的作品/通知属非首屏数据，空闲后再补，回填后刷新一次卡片态 */
       deferIdle(async function(){
         await sbLoadFavorites();
+        await sbLoadLikes();
         await sbLoadFollows();
         await sbLoadMine();
         refreshNotifBadge();
@@ -1791,6 +1809,38 @@ async function sbLoadFavorites(){
   });
   const { data: grp } = await sbClient.from("favorite_groups").select("id, name").eq("owner_id", sbUser.id).order("created_at", { asc: true });
   favGroups = (grp || []).map(function(g){ return { id: String(g.id), name: g.name }; });
+}
+
+async function sbLoadLikes(){
+  likePostIds = new Set();
+  if(!sbUser || !sbClient) return;
+  const { data } = await sbClient.from("likes").select("post_id").eq("user_id", sbUser.id);
+  (data || []).forEach(function(r){ likePostIds.add(String(r.post_id)); });
+}
+
+async function sbLoadCommentLikes(){
+  commentLikeIds = new Set();
+  if(!sbUser || !sbClient) return;
+  const { data } = await sbClient.from("comment_likes").select("comment_id").eq("user_id", sbUser.id);
+  (data || []).forEach(function(r){ commentLikeIds.add(String(r.comment_id)); });
+}
+
+/* 评论点赞切换：insert/delete comment_likes，冗余计数由后端触发器同步 */
+async function sbToggleCommentLike(commentId, cmt){
+  const sb = await getSb();
+  const cid = String(commentId);
+  const liked = commentLikeIds.has(cid);
+  if(liked){
+    const { error } = await sb.from("comment_likes").delete().eq("comment_id", cid).eq("user_id", sbUser.id);
+    if(error) throw error;
+    commentLikeIds.delete(cid);
+    cmt.likes = Math.max((cmt.likes || 0) - 1, 0);
+  } else {
+    const { error } = await sb.from("comment_likes").insert({ comment_id: cid, user_id: sbUser.id });
+    if(error) throw error;
+    commentLikeIds.add(cid);
+    cmt.likes = (cmt.likes || 0) + 1;
+  }
 }
 
 /* 把已有收藏移入指定分组；groupId 为空则归回未分组 */
@@ -2124,7 +2174,7 @@ async function sbDeleteAccount(){
     if(error) throw error;
     await sb.auth.signOut();
     sbUser = null; sbProfile = null;
-    favPostIds = new Set(); favGroupOf = {}; favGroups = [];
+    favPostIds = new Set(); likePostIds = new Set(); commentLikeIds = new Set(); favGroupOf = {}; favGroups = [];
     followIds = new Set(); followCount = { following:0, followers:0 };
     viewScope = ""; notifRows = [];
     stopPolling();
@@ -2305,16 +2355,33 @@ async function renderChatMsgs(otherId){
     var mine = String(m.sender_id) === String(sbUser.id);
     var b = document.createElement("div");
     b.className = "chat-bubble " + (mine ? "mine" : "theirs");
-    b.textContent = m.recalled ? "（已撤回）" : (m.body || "");
+    if(m.recalled){
+      b.textContent = "（已撤回）";
+    } else {
+      b.textContent = m.body || "";
+      if(mine){
+        var rb = document.createElement("button");
+        rb.className = "msg-recall"; rb.type = "button"; rb.title = "撤回"; rb.textContent = "撤回";
+        rb.addEventListener("click", function(){ sbRecallMessage(m.id).then(renderChatMsgs.bind(null, otherId)).catch(function(e){ alert(friendlyErr(e)); }); });
+        b.appendChild(rb);
+      }
+    }
     box.appendChild(b);
   });
   box.scrollTop = box.scrollHeight;
 }
+async function sbRecallMessage(messageId){
+  const sb = await getSb();
+  const { error } = await sb.from("messages").update({ recalled: true }).eq("id", messageId).eq("sender_id", sbUser.id);
+  if(error) throw error;
+}
 async function sendChat(){
   var input = el("chat-input"); var body = input.value.trim();
-  if(!body || !chatOtherId) return;
+  if(!body || !chatOtherId || msgBusy) return;
+  msgBusy = true;
   try{ await sbSendMessage(chatOtherId, body); input.value = ""; await renderChatMsgs(chatOtherId); }
   catch(e){ alert(friendlyErr(e)); }
+  finally{ msgBusy = false; }
 }
 async function sbDeleteComment(commentId){
   const sb = await getSb();
@@ -2397,7 +2464,8 @@ async function sbPublishPost(payload, coverFile){
   const { data, error } = await sb.from("posts").insert({
     author_id: sbUser.id, type: payload.type, title: payload.title,
     cover: cover, body: payload.body, url: payload.url || null, tags: payload.tags || [],
-    status: payload.visibility || "public", images: payload.images || []
+    status: payload.visibility || "public", images: payload.images || [],
+    game_name: payload.game_name || null, appid: payload.appid || null
   }).select().single();
   if(error) throw error;
   return data;
@@ -2412,7 +2480,8 @@ async function sbUpdatePost(post, payload, coverFile){
   const { error } = await sb.from("posts").update({
     type: payload.type, title: payload.title, body: payload.body,
     url: payload.url || null, tags: payload.tags || [], cover: cover,
-    status: payload.visibility || "public", images: payload.images || post.images || []
+    status: payload.visibility || "public", images: payload.images || post.images || [],
+    game_name: payload.game_name || null, appid: payload.appid || null
   }).eq("id", pid);
   if(error) throw error;
 }
@@ -2440,6 +2509,7 @@ function recordHistory(p){
   list.unshift({ id: p.id, type: p.type, title: p.title, cover: p.cover, images: p.images || [],
     author_id: p.author_id, author: p.author, avatar: p.avatar, level: p.level, desc: p.desc,
     tags: Array.isArray(p.tags) ? p.tags : [], likes: p.likes, favs: p.favs, views: p.views || 0, downloads: p.downloads || 0,
+    game_name: p.game_name || "", appid: p.appid || "",
     url: p.url, visibility: p.visibility || "public", createdAt: p.createdAt, source: p.source });
   try{ localStorage.setItem("community_history", JSON.stringify(list.slice(0, 12))); }catch(e){}
 }
@@ -2502,6 +2572,9 @@ function plazaPosts(plaza){
     if(favFilterGroup) return favGroupOf[pid] === favFilterGroup;
     return true;
   });
+  if(viewScope === "likes") list = list.filter(function(p){
+    return likePostIds.has(String(p.id).replace(/^sb-/, ""));
+  });
   if(viewScope === "follow") list = list.filter(function(p){ return p.author_id && followIds.has(String(p.author_id)); });
   if(viewScope === "author" && !viewingMine) list = list.filter(function(p){ return p.author_id && p.author_id === profileUserId; });
   if(!personal && st.filter !== "all"){
@@ -2551,6 +2624,10 @@ function tagTagsHtml(p){
     return '<button class="tag-chip" data-tag="' + escapeHtml(t) + '">' + escapeHtml(t) + "</button>";
   }).join("") + "</div>";
 }
+function gameTagHtml(p){
+  if(!p.game_name) return "";
+  return '<div class="tag-row"><span class="tag-chip game-chip">🎮 ' + escapeHtml(p.game_name) + "</span></div>";
+}
 function skelHtml(n){
   var card = '<div class="skel"><div class="sk-frame"></div><div class="sk-body">' +
     '<div class="sk-line w60"></div><div class="sk-line w40"></div>' +
@@ -2584,7 +2661,7 @@ function cardHtml(p){
   var authorLink = p.author_id
     ? '<button class="author-link" data-author-id="' + p.author_id + '" data-author-name="' + escapeHtml(p.author) + '" data-author-avatar="' + escapeHtml(p.avatar || "") + '" data-author-level="' + p.level + '">' + avatar + '<span>' + escapeHtml(p.author) + "</span></button>"
     : avatar + '<span class="author">' + escapeHtml(p.author) + "</span>";
-  return frame + '<div class="body"><h3>' + escapeHtml(p.title) + " " + visTag(p) + "</h3>" + desc + tagTagsHtml(p) +
+  return frame + '<div class="body"><h3>' + escapeHtml(p.title) + " " + visTag(p) + "</h3>" + desc + gameTagHtml(p) + tagTagsHtml(p) +
     '<div class="p-meta">' + authorLink + levelBadge(p.level) + "</div>" + stats + groupBtn + "</div>";
 }
 
@@ -2639,6 +2716,7 @@ function renderPlaza(plaza){
     else if(viewScope === "follow"){ emptyText = "还没有关注的创作者，去商店逛逛吧。"; emptyBtn = ["去逛逛", function(){ showView("works"); }]; }
     else if(viewScope === "mine"){ emptyText = sbUser ? "你还没有发布作品。" : "登录后查看我的作品。"; emptyBtn = sbUser ? ["去发布创作", function(){ openPublish("background"); }] : ["去登录", function(){ openAuth("signin"); }]; }
     else if(viewScope === "favs"){ emptyText = "还没有收藏的作品。"; emptyBtn = ["去逛逛", function(){ showView("works"); }]; }
+    else if(viewScope === "likes"){ emptyText = "还没有点赞过的作品。"; emptyBtn = ["去逛逛", function(){ showView("works"); }]; }
     else if(viewScope === "history"){ emptyText = "还没有浏览记录，去商店逛逛吧。"; emptyBtn = ["去逛逛", function(){ showView("works"); }]; }
     else if(plaza === "author") emptyText = "该作者暂无作品。";
     if(plaza === "steam" && remoteBgLoading){ grid.innerHTML = skelHtml(6); if(moreBox) moreBox.hidden = true; return; }
@@ -2701,19 +2779,47 @@ function openProfile(authorId, name, avatar, level){
     renderProfile();
   });
 }
+function groupCover(gid){
+  var hit = posts.find(function(p){ return favGroupOf[String(p.id).replace(/^sb-/, "")] === gid; });
+  return hit ? (hit.cover || (hit.images && hit.images[0]) || "") : "";
+}
+async function renameFavGroup(g){
+  var name = prompt("分组名称（1-24 字）：", g.name);
+  if(name === null) return;
+  name = name.trim().slice(0, 24);
+  if(!name) return;
+  const sb = await getSb();
+  const { error } = await sb.from("favorite_groups").update({ name: name }).eq("id", g.id).eq("owner_id", sbUser.id);
+  if(error) throw error;
+  g.name = name;
+}
 function renderFavGroups(){
   var bar = el("fav-groups-bar"); if(!bar) return;
   if(viewScope !== "favs"){ bar.hidden = true; bar.innerHTML = ""; return; }
   bar.hidden = false;
   var opts = [{ id:"", label:"全部" }, { id:"none", label:"未分组" }]
-    .concat(favGroups.map(function(g){ return { id:g.id, label:g.name }; }));
+    .concat(favGroups.map(function(g){ return { id:g.id, label:g.name, cover:groupCover(g.id) }; }));
   bar.innerHTML = "";
   opts.forEach(function(o){
+    var wrap = document.createElement("div");
+    wrap.className = "fav-group-chip";
     var b = document.createElement("button");
     b.className = "filter-btn" + (favFilterGroup === o.id ? " active" : "");
-    b.textContent = o.label;
+    var thumb = o.cover ? '<img class="fav-group-thumb" src="' + escapeHtml(o.cover) + '" alt="" loading="lazy" onerror="this.remove()">' : "";
+    b.innerHTML = thumb + '<span>' + escapeHtml(o.label) + "</span>";
     b.addEventListener("click", function(){ favFilterGroup = o.id; renderProfile(); renderAll(); });
-    bar.appendChild(b);
+    wrap.appendChild(b);
+    if(o.id){
+      var rn = document.createElement("button");
+      rn.className = "fav-group-rename"; rn.title = "重命名分组"; rn.textContent = "✏️";
+      rn.addEventListener("click", async function(ev){
+        ev.stopPropagation();
+        try{ await renameFavGroup(favGroups.find(function(x){ return x.id === o.id; })); renderProfile(); renderAll(); }
+        catch(e){ alert(friendlyErr(e)); }
+      });
+      wrap.appendChild(rn);
+    }
+    bar.appendChild(wrap);
   });
   var add = document.createElement("button");
   add.className = "filter-btn"; add.textContent = "+ 新建分组";
@@ -2726,7 +2832,7 @@ function renderFavGroups(){
       const sb = await getSb();
       const { data, error } = await sb.from("favorite_groups").insert({ owner_id: sbUser.id, name: name }).select("id,name").maybeSingle();
       if(error) throw error;
-      if(data) favGroups.push({ id:String(data.id), name:data.name });
+      if(data) favGroups.push({ id:String(data.id), name:data.name, cover:null });
       await sbLoadFavorites(); renderProfile(); renderAll();
     }catch(e){ alert(friendlyErr(e)); }
   });
@@ -2747,6 +2853,7 @@ function renderProfile(){
     ? [
         { id:"mine", label:"作品", count: myCount },
         { id:"favs", label:"收藏", count: favPostIds.size },
+        { id:"likes", label:"赞过", count: likePostIds.size },
         { id:"follow", label:"关注动态", count: followCount.following }
       ]
     : [ { id:"author", label:"作品", count: myCount } ];
@@ -3189,10 +3296,6 @@ function renderPublish(preset, post){
   var curType = p.type || preset || "artwork";
   var curVis = p.visibility || "public";
   pubExistingImages = (post && post.images || []).slice();
-function renderPublish(preset, post){
-  var p = post || {};
-  var curType = p.type || preset || "artwork";
-  var curVis = p.visibility || "public";
   var opts = Object.keys(TYPES).map(function(t){
     return '<option value="' + t + '"' + (t === curType ? " selected" : "") + ">" + TYPES[t].label + "</option>";
   }).join("");
@@ -3206,6 +3309,8 @@ function renderPublish(preset, post){
     '<div class="form-row"><label>标题</label><input id="pub-title" maxlength="60" placeholder="给作品起个名字" value="' + escapeHtml(p.title || "") + '"></div>' +
     '<div class="form-row"><label>简介</label><textarea id="pub-body" maxlength="500" placeholder="介绍主页美化思路、素材来源与使用方式">' + escapeHtml(p.body || p.desc || "") + "</textarea></div>" +
     '<div class="form-row"><label>标签（逗号分隔）</label><input id="pub-tags" maxlength="120" placeholder="唱片, 蓝紫, 极简" value="' + escapeHtml((p.tags || []).join(", ")) + '"></div>' +
+    '<div class="form-row"><label>关联游戏（可选）</label><input id="pub-game" maxlength="40" placeholder="如：Counter-Strike 2" value="' + escapeHtml(p.game_name || "") + '"></div>' +
+    '<div class="form-row"><label>Steam AppID（可选）</label><input id="pub-appid" maxlength="12" inputmode="numeric" placeholder="数字 ID，可留空" value="' + escapeHtml(p.appid || "") + '"></div>' +
     '<div class="form-row"><label>视频 / 下载链接（可选）</label><input id="pub-url" type="url" maxlength="300" placeholder="https://…（视频链接或模板包下载地址）" value="' + escapeHtml(p.url && p.url !== "#" ? p.url : "") + '"></div>' +
     '<div class="form-row"><label>封面图</label><div class="cover-pick" id="pub-cover-pick"><input id="pub-cover" type="file" accept="image/*" hidden><div id="pub-cover-preview">' + (p.cover ? '<img src="' + escapeHtml(p.cover) + '" alt="封面预览">' : "点击选择封面图（可选）") + "</div></div></div>" +
     '<div class="form-row"><label>图集（可选，可多选；已有图默认保留，点 × 移除）</label><div class="pub-img-grid" id="pub-imgs-existing"></div><input id="pub-imgs" type="file" accept="image/*" multiple></div>' +
@@ -3236,17 +3341,19 @@ function renderPubExisting(){
     box.appendChild(cell);
   });
 }
-}
 async function submitPublish(){
   var type = el("pub-type").value;
   var title = el("pub-title").value.trim();
   var body = el("pub-body").value.trim();
   var tagsRaw = el("pub-tags").value.trim();
+  var gameName = (el("pub-game").value || "").trim();
+  var appidRaw = (el("pub-appid").value || "").trim();
   var urlRaw = (el("pub-url").value || "").trim();
   var vis = el("pub-vis").value;
   var errEl = el("pub-err");
   if(!title){ errEl.textContent = "请填写标题"; return; }
   var tags = tagsRaw ? tagsRaw.split(/[,，、\s]+/).filter(Boolean).slice(0, 8) : [];
+  var appid = /^\d+$/.test(appidRaw) ? appidRaw : "";
   if(urlRaw && !/^https?:\/\//i.test(urlRaw)){ errEl.textContent = "链接需以 http:// 或 https:// 开头"; return; }
   if(!editingPost && Date.now() - lastPostAt < POST_INTERVAL){ errEl.textContent = "发布太频繁，请 " + Math.ceil((POST_INTERVAL - (Date.now() - lastPostAt)) / 1000) + " 秒后再试"; return; }
   var btn = el("pub-submit");
@@ -3263,9 +3370,9 @@ async function submitPublish(){
     for(var f of extraFiles){ extraUrls.push(await uploadPostImage(f)); }
     var images = pubExistingImages.concat(extraUrls);
     if(editingPost){
-      await sbUpdatePost(editingPost, { type: type, title: title, body: body, url: urlRaw, tags: tags, visibility: vis, images: images }, coverFile);
+      await sbUpdatePost(editingPost, { type: type, title: title, body: body, url: urlRaw, tags: tags, visibility: vis, images: images, game_name: gameName, appid: appid }, coverFile);
     } else {
-      await sbPublishPost({ type: type, title: title, body: body, url: urlRaw, tags: tags, visibility: vis, images: images, cover: "" }, coverFile);
+      await sbPublishPost({ type: type, title: title, body: body, url: urlRaw, tags: tags, visibility: vis, images: images, cover: "", game_name: gameName, appid: appid }, coverFile);
       lastPostAt = Date.now();
     }
     closeMask("publish-mask");
@@ -3403,7 +3510,7 @@ function renderDetail(){
         '<div class="detail-author">' + authorBlock + followBtn + "</div>" +
         "<h3>" + escapeHtml(p.title) + " " + visTag(p) + "</h3>" +
         (p.desc ? '<p style="color:var(--muted);font-size:14.5px;margin-top:10px">' + escapeHtml(p.desc) + "</p>" : "") +
-        tagTagsHtml(p) +
+        gameTagHtml(p) + tagTagsHtml(p) +
         '<div class="detail-actions">' +
           '<button class="act-btn" id="d-like">♥ <span class="cnt" id="d-like-cnt">' + p.likes + "</span></button>" +
           '<button class="act-btn" id="d-fav">★ <span class="cnt" id="d-fav-cnt">' + p.favs + "</span></button>" +
@@ -3495,6 +3602,7 @@ async function loadDetailComments(){
   if(!p || p.source !== "supabase"){ renderComments([]); return; }
   mentionCandidates = p.author_id ? [{ id: p.author_id, name: p.author }] : [];
   try{
+    await sbLoadCommentLikes();
     var rows = await sbListComments(p.id);
     p.commentCount = rows.length;
     var cmtEl = el("d-cmt-cnt"); if(cmtEl) cmtEl.textContent = rows.length;
@@ -3542,7 +3650,9 @@ function renderComments(rows){
       }
       var av = pf.avatar ? '<img class="avatar" src="' + escapeHtml(pf.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
       var mine = !!(sbUser && String(c.author_id) === String(sbUser.id));
+      var likedC = commentLikeIds.has(String(c.id));
       var acts = [];
+      acts.push('<button class="c-act c-like' + (likedC ? " on" : "") + '" data-clike="' + c.id + '"><span class="c-like-ic">👍</span> <span class="c-like-n">' + (c.likes || 0) + "</span></button>");
       if(SB_ENABLED && sbUser) acts.push('<button class="c-act" data-reply="' + c.id + '" data-name="' + escapeHtml(nm) + '">回复</button>');
       acts.push('<button class="report-link" data-comment-id="' + c.id + '">举报</button>');
       if(mine) acts.push('<button class="c-act danger" data-del="' + c.id + '">删除</button>');
@@ -3569,6 +3679,17 @@ function renderComments(rows){
       if(!confirm("删除这条评论？")) return;
       try{ await sbDeleteComment(btn.dataset.del); loadDetailComments(); }
       catch(e){ alert(friendlyErr(e)); }
+    });
+  });
+  box.querySelectorAll("[data-clike]").forEach(function(btn){
+    btn.addEventListener("click", async function(){
+      if(!sbUser){ openAuth("signin"); return; }
+      var cid = btn.dataset.clike, cmt = byId[cid]; if(!cmt) return;
+      try{
+        await sbToggleCommentLike(cid, cmt);
+        btn.classList.toggle("on", commentLikeIds.has(cid));
+        var n = btn.querySelector(".c-like-n"); if(n) n.textContent = cmt.likes || 0;
+      }catch(e){ alert(friendlyErr(e)); }
     });
   });
   var send = el("d-comment-send");
@@ -3631,15 +3752,21 @@ async function onToggleLike(){
   var p = detailPost;
   if(!SB_ENABLED) return;
   if(!sbUser){ openAuth("signin"); return; }
+  if(likeBusy) return;
+  likeBusy = true;
   try{ await sbToggleLike(p); el("d-like-cnt").textContent = p.likes; renderAll(); }
   catch(e){ alert(friendlyErr(e)); }
+  finally{ likeBusy = false; }
 }
 async function onToggleFav(){
   var p = detailPost;
   if(!SB_ENABLED) return;
   if(!sbUser){ openAuth("signin"); return; }
+  if(favBusy) return;
+  favBusy = true;
   try{ await sbToggleFav(p); el("d-fav-cnt").textContent = p.favs; renderAll(); }
   catch(e){ alert(friendlyErr(e)); }
+  finally{ favBusy = false; }
 }
 
 /* ===================== 导航接线 ===================== */
@@ -3709,6 +3836,20 @@ el("u-favs").addEventListener("click", function(){
     status: (sbProfile && sbProfile.status) || ""
   };
   viewScope = "favs";
+  renderProfile();
+  closeUserDrop(); showView("profile"); renderAll();
+});
+el("u-likes").addEventListener("click", function(){
+  if(!sbUser){ openAuth("signin"); return; }
+  profileUserId = sbUser.id;
+  profileAuthor = {
+    name: (sbProfile && (sbProfile.nickname || sbProfile.username)) || "me",
+    avatar: (sbProfile && sbProfile.avatar) || "",
+    level: (sbProfile && sbProfile.level) || 0,
+    bio: (sbProfile && sbProfile.bio) || "",
+    status: (sbProfile && sbProfile.status) || ""
+  };
+  viewScope = "likes";
   renderProfile();
   closeUserDrop(); showView("profile"); renderAll();
 });

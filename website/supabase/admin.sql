@@ -304,9 +304,13 @@ alter table public.favorites
 
 alter table public.favorite_groups enable row level security;
 
+drop policy if exists "favorite_groups: read own"   on public.favorite_groups;
 create policy "favorite_groups: read own"   on public.favorite_groups for select using (auth.uid() = owner_id);
+drop policy if exists "favorite_groups: create own" on public.favorite_groups;
 create policy "favorite_groups: create own" on public.favorite_groups for insert with check (auth.uid() = owner_id);
+drop policy if exists "favorite_groups: update own" on public.favorite_groups;
 create policy "favorite_groups: update own" on public.favorite_groups for update using (auth.uid() = owner_id);
+drop policy if exists "favorite_groups: delete own"  on public.favorite_groups;
 create policy "favorite_groups: delete own" on public.favorite_groups for delete using (auth.uid() = owner_id);
 
 grant select, insert, update, delete on public.favorite_groups to authenticated;
@@ -351,4 +355,92 @@ language sql security definer stable set search_path = public as $$
   where recipient_id = auth.uid() and read = false;
 $$;
 grant execute on function public.chat_unread_count() to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 14. 第三批增量：作品关联游戏 / 评论点赞 / 私信已读回执 / 分组封面 / 私信限流
+-- ----------------------------------------------------------------------------
+
+-- 14.1 作品关联游戏（背景 / 展柜挂 Steam appid 与游戏名，便于按游戏筛选）
+alter table public.posts
+  add column if not exists appid     text,
+  add column if not exists game_name text;
+create index if not exists posts_appid_idx on public.posts (appid);
+
+-- 14.2 评论点赞（独立点赞表，计数冗余到 comments.likes）
+create table if not exists public.comment_likes (
+  comment_id uuid references public.comments(id) on delete cascade,
+  user_id    uuid references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (comment_id, user_id)
+);
+alter table public.comments add column if not exists likes int not null default 0;
+
+alter table public.comment_likes enable row level security;
+drop policy if exists "comment_likes: read" on public.comment_likes;
+create policy "comment_likes: read" on public.comment_likes for select using (true);
+drop policy if exists "comment_likes: toggle" on public.comment_likes;
+create policy "comment_likes: toggle" on public.comment_likes for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+grant select on public.comment_likes to anon, authenticated;
+grant insert, delete on public.comment_likes to authenticated;
+
+create or replace function public.sync_comment_like_count()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.comments set likes = likes + 1 where id = new.comment_id;
+  elsif tg_op = 'DELETE' then
+    update public.comments set likes = greatest(likes - 1, 0) where id = old.comment_id;
+  end if;
+  return null;
+end $$;
+
+drop trigger if exists comment_likes_sync on public.comment_likes;
+create trigger comment_likes_sync after insert or delete on public.comment_likes
+  for each row execute function public.sync_comment_like_count();
+
+-- 14.3 私信已读回执时间戳（read 布尔已有；撤回 recalled 已有）
+alter table public.messages add column if not exists read_at timestamptz;
+
+-- 14.4 收藏分组封面
+alter table public.favorite_groups add column if not exists cover text;
+
+-- 14.5 私信限流：同一发送方 10 秒内仅一条
+create or replace function public.rate_limit_message()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.messages
+             where sender_id = new.sender_id
+               and created_at > now() - interval '10 seconds') then
+    raise exception '私信发送太快，请稍后再试';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists messages_rate_limit on public.messages;
+create trigger messages_rate_limit before insert on public.messages
+  for each row execute function public.rate_limit_message();
+
+-- 14.6 账号自助注销补清评论点赞记录
+create or replace function public.self_delete_account()
+returns void
+language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception '未登录，请先登录'; end if;
+  delete from public.comment_likes  where user_id = v_uid;
+  delete from public.messages       where sender_id = v_uid or recipient_id = v_uid;
+  delete from public.notifications  where recipient_id = v_uid or actor_id = v_uid;
+  delete from public.reports        where reporter_id = v_uid;
+  delete from public.follows        where follower_id = v_uid or following_id = v_uid;
+  delete from public.favorites       where user_id = v_uid;
+  delete from public.likes          where user_id = v_uid;
+  delete from public.comments        where author_id = v_uid;
+  delete from public.posts           where author_id = v_uid;
+  delete from public.favorite_groups where owner_id = v_uid;
+  delete from public.profiles       where id = v_uid;
+  delete from auth.users            where id = v_uid;
+end $$;
+grant execute on function public.self_delete_account() to authenticated;
 

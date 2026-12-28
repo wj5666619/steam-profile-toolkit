@@ -37,15 +37,19 @@ Project Settings → API，复制两项到官网前端配置占位：
 - 注册：`email / username / nickname / password`，触发器自动把用户写入 `profiles`。
 - 头像、封面、模板包等文件上传到 `post-images`，取回公共 URL 存进 `posts.cover` / `posts.body`。
 
-### 邮箱确认（路径 A：Supabase 内置确认链接）
+### 邮箱确认（自定义 SMTP：163 邮箱直发）
 
-当前项目 `mailer_autoconfirm=true`（自动确认）：注册后不发确认邮件、账号直接通过。前端已做兼容：一旦后台开启确认，注册未确认会进入「确认邮件已发送」面板，支持重发确认邮件；确认链接回跳由 supabase-js 自动换会话。
+当前项目 `mailer_autoconfirm=true`（自动确认）：注册后不发确认邮件、账号直接通过。前端已做兼容：一旦后台开启确认，注册未确认会进入「确认邮件已发送」面板，支持重发确认邮件；确认链接回跳由 supabase-js 自动换会话，**后端换发信通道不改前端**。
 
-要在后台开启邮箱确认（需 Supabase 管理权限，anon key 无权改）：
+要开启邮箱确认并让确认邮件经 163 发出（需 Supabase 管理权限，anon key 无权改）：
 
-1. Authentication → Providers → Email → 关闭 **Autoconfirm**（即打开 Confirm email）。
-2. Authentication → URL Configuration → Site URL / Redirect URLs 填 `https://steamcanvas.kz.ci`，确保确认链接回到本站。
-3. 发件通道：Supabase 内置 SMTP 仅发给组织团队成员、限 2 封/小时，公开注册用户收不到；面向公开社区需配置**自定义 SMTP** 或 Send Email Hook，才能给任意邮箱发确认邮件。
+1. **163 侧准备**：登录 163 网页邮箱 → 设置 → POP3/SMTP/IMAP → 开启 SMTP 服务 → 按提示生成**客户端授权码**（16 位；SMTP 用户名是完整邮箱，密码是授权码，不是登录密码；发件人地址必须是该 163 邮箱本身）。
+2. **Supabase 后台**（二选一）：
+   - 控制台：Authentication → Emails → SMTP Settings，打开 Enable Custom SMTP，填发件邮箱/发件人名 `SteamCanvas`/Host `smtp.163.com`/Port `587`/用户名=完整邮箱/密码=授权码；再到 Authentication → Providers → Email 关闭 **Autoconfirm**；URL Configuration 把 Site URL 与 Redirect URLs 填 `https://steamcanvas.kz.ci/`。
+   - 管理 API：备好 Supabase PAT（`sbp_`，https://supabase.com/dashboard/account/tokens ）、163 邮箱与授权码，凭据存入环境变量或凭据管理器后运行 `scripts/configure_auth_smtp.ps1`（`-DryRun` 先预览）。脚本一次完成：关 autoconfirm、填 SMTP、设 Site URL 与回调白名单。
+3. **实测**：用一个新邮箱注册触发确认邮件，确认能送达；若 535 鉴权失败，核对授权码与 163 后台 SMTP 开关。Supabase 服务端在海外，163 对非常用 IP 有风控，若出现拒收/进垃圾箱，再评估改用 Send Email Hook 经自有 Function 转发。
+
+> Supabase 内置 SMTP 仅发给组织团队成员、限 2 封/小时，公开注册用户收不到；面向公开社区必须配上述自定义 SMTP。
 
 ## 6. 免费档与注意事项
 

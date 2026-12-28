@@ -141,10 +141,10 @@ class UploadPageMixin:
         # ---- 第 1 页：上传类型选择 ----
         choice = ChoiceMenu("上传与管理", "选择要使用的 Steam 展柜或管理已发布的作品")
         self.btn_upload_art = choice.add_choice(
-            "上传艺术作品", "常见于 steam 主页大背景图，用于「艺术展柜」、「精选艺术展柜」",
+            "上传艺术作品", "常见于 Steam 主页大背景图，用于「艺术展柜」、「精选艺术展柜」",
             lambda: self.enter_upload_mode("art"))
         self.btn_upload_workshop = choice.add_choice(
-            "上传创意工坊", "常见于切割为五份的 gif 动图，用于「我的创意工坊展柜」",
+            "上传创意工坊", "常见于切割为五份的 GIF 动图，用于「我的创意工坊展柜」",
             lambda: self.enter_upload_mode("workshop"))
         self.btn_upload_guide = choice.add_choice(
             "上传指南", "常见于一些音乐专辑的美化，用于「收藏的指南展柜」、「我的指南展柜」",
@@ -442,15 +442,15 @@ class UploadPageMixin:
             self.upload_prefix_label.setText("标题（艺术作品一般为空白，可留默认）")
             self.upload_prefix.setPlaceholderText("艺术作品用固定空白标题，通常无需填")
             self.upload_hint.setText(
-                "需要自己登录steam，使用浏览器模拟点击。程序不会保存账号密码\n\n"
-                "艺术作品用于艺术展柜 / 艺术展柜。\n")
+                "需要自己登录 Steam，使用浏览器模拟点击。程序不会保存账号密码\n\n"
+                "艺术作品用于艺术展柜 / 精选艺术展柜。\n")
             self.btn_upload_start.setText("登录并上传艺术作品")
         else:
             self.upload_mode_label.setText("当前：上传创意工坊")
             self.upload_prefix_label.setText("标题（工坊已固定，可忽略）")
             self.upload_prefix.setPlaceholderText("工坊标题用固定空白符，此项无需填写")
             self.upload_hint.setText(
-                "需要自己登录steam，使用浏览器模拟点击。程序不会保存账号密码\n\n"
+                "需要自己登录 Steam，使用浏览器模拟点击。程序不会保存账号密码\n\n"
                 "创意工坊走 Steam 聊天上传器：\n"
                 "自动加载插件上传\n"
                 "一次最多 5 个文件、每个小于 5MB。\n")

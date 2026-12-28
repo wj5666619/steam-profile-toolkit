@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SteamCanvas">
 <meta property="og:title" id="og-title" content="SteamCanvas · Steam 主页美化社区">
-<meta property="og:description" id="og-description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。">
+<meta property="og:description" id="og-description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，社区分享模板与成品作品。">
 <link rel="canonical" id="canonical" href="https://steamcanvas.kz.ci/">
 <meta property="og:url" id="og-url" content="https://steamcanvas.kz.ci/">
 <meta property="og:image" id="og-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=2">
@@ -98,7 +98,8 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
   padding:9px 30px 9px 36px;color:var(--text);font-size:13.5px;width:180px;outline:none;transition:border-color var(--t-fast),box-shadow var(--t-fast),background var(--t-fast)}
 .search-box input::placeholder{color:var(--muted)}
 .search-box input:focus{border-color:var(--acc);background:var(--glass-2);box-shadow:0 0 0 3px var(--ring)}
-.search-box .s-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.6;font-size:13px}
+.search-box .s-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.6;font-size:13px;display:flex;align-items:center}
+.search-box .s-ic svg{display:block}
 .search-box .s-clear{position:absolute;right:9px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:11px;padding:4px 7px;border-radius:8px;line-height:1}
 .search-box .s-clear:hover{color:var(--text);background:var(--glass-2)}
 .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);
@@ -329,7 +330,7 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
 .card:hover{transform:translateY(var(--lift));background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));border-color:var(--line);box-shadow:var(--lift-shadow)}
 .card .icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;
-  background:linear-gradient(135deg,rgba(79,209,230,.18),rgba(167,139,250,.18));border:1px solid var(--line-soft);margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+  background:linear-gradient(135deg,rgba(79,209,230,.18),rgba(167,139,250,.18));border:1px solid var(--line-soft);margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);color:var(--acc-light);font-weight:700}
 .card h3{font-size:17px;margin-bottom:8px}
 .card p{color:var(--muted);font-size:14px}
 .repo-card{display:block;color:inherit}
@@ -721,16 +722,16 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <a href="#home" data-view="home">首页</a>
     <a href="#templates" data-view="templates">模板商店</a>
     <a href="#works" data-view="works">作品商店</a>
-    <a href="#steam" data-view="steam">Steam背景</a>
+    <a href="#steam" data-view="steam">Steam 背景</a>
     <a href="#showcase" data-view="showcase">成就展柜</a>
     <a href="#projects" data-view="projects">开源</a>
     <a href="#changelog" data-view="changelog">更新日志</a>
   </div>
   <button class="nav-menu-btn" id="nav-menu-btn" aria-label="菜单">☰</button>
   <div class="nav-tools">
-    <button class="btn ghost sm nav-icon" id="u-notif" title="通知">🔔<span class="msg-badge" id="notif-badge" hidden>0</span></button>
+    <button class="btn ghost sm nav-icon" id="u-notif" title="通知">通知<span class="msg-badge" id="notif-badge" hidden>0</span></button>
     <div class="search-box">
-      <span class="s-ic">🔍</span>
+      <span class="s-ic" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
       <input id="global-search" type="text" placeholder="搜索作品、模板、背景或作者" autocomplete="off">
       <button class="s-clear" id="global-search-clear" type="button" hidden aria-label="清除搜索">✕</button>
       <div class="search-history" id="search-history" hidden></div>
@@ -751,15 +752,15 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
           <div class="stat-link" id="u-followers-box"><b id="u-followers">0</b><span>粉丝</span></div>
           <div><b id="u-posts">0</b><span>动态</span></div>
         </div>
-        <button class="u-item" id="u-edit">✏️ 编辑资料</button>
-        <button class="u-item" id="u-feed">🗂️ 关注动态</button>
-        <button class="u-item" id="u-msg">✉️ 私信</button>
-        <button class="u-item" id="u-mine">🖼️ 我的作品</button>
-        <button class="u-item" id="u-favs">★ 我的收藏</button>
-        <button class="u-item" id="u-likes">❤ 赞过的作品</button>
-        <button class="u-item" id="u-history">🕘 最近看过</button>
-        <button class="u-item" id="u-settings">⚙️ 设置</button>
-        <button class="u-item danger" id="u-logout">⎋ 退出登录</button>
+        <button class="u-item" id="u-edit">编辑资料</button>
+        <button class="u-item" id="u-feed">关注动态</button>
+        <button class="u-item" id="u-msg">私信</button>
+        <button class="u-item" id="u-mine">我的作品</button>
+        <button class="u-item" id="u-favs">我的收藏</button>
+        <button class="u-item" id="u-likes">赞过的作品</button>
+        <button class="u-item" id="u-history">最近看过</button>
+        <button class="u-item" id="u-settings">设置</button>
+        <button class="u-item danger" id="u-logout">退出登录</button>
       </div>
     </div>
   </div>
@@ -770,8 +771,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <div class="hero-topbar">
     <div class="hero-text">
       <span class="hero-eyebrow">Steam 主页美化社区</span>
-      <h1>打造你的 <span class="grad">Steam 主页</span></h1>
-      <p class="lead">从背景、展柜到简介排版，一套桌面工具箱加上玩家分享的模板与成品，把个人主页做成你想要的样子。</p>
+      <h1>你的 <span class="grad">Steam 主页</span>，自己动手改</h1>
+      <p class="lead">背景切割、GIF 转换、五等分展柜、抠图和上传，配合社区分享的模板与成品，照着做好看的主页。</p>
       <div class="hero-chips">
         <span>背景切割</span><span>GIF 转换</span><span>五等分展柜</span><span>AI 抠图</span><span>获取背景</span><span>指南唱片</span><span>一键上传</span>
       </div>
@@ -782,7 +783,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     </div>
     <div class="hero-visual" aria-hidden="true">
       <img class="hv-logo" src="assets/logo.png" alt="">
-      <div class="hv-badge"><b>7 类工具</b> · 一套美化流程</div>
+      <div class="hv-badge"><b>7 类工具</b> · Windows 桌面端</div>
     </div>
   </div>
 
@@ -980,7 +981,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <p class="lead">作品与背景、评论、举报、用户的集中管理。</p>
 
   <div class="c-empty" id="admin-guard" hidden>
-    <div class="big">🔒</div>
     <div>管理员后台，请输入访问码进入</div>
     <div class="admin-code-box">
       <input id="admin-code" type="password" maxlength="40" autocomplete="off" placeholder="访问码">
@@ -994,17 +994,17 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <div id="admin-error" class="admin-error" hidden></div>
     <!-- Tab 导航 -->
     <div class="admin-tabs" id="admin-tabs">
-      <button class="admin-tab active" data-atab="overview">📊 概览</button>
-      <button class="admin-tab" data-atab="posts">🖼 作品 <span class="tab-badge" id="admin-posts-count"></span></button>
-      <button class="admin-tab" data-atab="comments">💬 评论 <span class="tab-badge" id="admin-comments-count"></span></button>
-      <button class="admin-tab" data-atab="reports">⚠ 举报 <span class="tab-badge warn" id="admin-reports-count"></span></button>
-      <button class="admin-tab" data-atab="users">👥 用户 <span class="tab-badge" id="admin-users-count"></span></button>
-      <button class="admin-tab" data-atab="messages">✉️ 私信 <span class="tab-badge" id="admin-messages-count"></span></button>
-      <button class="admin-tab" data-atab="notifications">🔔 通知 <span class="tab-badge" id="admin-notifs-count"></span></button>
-      <button class="admin-tab" data-atab="tags">🏷 标签</button>
-      <button class="admin-tab" data-atab="publish">📝 发布</button>
+      <button class="admin-tab active" data-atab="overview">概览</button>
+      <button class="admin-tab" data-atab="posts">作品 <span class="tab-badge" id="admin-posts-count"></span></button>
+      <button class="admin-tab" data-atab="comments">评论 <span class="tab-badge" id="admin-comments-count"></span></button>
+      <button class="admin-tab" data-atab="reports">举报 <span class="tab-badge warn" id="admin-reports-count"></span></button>
+      <button class="admin-tab" data-atab="users">用户 <span class="tab-badge" id="admin-users-count"></span></button>
+      <button class="admin-tab" data-atab="messages">私信 <span class="tab-badge" id="admin-messages-count"></span></button>
+      <button class="admin-tab" data-atab="notifications">通知 <span class="tab-badge" id="admin-notifs-count"></span></button>
+      <button class="admin-tab" data-atab="tags">标签</button>
+      <button class="admin-tab" data-atab="publish">发布</button>
       <button class="mini-btn" id="admin-back-body">← 返回主页</button>
-      <button class="mini-btn" id="admin-export" style="margin-left:auto">⬇ 导出当前表 CSV</button>
+      <button class="mini-btn" id="admin-export" style="margin-left:auto">导出当前表 CSV</button>
     </div>
 
     <!-- 概览 -->
@@ -1104,7 +1104,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <div class="form-row"><label>标题</label><input id="ap-title" type="text" maxlength="80" placeholder="作品 / 背景标题"></div>
         <div class="form-row"><label>类型</label>
           <select id="ap-type">
-            <option value="background">Steam背景</option>
+            <option value="background">Steam 背景</option>
             <option value="artwork">艺术展柜</option>
             <option value="featured">精选展柜</option>
             <option value="guide">指南展柜</option>
@@ -1172,12 +1172,12 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <button class="btn ghost sm notif-clear" id="notif-clear">清空红点</button>
     </div>
     <div class="notif-announce">
-      <div class="announce-title">📢 公告 / 反馈渠道</div>
-      <div class="announce-text">欢迎来到本站。如发现网站或软件出现 bug、无反应，可通过以下渠道反馈：</div>
+      <div class="announce-title">反馈渠道</div>
+      <div class="announce-text">如果网站或软件出现 bug、无反应，可通过下面渠道反馈：</div>
       <div class="notif-channels">
         <span class="notif-qq" title="QQ 群二维码"><img src="assets/qq-group.png" alt="QQ 群二维码">QQ 群</span>
-        <a href="https://t.me/wj5666619" target="_blank" rel="noopener">✈️ 电报群</a>
-        <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">🐙 GitHub</a>
+        <a href="https://t.me/wj5666619" target="_blank" rel="noopener">电报群</a>
+        <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
     <div class="notif-filters" id="notif-filters"></div>
@@ -1336,7 +1336,7 @@ const TYPES = {
   featured:   { label:"精选艺术展柜",   color:"#a78bfa" },
   guide:      { label:"指南展柜",       color:"#5b9dff" },
   workshop:   { label:"创意工坊展柜",    color:"#f472b6" },
-  background: { label:"Steam背景",      color:"#34d399" },
+  background: { label:"Steam 背景",      color:"#34d399" },
   custom:     { label:"自定义",         color:"#94a3b8" },
   template:   { label:"模板包 .neko",   color:"#fbbf24" }
 };
@@ -1362,24 +1362,24 @@ const PLAZAS = {
 
 /* ===================== 静态开源项目数据 ===================== */
 const PROJECTS = [
-  {icon:"🎨", name:"SteamCanvas", repo:"steam-profile-toolkit", lang:"Python", stars:1,
+  {name:"SteamCanvas", repo:"steam-profile-toolkit", lang:"Python", stars:1,
    desc:"本站当前工具：Steam 个人主页美化工具箱，背景切割、GIF 压缩转换、五等分展柜、AI 抠图、批量获取背景与一键上传，PySide6 + Pillow + ffmpeg，Windows 桌面端。",
    featured:true},
-  {icon:"📷", name:"VCam", repo:"vcam", lang:"Python", stars:1,
+  {name:"VCam", repo:"vcam", lang:"Python", stars:1,
    desc:"Windows 单文件虚拟摄像头：把摄像头画面实时换成动漫画风 / 卡通皮套 / 图片视频 / 真人换背景，自带 DirectShow 虚拟摄像头，不装 OBS、免管理员，直连微信、QQ、腾讯会议、Zoom。"},
-  {icon:"🧰", name:"栖岚匣 PerchMist", repo:"MiniToolbox", lang:"C#", stars:4,
+  {name:"栖岚匣 PerchMist", repo:"MiniToolbox", lang:"C#", stars:4,
    desc:"Windows 10/11 单文件工具箱：清盘、大文件、定时关机、录屏截图、OCR、视频下载、Steam 成就、局域网互传等 38 项原生工具 + 按需加载网页工具，不写注册表、不留后台服务、不采集遥测。"},
-  {icon:"🏆", name:"SAM-Modern", repo:"steam-achievement-manager-modern", lang:"C#", stars:1,
+  {name:"SAM-Modern", repo:"steam-achievement-manager-modern", lang:"C#", stars:1,
    desc:"Steam Achievement Manager 现代翻新版：.NET 10 单文件深色界面，整个游戏库一键解锁、撤销本次、快照对比、全库搜索、托盘挂时长、命令行无人值守，简中/英/法/俄/西五语。"},
-  {icon:"🎵", name:"琉音 Lucent", repo:"liuli-music", lang:"JavaScript", stars:2,
+  {name:"琉音 Lucent", repo:"liuli-music", lang:"JavaScript", stars:2,
    desc:"全平台、本地优先的液态玻璃音乐播放器：Windows / macOS / Linux / Android / iOS 同一份代码；音源插件、歌词舞台、桌面歌词、均衡器、游戏与听歌模式；无账号、无云、无遥测，曲库与记录都在本机。"},
-  {icon:"📋", name:"纳言 PhrasePerch", repo:"phraseperch", lang:"Rust", stars:1,
+  {name:"纳言 PhrasePerch", repo:"phraseperch", lang:"Rust", stars:1,
    desc:"纯本地 Windows 剪贴板管理器：文字 / 图片 / 文件列表 / HTML 快照全量留存，全局搜索与彩色标签，本地 AES-256-GCM 加密，局域网与手机网页直传，贴图钉桌面；Tauri 2 + React 19 + Rust。"}
 ];
 
 const CHANGELOGS = [
   {version:"v2.2.5", date:"2026-12-28", tags:["功能","优化"], items:[
-    "背景页接入第二第三方源 SteamProfile（含静态 / 动态背景），服务端聚合两源并去重后在站内网格预览；筛选新增「静态背景」分类，统计同步展示动态 / 静态数量。",
+    "背景页接入第二个第三方源 SteamProfile（含静态 / 动态背景），服务端聚合两源并去重后在站内网格预览；筛选新增「静态背景」分类，统计同步展示动态 / 静态数量。",
     "背景页新增外部资源入口：官方点数商店、SteamProfile、Showcase Maker、Steam Card Exchange、steam.design，可在新标签前往浏览获取。"
   ]},
   {version:"v2.2.4", date:"2026-12-28", tags:["账号","优化"], items:[
@@ -2614,8 +2614,8 @@ function isVideoUrl(u){
   return /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(u);
 }
 function visTag(p){
-  if(p.visibility === "private") return '<span class="vis-tag" title="仅自己可见">🔒 私密</span>';
-  if(p.visibility === "draft") return '<span class="vis-tag" title="草稿，未发布">📝 草稿</span>';
+  if(p.visibility === "private") return '<span class="vis-tag" title="仅自己可见">私密</span>';
+  if(p.visibility === "draft") return '<span class="vis-tag" title="草稿，未发布">草稿</span>';
   return "";
 }
 function tagTagsHtml(p){
@@ -2626,7 +2626,7 @@ function tagTagsHtml(p){
 }
 function gameTagHtml(p){
   if(!p.game_name) return "";
-  return '<div class="tag-row"><span class="tag-chip game-chip">🎮 ' + escapeHtml(p.game_name) + "</span></div>";
+  return '<div class="tag-row"><span class="tag-chip game-chip">' + escapeHtml(p.game_name) + "</span></div>";
 }
 function skelHtml(n){
   var card = '<div class="skel"><div class="sk-frame"></div><div class="sk-body">' +
@@ -2642,21 +2642,21 @@ function cardHtml(p){
   var coverLoading = remote ? "eager" : "lazy";
   var frame = p.cover
     ? '<div class="frame"><img src="' + escapeHtml(p.cover) + '" alt="' + escapeHtml(p.title) + '" loading="' + coverLoading + '" onerror="imgFallback(this)">' + typeTag(p.type) + likeTag + "</div>"
-    : '<div class="frame"><span class="ph">🖼️</span>' + typeTag(p.type) + likeTag + "</div>";
+    : '<div class="frame"><span class="ph"></span>' + typeTag(p.type) + likeTag + "</div>";
   var desc = p.desc ? '<div class="desc">' + escapeHtml(p.desc) + "</div>" : "";
   if(remote){
     var ptTag = p.points
-      ? '<span class="pt-tag">💠 ' + Number(p.points).toLocaleString("zh-CN") + " 点</span>"
+      ? '<span class="pt-tag">' + Number(p.points).toLocaleString("zh-CN") + " 点</span>"
       : "";
     var meta = '<div class="p-meta"><span class="author">第三方背景库 ↗</span>' + ptTag + "</div>";
     return frame + '<div class="body"><h3>' + escapeHtml(p.title) + "</h3>" + desc + meta + "</div>";
   }
   var avatar = p.avatar ? '<img class="avatar" src="' + escapeHtml(p.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : "";
-  var cmt = (p.source === "supabase" && (p.commentCount || 0) > 0) ? '<span>💬 <b>' + p.commentCount + "</b></span>" : "";
-  var stats = '<div class="p-stats"><span>⬇ <b>' + p.downloads + "</b></span><span>★ <b>" + p.favs + "</b></span><span>👁 <b>" + (p.views || 0) + "</b></span>" + cmt + "</div>";
+  var cmt = (p.source === "supabase" && (p.commentCount || 0) > 0) ? '<span class="stat-cmt"><b>' + p.commentCount + "</b></span>" : "";
+  var stats = '<div class="p-stats"><span class="stat-dl">⬇ <b>' + p.downloads + "</b></span><span class=\"stat-fav\">★ <b>" + p.favs + "</b></span><span><b>" + (p.views || 0) + "</b></span>" + cmt + "</div>";
   var groupBtn = "";
   if(viewScope === "favs" && p.source === "supabase"){
-    groupBtn = '<button class="fav-group-btn" data-group-post="' + String(p.id).replace(/^sb-/, "") + '" title="移动到分组">📁 归组</button>';
+    groupBtn = '<button class="fav-group-btn" data-group-post="' + String(p.id).replace(/^sb-/, "") + '" title="移动到分组">归组</button>';
   }
   var authorLink = p.author_id
     ? '<button class="author-link" data-author-id="' + p.author_id + '" data-author-name="' + escapeHtml(p.author) + '" data-author-avatar="' + escapeHtml(p.avatar || "") + '" data-author-level="' + p.level + '">' + avatar + '<span>' + escapeHtml(p.author) + "</span></button>"
@@ -2697,12 +2697,12 @@ function renderPlaza(plaza){
   if(posts.length === 0 && plaza !== "steam"){
     var err = window.__dataError;
     if(err){
-      grid.innerHTML = '<div class="c-empty error"><div class="big">⚠️</div><div>作品加载失败（' + escapeHtml(err.message) + "）。</div>" +
+      grid.innerHTML = '<div class="c-empty error"><div>作品加载失败（' + escapeHtml(err.message) + "）。</div>" +
         '<div class="retry"><button class="filter-btn" data-retry>重试</button></div></div>';
     } else if(postsLoading){
       grid.innerHTML = skelHtml(6);
     } else {
-      grid.innerHTML = '<div class="c-empty"><div class="big">🎨</div><div>暂无作品，成为第一个分享美化成果的人吧！</div></div>';
+      grid.innerHTML = '<div class="c-empty"><div>暂无作品，分享你的第一个美化成果。</div></div>';
     }
     if(moreBox) moreBox.hidden = true;
     var rt = grid.querySelector("[data-retry]");
@@ -2722,7 +2722,7 @@ function renderPlaza(plaza){
     if(plaza === "steam" && remoteBgLoading){ grid.innerHTML = skelHtml(6); if(moreBox) moreBox.hidden = true; return; }
     if(plaza === "steam") emptyText = "背景库暂时加载失败，稍后再来；社区分享的背景也会收录在这里。";
     var btnHtml = emptyBtn ? '<div class="retry"><button class="filter-btn" data-empty-act>' + escapeHtml(emptyBtn[0]) + "</button></div>" : "";
-    grid.innerHTML = '<div class="c-empty"><div class="big">🖼️</div><div>' + emptyText + "</div>" + btnHtml + "</div>";
+    grid.innerHTML = '<div class="c-empty"><div>' + emptyText + "</div>" + btnHtml + "</div>";
     var eb = grid.querySelector("[data-empty-act]"); if(eb) eb.addEventListener("click", emptyBtn[1]);
     if(moreBox) moreBox.hidden = true;
     return;
@@ -2811,7 +2811,7 @@ function renderFavGroups(){
     wrap.appendChild(b);
     if(o.id){
       var rn = document.createElement("button");
-      rn.className = "fav-group-rename"; rn.title = "重命名分组"; rn.textContent = "✏️";
+      rn.className = "fav-group-rename"; rn.title = "重命名分组"; rn.textContent = "✎";
       rn.addEventListener("click", async function(ev){
         ev.stopPropagation();
         try{ await renameFavGroup(favGroups.find(function(x){ return x.id === o.id; })); renderProfile(); renderAll(); }
@@ -2958,7 +2958,7 @@ function renderSearchHistory(){
   if(!searchHistBox) return;
   if(!hist.length){ searchHistBox.hidden = true; searchHistBox.innerHTML = ""; return; }
   searchHistBox.innerHTML = '<div class="sh-title">最近搜索</div>' + hist.map(function(q, i){
-    return '<button class="sh-item" data-q="' + escapeHtml(q) + '"><span>🕘</span><span>' + escapeHtml(q) +
+    return '<button class="sh-item" data-q="' + escapeHtml(q) + '"><span>' + escapeHtml(q) +
       '</span><span class="sh-x" data-i="' + i + '" title="删除">✕</span></button>';
   }).join("");
   searchHistBox.hidden = false;
@@ -3007,7 +3007,8 @@ if(projectGrid){
     var c = document.createElement("a");
     c.className = "card repo-card reveal";
     c.href = url; c.target = "_blank"; c.rel = "noopener";
-    c.innerHTML = '<div class="icon">' + p.icon + "</div>" +
+    var initial = escapeHtml(p.name.trim().charAt(0).toUpperCase());
+    c.innerHTML = '<div class="icon">' + initial + "</div>" +
       "<h3>" + escapeHtml(p.name) + " " + feat + "</h3>" +
       "<p>" + escapeHtml(p.desc) + "</p>" +
       '<div class="repo-meta"><span class="tag">' + escapeHtml(p.lang) + "</span>" +
@@ -3435,7 +3436,7 @@ function renderRelated(p){
   var rel = relatedPosts(p);
   if(!rel.length){ box.innerHTML = ""; return; }
   box.innerHTML = '<h4>相关作品</h4><div class="related-grid">' + rel.map(function(r){
-    var img = r.cover ? '<img src="' + escapeHtml(r.cover) + '" alt="' + escapeHtml(r.title) + '" loading="lazy" onerror="imgFallback(this)">' : '<span class="ph">🖼️</span>';
+    var img = r.cover ? '<img src="' + escapeHtml(r.cover) + '" alt="' + escapeHtml(r.title) + '" loading="lazy" onerror="imgFallback(this)">' : '<span class="ph"></span>';
     return '<button class="related-card" data-id="' + escapeHtml(String(r.id)) + '">' +
       '<div class="rel-frame">' + img + '</div>' +
       '<div class="rel-title">' + escapeHtml(r.title) + "</div></button>";
@@ -3499,10 +3500,10 @@ function renderDetail(){
     ? '<button class="author-link" data-author-id="' + p.author_id + '" data-author-name="' + escapeHtml(p.author) + '" data-author-avatar="' + escapeHtml(p.avatar || "") + '" data-author-level="' + p.level + '">' + avatar + '<span>' + escapeHtml(p.author) + "</span></button>" +
       '<div class="who"><div class="a">' + levelBadge(p.level) + " · " + typeTag + "</div></div>"
     : avatar + '<div class="who"><div class="n">' + escapeHtml(p.author) + '</div><div class="a">' + levelBadge(p.level) + " · " + typeTag + "</div></div>";
-  var shareBtn = p.source === "supabase" ? '<button class="act-btn" id="d-share">🔗 分享</button>' : "";
+  var shareBtn = p.source === "supabase" ? '<button class="act-btn" id="d-share">分享</button>' : "";
   var dlBtn = (p.url && p.url !== "#") ? '<button class="act-btn" id="d-dl">⬇ 下载</button>' : "";
   var ownerBtns = isOwner
-    ? '<button class="act-btn" id="d-edit">✏️ 编辑</button><button class="act-btn danger" id="d-del">🗑 删除</button>' : "";
+    ? '<button class="act-btn" id="d-edit">编辑</button><button class="act-btn danger" id="d-del">删除</button>' : "";
   el("detail-body").innerHTML =
     '<div class="detail-layout">' +
       '<div class="detail-media">' + cover + video + '</div>' +
@@ -3514,10 +3515,10 @@ function renderDetail(){
         '<div class="detail-actions">' +
           '<button class="act-btn" id="d-like">♥ <span class="cnt" id="d-like-cnt">' + p.likes + "</span></button>" +
           '<button class="act-btn" id="d-fav">★ <span class="cnt" id="d-fav-cnt">' + p.favs + "</span></button>" +
-          '<span class="act-btn">👁 <span class="cnt" id="d-views-cnt">' + (p.views || 0) + "</span></span>" +
-          (p.source === "supabase" ? '<span class="act-btn">💬 <span class="cnt" id="d-cmt-cnt">' + (p.commentCount || 0) + "</span></span>" : "") +
+          '<span class="act-btn" title="浏览"><span class="cnt" id="d-views-cnt">' + (p.views || 0) + "</span></span>" +
+          (p.source === "supabase" ? '<span class="act-btn" title="评论"><span class="cnt" id="d-cmt-cnt">' + (p.commentCount || 0) + "</span></span>" : "") +
           shareBtn +
-          (p.source === "supabase" ? '<button class="act-btn" id="d-report">⚠ 举报</button>' : "") +
+          (p.source === "supabase" ? '<button class="act-btn" id="d-report">举报</button>' : "") +
           dlBtn +
           ownerBtns +
         "</div>" +
@@ -3652,7 +3653,7 @@ function renderComments(rows){
       var mine = !!(sbUser && String(c.author_id) === String(sbUser.id));
       var likedC = commentLikeIds.has(String(c.id));
       var acts = [];
-      acts.push('<button class="c-act c-like' + (likedC ? " on" : "") + '" data-clike="' + c.id + '"><span class="c-like-ic">👍</span> <span class="c-like-n">' + (c.likes || 0) + "</span></button>");
+      acts.push('<button class="c-act c-like' + (likedC ? " on" : "") + '" data-clike="' + c.id + '"><span class="c-like-ic">♥</span> <span class="c-like-n">' + (c.likes || 0) + "</span></button>");
       if(SB_ENABLED && sbUser) acts.push('<button class="c-act" data-reply="' + c.id + '" data-name="' + escapeHtml(nm) + '">回复</button>');
       acts.push('<button class="report-link" data-comment-id="' + c.id + '">举报</button>');
       if(mine) acts.push('<button class="c-act danger" data-del="' + c.id + '">删除</button>');

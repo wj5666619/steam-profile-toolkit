@@ -223,7 +223,7 @@ class CommunityPageMixin:
         for p in posts:
             label = _TYPE_LABEL.get(p.get("type", ""), p.get("type", ""))
             text = f"{label} · {p.get('title', '未命名作品')}"
-            text += f"    👍 {p.get('likes', 0)}  ⭐ {p.get('favs', 0)}"
+            text += f"    ♥ {p.get('likes', 0)}  ★ {p.get('favs', 0)}"
             item = QListWidgetItem(text)
             item.setData(Qt.UserRole, p)
             self.community_list.addItem(item)

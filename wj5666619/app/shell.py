@@ -164,7 +164,7 @@ class ShellMixin:
         self._busy = False   # 导入中置位，防止重复导入叠加 ffmpeg 线程
         self._update_worker = None      # 启动自动检查的后台线程（保活，防 GC）
         self._update_reminded = False   # 本次运行只提醒一次，不反复弹窗打扰
-        self.log("就绪。顶部按钮可切换五个模块；动态素材预览窗会循环播放。")
+        self.log("就绪。顶部按钮可切换各个模块，动态素材预览窗会循环播放。")
         # 启动后延迟 1.5 秒静默检查一次版本：没配置 / 网络失败都无声跳过，
         # 只有确实发现新版本才弹窗提醒。
         if not AUTHOR:
@@ -341,9 +341,9 @@ class ShellMixin:
         # 这样切换主题时导航条跟着主题走，不用把颜色硬编码第二遍。
         self.btn_studio_tab = QPushButton("作图坊")
         self.btn_crop_tab = QPushButton("背景切割")
-        self.btn_gif_tab = QPushButton("压缩/转换 GIF")
-        self.btn_quint_tab = QPushButton("切割五等分")
-        self.btn_fetch_tab = QPushButton("获取steam背景")
+        self.btn_gif_tab = QPushButton("压缩 / 转换 GIF")
+        self.btn_quint_tab = QPushButton("五等分切割")
+        self.btn_fetch_tab = QPushButton("获取 Steam 背景")
         self.btn_upload_tab = QPushButton("上传与管理")
         self.btn_community_tab = QPushButton("社区")
         for b in (self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab,

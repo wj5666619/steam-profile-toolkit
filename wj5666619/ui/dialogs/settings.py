@@ -363,7 +363,7 @@ class SettingsDialog(QDialog):
             self.account_avatar.setText("")
         else:
             self.account_avatar.setPixmap(QPixmap())
-            self.account_avatar.setText("👤")
+            self.account_avatar.setText("（未登录）")
         if session:
             self.account_name.setText(session.get("nickname") or "社区用户")
             self.account_email.setText(session.get("email") or "")

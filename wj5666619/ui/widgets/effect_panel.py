@@ -6,6 +6,8 @@
 
 from math import log
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QPointF
+from PySide6.QtGui import QPolygonF
 from PySide6.QtGui import QColor, QPainter, QPen, QIcon, QPixmap
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import (
@@ -52,17 +54,57 @@ def action_icon(kind):
     return QIcon(pix)
 
 
+def motion_icon(kind):
+    """运动类特效的小线条图标，配色与 action_icon 保持一致。"""
+    pix = QPixmap(36, 36)
+    pix.fill(Qt.transparent)
+    painter = QPainter(pix)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.scale(2, 2)
+    pen = QPen(QColor("#a7dfff"))
+    pen.setWidthF(1.7)
+    pen.setCapStyle(Qt.RoundCap)
+    painter.setPen(pen)
+    if kind == "rotate":
+        painter.drawArc(3, 3, 12, 12, 40 * 16, 300 * 16)
+        painter.drawLine(13, 4, 13, 8)
+        painter.drawLine(13, 4, 9, 5)
+    elif kind == "sway":
+        painter.drawLine(4, 13, 9, 6)
+        painter.drawLine(9, 6, 14, 13)
+    else:  # float
+        painter.drawLine(9, 5, 9, 13)
+        painter.drawPolygon(QPolygonF([QPointF(6, 7), QPointF(9, 4), QPointF(12, 7)]))
+        painter.drawPolygon(QPolygonF([QPointF(6, 11), QPointF(9, 14), QPointF(12, 11)]))
+    painter.end()
+    return QIcon(pix)
+
+
 class EffectCard(QPushButton):
     """一个特效卡片（名字 + 分组小字）。"""
+
+    _MOTION_ICONS = ("rotate", "sway", "float")
+    _DESC = {
+        "rotate": "图层绕中心持续转动",
+        "sway": "左右小幅摆动",
+        "float": "上下轻微浮动",
+    }
 
     def __init__(self, type_, parent=None):
         spec = EFFECTS[type_]
         super().__init__(spec["name"], parent)
         self.type_ = type_
-        self.setToolTip(f"{spec['name']}（{_GROUP_NAMES.get(spec['group'], spec['group'])}）")
+        group = _GROUP_NAMES.get(spec["group"], spec["group"])
+        tip = f"{spec['name']}（{group}）"
+        if type_ in self._DESC:
+            tip += " · " + self._DESC[type_]
+        self.setToolTip(tip)
         self.setCursor(Qt.PointingHandCursor)
         self.setFixedHeight(31)
         self.setFlat(True)
+        if type_ in self._MOTION_ICONS:
+            self.setIcon(motion_icon(type_))
+            self.setIconSize(QSize(16, 16))
 
 
 def speed_controls(layout, slider):

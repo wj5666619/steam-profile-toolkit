@@ -1,13 +1,14 @@
 {
-  "version": "2.2.1",
-  "date": "2026-12-27",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.1/SteamCanvas-2.2.1.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.1/SteamCanvas-2.2.1.exe",
-  "sha256": "a2770b56dd7d55911726482c6a4986a9f1302f1a5402eda49d786f1021b87517",
-  "size": 65980675,
+  "version": "2.2.2",
+  "date": "2026-12-28",
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.2/SteamCanvas-2.2.2.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.2/SteamCanvas-2.2.2.exe",
+  "sha256": "e151d87e710f42bedfe5927440624a2d6dfa69a8f2aadfbcf5176404a014759d",
+  "size": 65980539,
   "kind": "exe",
   "changelog": [
-    "作图坊外观特效新增「亮度」「对比度」「色调」滤镜，亮度/对比按百分比调节、色调按强度叠加自定义颜色，可与发光/描边/阴影/模糊叠加"
+    "社区登录：邮箱尚未在官网确认时给出明确提示，不再误报邮箱或密码不正确",
+    "官网背景页接入第二数据源 SteamProfile（静态/动态），新增静态背景筛选与外部背景资源入口"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

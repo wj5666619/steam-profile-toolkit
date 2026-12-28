@@ -2687,16 +2687,19 @@ async function submitPublish(){
   var tags = tagsRaw ? tagsRaw.split(/[,，、\s]+/).filter(Boolean).slice(0, 8) : [];
   if(urlRaw && !/^https?:\/\//i.test(urlRaw)){ errEl.textContent = "链接需以 http:// 或 https:// 开头"; return; }
   if(!editingPost && Date.now() - lastPostAt < POST_INTERVAL){ errEl.textContent = "发布太频繁，请 " + Math.ceil((POST_INTERVAL - (Date.now() - lastPostAt)) / 1000) + " 秒后再试"; return; }
-  /* 内容审核：本地敏感词 + 服务端 AI 复核；违规则不进入上传 / 入库 */
-  var mod = await moderateContent({ title: title, body: body, tags: tags, nickname: sbProfile && sbProfile.nickname, kind: type });
-  if(!mod.pass){ errEl.textContent = mod.reason || "内容不符合社区规范"; return; }
-  var coverFile = el("pub-cover").files[0] || null;
-  var extraFiles = Array.prototype.slice.call((el("pub-imgs").files || []));
-  var extraUrls = [];
-  for(var f of extraFiles){ extraUrls.push(await uploadPostImage(f)); }
-  var images = editingPost ? (extraUrls.length ? extraUrls : (editingPost.images || [])) : extraUrls;
-  var btn = el("pub-submit"); btn.disabled = true; btn.textContent = editingPost ? "保存中…" : "发布中…";
+  var btn = el("pub-submit");
+  var idleLabel = editingPost ? "保存修改" : "发布";
+  btn.disabled = true; btn.textContent = editingPost ? "保存中…" : "发布中…";
+  function resetBtn(){ btn.disabled = false; btn.textContent = idleLabel; }
   try{
+    /* 内容审核：本地敏感词 + 服务端 AI 复核；违规则不进入上传 / 入库 */
+    var mod = await moderateContent({ title: title, body: body, tags: tags, nickname: sbProfile && sbProfile.nickname, kind: type });
+    if(!mod.pass){ errEl.textContent = mod.reason || "内容不符合社区规范"; resetBtn(); return; }
+    var coverFile = el("pub-cover").files[0] || null;
+    var extraFiles = Array.prototype.slice.call((el("pub-imgs").files || []));
+    var extraUrls = [];
+    for(var f of extraFiles){ extraUrls.push(await uploadPostImage(f)); }
+    var images = editingPost ? (extraUrls.length ? extraUrls : (editingPost.images || [])) : extraUrls;
     if(editingPost){
       await sbUpdatePost(editingPost, { type: type, title: title, body: body, url: urlRaw, tags: tags, visibility: vis, images: images }, coverFile);
     } else {
@@ -2707,7 +2710,7 @@ async function submitPublish(){
     editingPost = null;
     await sbLoadMine();
     loadPosts().then(renderAll);
-  }catch(e){ errEl.textContent = friendlyErr(e); btn.disabled = false; btn.textContent = editingPost ? "保存修改" : "发布"; }
+  }catch(e){ errEl.textContent = friendlyErr(e); resetBtn(); }
 }
 
 /* ===================== 作品详情 / 评论 ===================== */
@@ -3035,6 +3038,8 @@ async function submitComment(){
   if(!text) return;
   if(isBanned()){ alert(bannedHint()); return; }
   if(Date.now() - lastCommentAt < COMMENT_INTERVAL){ alert("评论太快，请稍后再发"); return; }
+  var send = el("d-comment-send");
+  if(send) send.disabled = true;
   try{
     var parentId = replyingTo ? replyingTo.id : null;
     var mod = await moderateContent({ body: text, nickname: sbProfile && sbProfile.nickname, kind: "comment" });
@@ -3053,6 +3058,8 @@ async function submitComment(){
   }catch(e){
     el("d-comments").insertAdjacentHTML("afterbegin",
       '<div class="comments-empty" style="color:#f87171">' + escapeHtml(friendlyErr(e)) + "</div>");
+  }finally{
+    if(send) send.disabled = false;
   }
 }
 async function onToggleLike(){
@@ -3186,10 +3193,10 @@ async function saveProfile(){
     if(pwd1.length < 6){ errEl.textContent = "新密码至少 6 位"; return; }
     if(pwd1 !== pwd2){ errEl.textContent = "两次输入的新密码不一致"; return; }
   }
-  const mod = await moderateContent({ nickname: nickname, body: bio + " " + status, kind: "profile" });
-  if(!mod.pass){ errEl.textContent = mod.reason || "资料不符合社区规范"; return; }
   const btn = el("pe-submit"); btn.disabled = true; btn.textContent = "保存中…";
   try{
+    const mod = await moderateContent({ nickname: nickname, body: bio + " " + status, kind: "profile" });
+    if(!mod.pass){ errEl.textContent = mod.reason || "资料不符合社区规范"; btn.disabled = false; btn.textContent = "保存"; return; }
     let avatar = sbProfile.avatar || "";
     if(peAvatarFile){
       const ext = peAvatarFile.name.split(".").pop() || "png";

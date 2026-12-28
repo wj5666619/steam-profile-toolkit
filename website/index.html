@@ -14,11 +14,11 @@
 <meta property="og:description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，一套桌面工具箱覆盖美化全流程。">
 <link rel="canonical" id="canonical" href="https://steamcanvas.kz.ci/">
 <meta property="og:url" id="og-url" content="https://steamcanvas.kz.ci/">
-<meta property="og:image" id="og-image" content="https://steamcanvas.kz.ci/assets/hero.jpg">
+<meta property="og:image" id="og-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=2">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SteamCanvas · Steam 主页美化社区">
 <meta name="twitter:description" content="Steam 个人主页美化工具箱与互动社区。">
-<meta name="twitter:image" id="tw-image" content="https://steamcanvas.kz.ci/assets/hero.jpg">
+<meta name="twitter:image" id="tw-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=2">
 <link rel="preload" as="image" href="assets/logo.png">
 <style>
 /* ===================== 基础与变量 ===================== */
@@ -1181,7 +1181,7 @@ const SB_ENABLED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 (function(){
   var path = location.pathname;
   var base = path.endsWith("/") ? location.origin + path : location.origin + path.slice(0, path.lastIndexOf("/") + 1);
-  var hero = base + "assets/hero.jpg";
+  var hero = base + "assets/hero.jpg?v=2";
   var set = function(id, prop, val){ var el = document.getElementById(id); if(el) el.setAttribute(prop, val); };
   set("canonical", "href", base); set("og-url", "content", base);
   set("og-image", "content", hero); set("tw-image", "content", hero);

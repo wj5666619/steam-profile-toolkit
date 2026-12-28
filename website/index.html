@@ -1144,7 +1144,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 </div>
 
 <script>
-/* ===================== 后端配置（占位，开通 Supabase 后填入） ===================== */
+/* ===================== 后端配置（Supabase 项目地址与公开 anon key） ===================== */
 const SUPABASE_URL = "https://ujdfmmzvjppxigxspiou.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVqZGZtbXp2anBweGlneHNwaW91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMDA2MzMsImV4cCI6MjExMzc3NjYzM30.zYpM4rQxgUlnwrgtrYlSklglTcqiXuHv9sykM22EDRM";
 const SB_ENABLED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
@@ -2134,7 +2134,7 @@ function levelBadge(level){
 }
 function isVideoUrl(u){
   if(!u || u === "#") return false;
-  return /\.(mp4|webm|ogg|mov|m4v|webm)(\?|#|$)/i.test(u);
+  return /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(u);
 }
 function visTag(p){
   if(p.visibility === "private") return '<span class="vis-tag" title="仅自己可见">🔒 私密</span>';

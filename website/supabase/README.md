@@ -45,7 +45,7 @@ Project Settings → API，复制两项到官网前端配置占位：
 
 1. **163 侧准备**：登录 163 网页邮箱 → 设置 → POP3/SMTP/IMAP → 开启 SMTP 服务 → 按提示生成**客户端授权码**（16 位；SMTP 用户名是完整邮箱，密码是授权码，不是登录密码；发件人地址必须是该 163 邮箱本身）。
 2. **Supabase 后台**（二选一）：
-   - 控制台：Authentication → Emails → SMTP Settings，打开 Enable Custom SMTP，填发件邮箱/发件人名 `SteamCanvas`/Host `smtp.163.com`/Port `587`/用户名=完整邮箱/密码=授权码；再到 Authentication → Providers → Email 关闭 **Autoconfirm**；URL Configuration 把 Site URL 与 Redirect URLs 填 `https://steamcanvas.kz.ci/`。
+   - 控制台：Authentication → Emails → SMTP Settings，打开 Enable Custom SMTP，填发件邮箱/发件人名 `SteamCanvas`/Host `smtp.163.com`/Port `465`（SSL 隐式加密）/用户名=完整邮箱/密码=授权码；再到 Authentication → Providers → Email 关闭 **Autoconfirm**；URL Configuration 把 Site URL 与 Redirect URLs 填 `https://steamcanvas.kz.ci/`。
    - 管理 API：备好 Supabase PAT（`sbp_`，https://supabase.com/dashboard/account/tokens ）、163 邮箱与授权码，凭据存入环境变量或凭据管理器后运行 `scripts/configure_auth_smtp.ps1`（`-DryRun` 先预览）。脚本一次完成：关 autoconfirm、填 SMTP、设 Site URL 与回调白名单。
 3. **实测**：用一个新邮箱注册触发确认邮件，确认能送达；若 535 鉴权失败，核对授权码与 163 后台 SMTP 开关。Supabase 服务端在海外，163 对非常用 IP 有风控，若出现拒收/进垃圾箱，再评估改用 Send Email Hook 经自有 Function 转发。
 

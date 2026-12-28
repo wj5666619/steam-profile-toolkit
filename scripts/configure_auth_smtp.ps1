@@ -17,7 +17,7 @@ param(
     [string]$Mail,
     [string]$Code,
     [string]$Host_ = "smtp.163.com",
-    [string]$Port = "587",
+    [string]$Port = "465",
     [string]$SiteUrl = "https://steamcanvas.kz.ci/",
     [string]$SenderName = "SteamCanvas",
     [string]$ProjectRef = "ujdfmmzvjppxigxspiou",

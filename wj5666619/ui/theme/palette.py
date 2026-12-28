@@ -79,4 +79,10 @@ THEME_REMAP = {
     # #fff 一律当正文色，不当 on_accent：on_accent 是「强调色底上的字」，
     # 部分主题的 on_accent 是深色，直接套到深底按钮上就成了深字深底，糊成一片。
     "#666": "muted", "#fff": "text",
+    # 散落的次要说明 / 正文 / 浅强调文字，按语义归到对应角色，切主题时跟随。
+    "#888": "muted", "#6e8296": "muted", "#b1c7da": "muted",
+    "#c7d6e5": "muted", "#9ac9eb": "muted",
+    "#e6edf3": "text", "#edf6ff": "text", "#d1eafa": "text",
+    "#8cd8ff": "accent_light", "#79ccff": "accent_light",
+    "#96d8ff": "accent_light", "#a4e2ff": "accent_light",
 }

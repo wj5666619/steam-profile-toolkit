@@ -9,7 +9,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Object-CSP: object-src 'none'
   Base-CSP: base-uri 'self'
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://fastly.jsdelivr.net https://esm.sh; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co https://api.github.com https://store.steampowered.com https://api.steampowered.com https://showcasemaker.com https://steamprofile.io https://*.steamstatic.com https://steamcommunity.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://fastly.jsdelivr.net https://esm.sh https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://static.cloudflareinsights.com https://*.supabase.co https://api.github.com https://store.steampowered.com https://api.steampowered.com https://showcasemaker.com https://steamprofile.io https://*.steamstatic.com https://steamcommunity.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
 
 # ---- 静态资源：长缓存 + 不可变（文件名不变即可长期命中 CDN） ----
 /assets/*

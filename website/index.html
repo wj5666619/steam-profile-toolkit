@@ -542,6 +542,14 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .admin-table .sub{color:var(--muted);font-size:12px}
 .admin-table .c-body-cell{color:var(--text);min-width:180px;white-space:normal;line-height:1.5}
 .admin-table .row-actions{display:flex;gap:8px;flex-wrap:wrap;white-space:nowrap}
+/* 小按钮基础样式：展柜编辑器、私信返回、后台返回/导出共用，避免落到浏览器默认白底按钮 */
+.mini-btn{background:var(--glass);border:1px solid var(--line-soft);color:var(--text);
+  border-radius:var(--r-sm);padding:8px 12px;font-size:13px;cursor:pointer;font-family:inherit;
+  min-height:36px;transition:background var(--t-fast),border-color var(--t-fast),color var(--t-fast),transform var(--t-fast)}
+.mini-btn:hover{background:var(--glass-2);border-color:var(--line)}
+.mini-btn:active{transform:scale(.96)}
+.mini-btn.danger{color:#f87171}
+.mini-btn.danger:hover{background:rgba(248,113,113,.12)}
 .admin-table .mini-btn{background:var(--glass);border:1px solid var(--line-soft);color:var(--text);border-radius:9px;padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:background var(--t-fast),border-color var(--t-fast),color var(--t-fast),transform var(--t-fast)}
 .admin-table .mini-btn:hover{background:var(--glass-2);border-color:var(--line)}
 .admin-table .mini-btn:active{transform:scale(.96)}
@@ -608,7 +616,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .sc-assets-band{margin-top:20px}
 .sc-assets-band .sc-asset-box{margin-top:12px}
 .sc-import{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.sc-import input[type=text]{flex:1;min-width:120px;background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:8px 12px;color:var(--text);font-size:13px;outline:none;font-family:inherit}
+.sc-import input[type=text]{flex:1;min-width:100px;background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:8px 12px;color:var(--text);font-size:13px;outline:none;font-family:inherit}
+.sc-import .mini-btn{flex:none}
 .sc-asset-box{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
 .sc-group{display:flex;flex-direction:column;gap:8px}
 .sc-group-head{display:flex;align-items:center;gap:8px}
@@ -877,11 +886,11 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <button class="mini-btn" id="sc-url-add">添加</button>
       </div>
       <div class="sc-import">
-        <input id="sc-page-url" type="text" placeholder="粘贴第三方网页链接，批量提取图标" autocomplete="off">
+        <input id="sc-page-url" type="text" placeholder="粘贴网页链接，批量提取图标" autocomplete="off">
         <button class="mini-btn" id="sc-page-add">解析网页</button>
       </div>
       <div class="sc-import">
-        <input id="sc-game" type="text" placeholder="输入游戏名，在线拉取成就图标" autocomplete="off">
+        <input id="sc-game" type="text" placeholder="输入游戏名，拉取成就图标" autocomplete="off">
         <button class="mini-btn" id="sc-search-btn">搜索游戏</button>
       </div>
       <div class="sc-game-results" id="sc-game-results"></div>

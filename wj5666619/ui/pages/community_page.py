@@ -93,6 +93,7 @@ class CommunityPageMixin:
         for b in (self.btn_community_like, self.btn_community_fav,
                   self.btn_community_download, self.btn_community_open):
             b.setCursor(Qt.PointingHandCursor)
+            b.setEnabled(False)
         self.btn_community_like.clicked.connect(lambda: self._community_toggle("like"))
         self.btn_community_fav.clicked.connect(lambda: self._community_toggle("fav"))
         self.btn_community_download.clicked.connect(self._community_download)

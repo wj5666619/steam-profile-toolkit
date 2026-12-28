@@ -252,3 +252,30 @@ end $$;
 grant execute on function public.is_banned_now(uuid) to authenticated;
 grant execute on function public.ban_user_until(uuid, int) to authenticated;
 
+-- ----------------------------------------------------------------------------
+-- 10. 特权列守卫：普通用户不能通过直接 REST PATCH 自我提权（is_admin / banned /
+--     banned_until / level / username / id）。仅管理员可改这些列；资料昵称/头像/简介/
+--     签名不受限。触发器在 update 前拦截，RLS 之外的后端兜底。
+-- ----------------------------------------------------------------------------
+create or replace function public.guard_profile_privileged_cols()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.is_admin() then
+    return new;
+  end if;
+  if new.id           is distinct from old.id
+     or new.username  is distinct from old.username
+     or new.level     is distinct from old.level
+     or new.is_admin  is distinct from old.is_admin
+     or new.banned    is distinct from old.banned
+     or new.banned_until is distinct from old.banned_until then
+    raise exception '无权修改身份、等级或封禁等特权字段';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists profiles_guard_privileged on public.profiles;
+create trigger profiles_guard_privileged before update on public.profiles
+  for each row execute function public.guard_profile_privileged_cols();
+

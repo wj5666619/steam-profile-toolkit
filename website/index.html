@@ -1316,6 +1316,13 @@ function escapeHtml(s){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
   });
 }
+/* 外链协议白名单：仅放行 http/https/mailto，拦截 javascript:/data: 等可执行协议 */
+function safeHttpUrl(u){
+  if(!u || typeof u !== "string") return "";
+  var t = u.trim();
+  if(/^(https?:|mailto:)/i.test(t)) return t;
+  return "";
+}
 /* 图片 404/加载失败兜底：回退品牌 logo，避免裂图（onerror 置空防循环） */
 function imgFallback(el){ if(!el) return; el.onerror = null; el.src = "assets/logo.png"; }
 function el(id){ return document.getElementById(id); }
@@ -1547,8 +1554,15 @@ async function sbEnsureProfile(){
   if(sbProfilePromise) return sbProfilePromise;
   sbProfilePromise = (async function(){
     try{
-      const { data, error } = await sbClient.from("profiles")
+      let res = await sbClient.from("profiles")
         .select("username,nickname,avatar,level,bio,status,is_admin,banned,banned_until").eq("id", sbUser.id).maybeSingle();
+      /* 注册触发器建档可能略晚于会话返回；首次查不到时短暂等待后重查一次，避免新用户被误登出 */
+      if(res.error || !res.data){
+        await new Promise(function(r){ setTimeout(r, 500); });
+        res = await sbClient.from("profiles")
+          .select("username,nickname,avatar,level,bio,status,is_admin,banned,banned_until").eq("id", sbUser.id).maybeSingle();
+      }
+      const { data, error } = res;
       if(error || !data){
         await sbClient.auth.signOut();
         sbUser = null; sbProfile = null; favPostIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = "";
@@ -1645,7 +1659,7 @@ function followItemHtml(pr){
   var isMe = sbUser && sbUser.id === id;
   var on = followIds.has(String(id));
   var btn = isMe ? "" : '<button class="follow-btn' + (on ? " on" : "") + '" data-fid="' + id + '">' + (on ? "已关注" : "+ 关注") + "</button>";
-  return '<img class="avatar" src="' + (pr.avatar || "assets/logo.png") + '" alt="" loading="lazy" onerror="imgFallback(this)">' +
+  return '<img class="avatar" src="' + escapeHtml(pr.avatar || "assets/logo.png") + '" alt="" loading="lazy" onerror="imgFallback(this)">' +
     '<div class="f-who"><div class="f-name">' + escapeHtml(name) + '</div><div class="f-meta">' + levelBadge(pr.level || 0) + "</div></div>" + btn;
 }
 async function renderFollowList(){
@@ -1734,7 +1748,7 @@ async function renderNotif(){
   rows.forEach(function(n){
     var actor = n["profiles!actor_id"] || {};
     var name = actor.nickname || actor.username || "用户";
-    var av = actor.avatar || "assets/logo.png";
+    var av = escapeHtml(actor.avatar || "assets/logo.png");
     var obj = n.posts || {};
     var unread = !n.read;
     var item = document.createElement("div");
@@ -1777,11 +1791,12 @@ async function refreshNotifBadge(){
   }catch(e){ /* 拉取失败时保留现有角标，不因一次网络抖动误清 */ }
 }
 
-/* 注册邮箱白名单：仅放行网易 163/126/yeah/188、QQ、谷歌 Gmail */
-const ALLOWED_MAIL_DOMAINS = ["163.com", "126.com", "yeah.net", "188.com", "qq.com", "gmail.com"];
+/* 注册邮箱：校验通用合法格式（本地部分@域名.后缀），不限定具体邮箱服务商 */
 function signupEmailAllowed(email){
-  var m = /^\s*[^\s@]+@([^\s@]+?)\s*$/.exec(email || "");
-  return !!m && ALLOWED_MAIL_DOMAINS.indexOf(m[1].toLowerCase()) >= 0;
+  var m = /^\s*[^\s@@]+@[^\s@@]+\.[^\s@@.]+\s*$/.exec(email || "");
+  if(!m) return false;
+  var domain = m[0].trim().split("@")[1].toLowerCase();
+  return domain.length <= 253 && !domain.startsWith(".") && !domain.endsWith(".");
 }
 
 /* 注册图形验证码：前端随机字符，canvas 绘制，点击可换一张 */
@@ -2160,14 +2175,14 @@ function cardHtml(p){
   var likeTag = remote ? "" : '<span class="like-tag">♥ ' + p.likes + "</span>";
   var coverLoading = remote ? "eager" : "lazy";
   var frame = p.cover
-    ? '<div class="frame"><img src="' + p.cover + '" alt="' + escapeHtml(p.title) + '" loading="' + coverLoading + '" onerror="imgFallback(this)">' + typeTag(p.type) + likeTag + "</div>"
+    ? '<div class="frame"><img src="' + escapeHtml(p.cover) + '" alt="' + escapeHtml(p.title) + '" loading="' + coverLoading + '" onerror="imgFallback(this)">' + typeTag(p.type) + likeTag + "</div>"
     : '<div class="frame"><span class="ph">🖼️</span>' + typeTag(p.type) + likeTag + "</div>";
   var desc = p.desc ? '<div class="desc">' + escapeHtml(p.desc) + "</div>" : "";
   if(remote){
     var meta = '<div class="p-meta"><span class="author">第三方背景库 ↗</span></div>';
     return frame + '<div class="body"><h3>' + escapeHtml(p.title) + "</h3>" + desc + meta + "</div>";
   }
-  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="" loading="lazy" onerror="imgFallback(this)">' : "";
+  var avatar = p.avatar ? '<img class="avatar" src="' + escapeHtml(p.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : "";
   var stats = '<div class="p-stats"><span>⬇ <b>' + p.downloads + "</b></span><span>★ <b>" + p.favs + "</b></span><span>👁 <b>" + (p.views || 0) + "</b></span></div>";
   var authorLink = p.author_id
     ? '<button class="author-link" data-author-id="' + p.author_id + '" data-author-name="' + escapeHtml(p.author) + '" data-author-avatar="' + escapeHtml(p.avatar || "") + '" data-author-level="' + p.level + '">' + avatar + '<span>' + escapeHtml(p.author) + "</span></button>"
@@ -2192,7 +2207,7 @@ function buildItem(p, idx){
     }
     if(p.source === "supabase"){ openDetail(p); }
     else if(p.cover){ openLightbox(p.cover, p.title, p.url); }
-    else if(p.url && p.url !== "#"){ window.open(p.url, "_blank", "noopener"); }
+    else if(safeHttpUrl(p.url)){ window.open(safeHttpUrl(p.url), "_blank", "noopener"); }
   });
   return item;
 }
@@ -2451,7 +2466,8 @@ var lightbox = el("lightbox");
 function openLightbox(src, cap, url){
   el("lb-img").src = src;
   const srcLink = el("lb-source");
-  if(url){ srcLink.href = url; srcLink.hidden = false; } else { srcLink.hidden = true; }
+  var safeUrl = safeHttpUrl(url);
+  if(safeUrl){ srcLink.href = safeUrl; srcLink.hidden = false; } else { srcLink.hidden = true; }
   lightbox.classList.add("open");
 }
 el("lb-close").addEventListener("click", function(){ lightbox.classList.remove("open"); });
@@ -2549,7 +2565,7 @@ function renderAuth(){
     ? '<div class="form-row"><label>用户名（唯一标识）</label><input id="auth-username" type="text" maxlength="24" placeholder="英文 / 数字，注册后不可更改"></div>' : "";
   var nickname = signup
     ? '<div class="form-row"><label>昵称（展示用）</label><input id="auth-nickname" type="text" maxlength="24" placeholder="展示昵称"></div>' : "";
-  var mailNote = signup ? '<div class="allowed-mail">仅支持 163 / 126 / QQ / Gmail 邮箱注册</div>' : "";
+  var mailNote = signup ? '<div class="allowed-mail">使用常用邮箱注册，用于登录与找回密码</div>' : "";
   var captcha = signup
     ? '<div class="form-row"><label>验证码</label><div class="captcha-row"><input id="auth-captcha-code" type="text" maxlength="4" autocomplete="off" placeholder="输入右图字符"><canvas id="auth-captcha" class="auth-captcha" title="看不清？点击换一张"></canvas></div></div>'
     : "";
@@ -2586,7 +2602,7 @@ async function submitAuth(){
       if(!username){ errEl.textContent = "请填写用户名"; btn.disabled = false; btn.textContent = "注册"; return; }
       if(!/^[A-Za-z0-9_]{3,24}$/.test(username)){ errEl.textContent = "用户名需为 3-24 位英文、数字或下划线"; btn.disabled = false; btn.textContent = "注册"; return; }
       if(nickname.length > 24){ errEl.textContent = "昵称最长 24 个字符"; btn.disabled = false; btn.textContent = "注册"; return; }
-      if(!signupEmailAllowed(email)){ errEl.textContent = "仅支持 163 / 126 / QQ / Gmail 邮箱注册"; btn.disabled = false; btn.textContent = "注册"; return; }
+      if(!signupEmailAllowed(email)){ errEl.textContent = "邮箱格式不正确，请检查后重试"; btn.disabled = false; btn.textContent = "注册"; return; }
       var code = (el("auth-captcha-code").value || "").trim();
       if(code.toLowerCase() !== captchaText.toLowerCase()){
         errEl.textContent = "验证码不正确，请核对后重试";
@@ -2640,7 +2656,7 @@ function renderPublish(preset, post){
     '<div class="form-row"><label>简介</label><textarea id="pub-body" maxlength="500" placeholder="介绍主页美化思路、素材来源与使用方式">' + escapeHtml(p.body || p.desc || "") + "</textarea></div>" +
     '<div class="form-row"><label>标签（逗号分隔）</label><input id="pub-tags" maxlength="120" placeholder="唱片, 蓝紫, 极简" value="' + escapeHtml((p.tags || []).join(", ")) + '"></div>' +
     '<div class="form-row"><label>视频 / 下载链接（可选）</label><input id="pub-url" type="url" maxlength="300" placeholder="https://…（视频链接或模板包下载地址）" value="' + escapeHtml(p.url && p.url !== "#" ? p.url : "") + '"></div>' +
-    '<div class="form-row"><label>封面图</label><div class="cover-pick" id="pub-cover-pick"><input id="pub-cover" type="file" accept="image/*" hidden><div id="pub-cover-preview">' + (p.cover ? '<img src="' + p.cover + '" alt="封面预览">' : "点击选择封面图（可选）") + "</div></div></div>" +
+    '<div class="form-row"><label>封面图</label><div class="cover-pick" id="pub-cover-pick"><input id="pub-cover" type="file" accept="image/*" hidden><div id="pub-cover-preview">' + (p.cover ? '<img src="' + escapeHtml(p.cover) + '" alt="封面预览">' : "点击选择封面图（可选）") + "</div></div></div>" +
     '<div class="form-row"><label>图集（可选，可多选，补充封面以外的图）</label><input id="pub-imgs" type="file" accept="image/*" multiple></div>' +
     '<div class="form-err" id="pub-err"></div>' +
     '<div class="form-actions"><button class="btn primary" id="pub-submit">' + (post ? "保存修改" : "发布") + '</button><button class="btn ghost" id="pub-cancel">取消</button></div>';
@@ -2648,7 +2664,7 @@ function renderPublish(preset, post){
   el("pub-cover-pick").addEventListener("click", function(){ coverInput.click(); });
   coverInput.addEventListener("change", function(){
     var f = coverInput.files[0], prev = el("pub-cover-preview");
-    if(!f){ prev.innerHTML = p.cover ? '<img src="' + p.cover + '" alt="封面预览">' : "点击选择封面图（可选）"; return; }
+    if(!f){ prev.innerHTML = p.cover ? '<img src="' + escapeHtml(p.cover) + '" alt="封面预览">' : "点击选择封面图（可选）"; return; }
     if(f.size > 5 * 1024 * 1024){ el("pub-err").textContent = "封面图需小于 5MB"; coverInput.value = ""; return; }
     prev.innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt="封面预览">';
   });
@@ -2704,14 +2720,14 @@ function renderGallery(){
   var imgs = galleryImages(p);
   if(imgs.length < 2){
     var one = imgs[0];
-    return one ? '<div class="detail-cover"><img src="' + one + '" alt="' + escapeHtml(p.title) + '" onerror="imgFallback(this)"></div>' : "";
+    return one ? '<div class="detail-cover"><img src="' + escapeHtml(one) + '" alt="' + escapeHtml(p.title) + '" onerror="imgFallback(this)"></div>' : "";
   }
   detailGalIdx = Math.max(0, Math.min(detailGalIdx, imgs.length - 1));
   var dots = imgs.map(function(_, i){
     return '<button class="gal-dot' + (i === detailGalIdx ? " on" : "") + '" data-i="' + i + '"></button>';
   }).join("");
   return '<div class="detail-gallery">' +
-    '<img id="d-gal-img" src="' + imgs[detailGalIdx] + '" alt="' + escapeHtml(p.title) + '" onerror="imgFallback(this)">' +
+    '<img id="d-gal-img" src="' + escapeHtml(imgs[detailGalIdx]) + '" alt="' + escapeHtml(p.title) + '" onerror="imgFallback(this)">' +
     '<button class="gal-nav prev" id="d-gal-prev" aria-label="上一张">‹</button>' +
     '<button class="gal-nav next" id="d-gal-next" aria-label="下一张">›</button>' +
     '<div class="gal-dots">' + dots + "</div></div>";
@@ -2743,7 +2759,7 @@ function renderRelated(p){
   var rel = relatedPosts(p);
   if(!rel.length){ box.innerHTML = ""; return; }
   box.innerHTML = '<h4>相关作品</h4><div class="related-grid">' + rel.map(function(r){
-    var img = r.cover ? '<img src="' + r.cover + '" alt="' + escapeHtml(r.title) + '" loading="lazy" onerror="imgFallback(this)">' : '<span class="ph">🖼️</span>';
+    var img = r.cover ? '<img src="' + escapeHtml(r.cover) + '" alt="' + escapeHtml(r.title) + '" loading="lazy" onerror="imgFallback(this)">' : '<span class="ph">🖼️</span>';
     return '<button class="related-card" data-id="' + escapeHtml(String(r.id)) + '">' +
       '<div class="rel-frame">' + img + '</div>' +
       '<div class="rel-title">' + escapeHtml(r.title) + "</div></button>";
@@ -2798,7 +2814,7 @@ function renderDetail(){
   var p = detailPost; if(!p) return;
   var cover = renderGallery();
   var video = isVideoUrl(p.url) ? '<video class="detail-video" controls preload="metadata" src="' + escapeHtml(p.url) + '"></video>' : "";
-  var avatar = p.avatar ? '<img class="avatar" src="' + p.avatar + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
+  var avatar = p.avatar ? '<img class="avatar" src="' + escapeHtml(p.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
   var typeTag = TYPES[p.type] ? '<span class="type-tag" style="position:static;background:' + TYPES[p.type].color + '">' + TYPES[p.type].label + "</span>" : "";
   var canFollow = !!(sbUser && p.author_id && p.author_id !== sbUser.id && p.source === "supabase");
   var isOwner = !!(sbUser && p.author_id && String(p.author_id) === String(sbUser.id) && p.source === "supabase");
@@ -2846,7 +2862,8 @@ function renderDetail(){
   }
   var dl = el("d-dl");
   if(dl) dl.addEventListener("click", function(){
-    if(p.url && p.url !== "#"){ bumpDownloads(); window.open(p.url, "_blank", "noopener"); }
+    var dlUrl = safeHttpUrl(p.url);
+    if(dlUrl){ bumpDownloads(); window.open(dlUrl, "_blank", "noopener"); }
   });
   var dr = el("d-report");
   if(dr) dr.addEventListener("click", function(){
@@ -2951,7 +2968,7 @@ function renderComments(rows){
       if(c.author_id && !mentionCandidates.some(function(x){ return String(x.id) === String(c.author_id); })){
         mentionCandidates.push({ id: c.author_id, name: nm });
       }
-      var av = pf.avatar ? '<img class="avatar" src="' + pf.avatar + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
+      var av = pf.avatar ? '<img class="avatar" src="' + escapeHtml(pf.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
       var mine = !!(sbUser && String(c.author_id) === String(sbUser.id));
       var acts = [];
       if(SB_ENABLED && sbUser) acts.push('<button class="c-act" data-reply="' + c.id + '" data-name="' + escapeHtml(nm) + '">回复</button>');

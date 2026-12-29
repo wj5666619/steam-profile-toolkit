@@ -158,6 +158,25 @@ class AnimTools(unittest.TestCase):
             with Image.open(out) as im2:
                 self.assertEqual(im2.size, (40, 30))
 
+    def test_seamless_loop_keeps_frame_count(self):
+        with tempfile.TemporaryDirectory() as folder:
+            src = Path(folder) / "src.gif"
+            _make_gif(src, ["blue", "red", "green", "yellow"], [40, 60, 80, 100])
+            out = Path(folder) / "loop.gif"
+            count = anim_tools.seamless_loop(src, out, overlap=0.25)
+            self.assertEqual(count, 4)
+            with Image.open(out) as im:
+                self.assertEqual(im.n_frames, 4)
+                self.assertEqual(im.size, (40, 30))
+
+    def test_seamless_loop_needs_three_frames(self):
+        with tempfile.TemporaryDirectory() as folder:
+            src = Path(folder) / "one.gif"
+            Image.new("RGB", (40, 30), "blue").save(src)
+            with self.assertRaises(ValueError):
+                anim_tools.seamless_loop(src, Path(folder) / "out.gif")
+
+
 class AvatarCrop(unittest.TestCase):
     def test_center_square_and_resize(self):
         with tempfile.TemporaryDirectory() as folder:

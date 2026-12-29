@@ -106,3 +106,48 @@ def render_showcase(lines, opts=None):
         )
         y += line_h
     return canvas
+
+
+def render_card(title, subtitle="", opts=None):
+    """卡片式展示图：圆角底板 + 顶部强调条 + 标题大字 + 副标小字。
+
+    opts 键：
+      width, height, bg(卡片底), accent(顶部条色), title_color, sub_color
+      title_size, sub_size, radius, padding, align
+    """
+    opts = opts or {}
+    width = int(opts.get("width", 600))
+    height = int(opts.get("height", 260))
+    bg = opts.get("bg", (24, 32, 44, 255))
+    accent = opts.get("accent", (90, 150, 255, 255))
+    title_color = opts.get("title_color", (240, 246, 252, 255))
+    sub_color = opts.get("sub_color", (170, 184, 198, 255))
+    title_size = int(opts.get("title_size", 44))
+    sub_size = int(opts.get("sub_size", 20))
+    radius = int(opts.get("radius", 24))
+    padding = int(opts.get("padding", 36))
+    align = opts.get("align", "center")
+
+    canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    draw.rounded_rectangle((0, 0, width - 1, height - 1), radius=radius, fill=bg)
+    # 顶部强调条：贴着圆角上沿画一条横条
+    bar_h = max(6, height // 14)
+    draw.rounded_rectangle((0, 0, width - 1, bar_h * 2), radius=radius, fill=accent)
+    draw.rectangle((0, bar_h, width, bar_h * 2), fill=accent)
+
+    anchor = _ALIGN_ANCHOR.get(align, "ma")
+    x = {"left": padding, "center": width / 2, "right": width - padding}[align]
+    title_font = _load_font(title_size, 0)
+    sub_font = _load_font(sub_size, 0)
+
+    has_sub = bool(subtitle)
+    title_h = title_size
+    sub_h = int(sub_size * 1.4) if has_sub else 0
+    total_h = title_h + (8 + sub_h if has_sub else 0)
+    y = (height - total_h) // 2
+    draw.text((x, y), title, font=title_font, anchor=anchor, fill=title_color)
+    if has_sub:
+        draw.text((x, y + title_h + 8), subtitle, font=sub_font,
+                  anchor=anchor, fill=sub_color)
+    return canvas

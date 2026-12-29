@@ -17,6 +17,8 @@ from PySide6.QtGui import (
     QColor,
     QImage,
     QPen,
+    QShortcut,
+    QKeySequence,
 )
 from PySide6.QtWidgets import (
     QWidget,
@@ -184,6 +186,8 @@ class Canvas(QWidget):
         self.drag = None
         # 当前吸附到的居中辅助线：(竖直中线, 水平中线)，拖拽时更新
         self.snap = (False, False)
+        # 画布视图缩放倍率（仅影响预览，不改图层几何）；Ctrl+滚轮缩放，Ctrl+0 复位
+        self.view_zoom = 1.0
         self.setMinimumSize(220, 200)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
@@ -200,7 +204,7 @@ class Canvas(QWidget):
         w, h = d["w"], d["h"]
         home = e.home.isChecked()
         W, H = (1000, h + 240) if home else (w, h)
-        self.k = k = min((self.width() - 28) / W, (self.height() - 28) / H)
+        self.k = k = min((self.width() - 28) / W, (self.height() - 28) / H) * self.view_zoom
         self.x = (self.width() - W * k) / 2 + (35 * k if home else 0)
         self.y = (self.height() - H * k) / 2 + (180 * k if home else 0)
         with QPainter(self) as p:
@@ -411,6 +415,16 @@ class Canvas(QWidget):
 
     def wheelEvent(self, event):
         e = self.e
+        # Ctrl+滚轮：画布视图缩放（区别于普通滚轮的图层缩放）；Ctrl+0 在编辑器里复位
+        if event.modifiers() & Qt.ControlModifier:
+            if not event.angleDelta().y():
+                event.ignore()
+                return
+            step = 1.1 if event.angleDelta().y() > 0 else 1 / 1.1
+            self.view_zoom = max(0.3, min(4.0, self.view_zoom * step))
+            self.update()
+            event.accept()
+            return
         if custom_base(e.current) and not e.home.isChecked() and event.angleDelta().y():
             e.pause()
             e.fields["zoom"].stepBy(5 if event.angleDelta().y()>0 else -5)
@@ -587,6 +601,9 @@ class TemplateEditor(AuthorTools, QWidget):
         self.info = QLabel()
         center.addLayout(row(self.info, None, self.home))
         self.canvas = Canvas(self)
+        self._zoom_reset = QShortcut(QKeySequence("Ctrl+0"), self)
+        self._zoom_reset.setContext(Qt.ApplicationShortcut)
+        self._zoom_reset.activated.connect(self.reset_view_zoom)
         self.pick_on_canvas = QPushButton("＋  选择你的素材",self.canvas)
         self.pick_on_canvas.setStyleSheet("QPushButton{background:#153957;color:#e0f7ff;border:1px solid #77cbf8;border-radius:9px;font-weight:bold;} QPushButton:hover{background:#206da2;}")
         self.pick_on_canvas.setFixedSize(164,42)
@@ -1562,6 +1579,51 @@ class TemplateEditor(AuthorTools, QWidget):
         self.refresh()
         self.history.record()
         self.status.setText("图层已删除 · Ctrl+Z 可撤销")
+
+    # ---------- 图层右键菜单：排序 / 显隐 / 锁定 ----------
+    def _move_layer_row(self, target):
+        """把当前图层在列表中移动到目标行；直接重排数据后刷新，
+        避免部分 Qt 版本对相邻 moveRow 拒绝（拖拽排序链路仍走 rowsMoved）。"""
+        if self.use_mode or not self.current:
+            return
+        n = len(self.items)
+        target = max(0, min(n - 1, target))
+        r = self.layers.currentRow()
+        if n < 2 or target == r:
+            return
+        moved = self.items.pop(r)
+        self.items.insert(target, moved)
+        self.doc["layers"][:] = reversed(self.items)
+        self.refresh()
+        self.focus_layer(moved)
+        self.history.record()
+
+    def layer_move_up(self):
+        self._move_layer_row(self.layers.currentRow() - 1)
+
+    def layer_move_down(self):
+        self._move_layer_row(self.layers.currentRow() + 1)
+
+    def layer_bring_front(self):
+        self._move_layer_row(0)
+
+    def layer_send_back(self):
+        self._move_layer_row(self.layers.count() - 1)
+
+    def layer_toggle_visible(self):
+        if not self.current or self.use_mode:
+            return
+        self.fields["visible"].setChecked(not self.current["visible"])
+
+    def layer_toggle_locked(self):
+        if not self.current or self.use_mode:
+            return
+        self.fields["locked"].setChecked(not self.current["locked"])
+
+    def reset_view_zoom(self):
+        """Ctrl+0：画布视图缩放回到 100%。"""
+        self.canvas.view_zoom = 1.0
+        self.canvas.update()
 
     def reordered(self, parent, first, last, dest, row):
         if self.busy:

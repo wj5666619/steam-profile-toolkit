@@ -45,6 +45,31 @@ from wj5666619.ui.widgets.ascii_tool import AsciiToolWidget
 from wj5666619.ui.widgets.duotone_tool import DuotoneToolWidget
 from wj5666619.ui.widgets.bg_tool import BackgroundToolWidget
 from wj5666619.ui.widgets.join_tool import JoinToolWidget
+from wj5666619.ui.widgets.adjust_tool import AdjustToolWidget
+from wj5666619.ui.widgets.trim_tool import TrimToolWidget
+from wj5666619.ui.widgets.circle_tool import CircleToolWidget
+from wj5666619.ui.widgets.preset_tool import PresetToolWidget
+from wj5666619.ui.widgets.grain_tool import GrainToolWidget
+from wj5666619.ui.widgets.collage_tool import CollageToolWidget
+from wj5666619.ui.widgets.expand_tool import ExpandToolWidget
+from wj5666619.ui.widgets.posterize_tool import PosterizeToolWidget
+from wj5666619.ui.widgets.scheme_tool import SchemeToolWidget
+from wj5666619.ui.widgets.icon_pack_tool import IconPackToolWidget
+from wj5666619.ui.widgets.contact_sheet_tool import ContactSheetToolWidget
+from wj5666619.ui.widgets.outline_tool import OutlineToolWidget
+from wj5666619.ui.widgets.grid_tool import GridToolWidget
+from wj5666619.ui.widgets.chroma_tool import ChromaToolWidget
+from wj5666619.ui.widgets.shadow_tool import ShadowToolWidget
+from wj5666619.ui.widgets.symmetry_tool import SymmetryToolWidget
+from wj5666619.ui.widgets.feather_tool import FeatherToolWidget
+from wj5666619.ui.widgets.pixelate_tool import PixelateToolWidget
+from wj5666619.ui.widgets.sepia_tool import SepiaToolWidget
+from wj5666619.ui.widgets.vignette_tool import VignetteToolWidget
+from wj5666619.ui.widgets.grayscale_tool import GrayscaleToolWidget
+from wj5666619.ui.widgets.video_effect_tool import VideoEffectToolWidget
+from wj5666619.ui.widgets.filter_preset_tool import FilterPresetToolWidget
+from wj5666619.ui.widgets.seamless_tile_tool import SeamlessTileToolWidget
+from wj5666619.ui.widgets.text_style_tool import TextStyleToolWidget
 from wj5666619.jobs.guide_job import GuideFramesWorker
 from wj5666619.media.image.gif import gif_size_frames_safe
 from wj5666619.media.image.gif import quint_apply_steam_suffix
@@ -133,6 +158,81 @@ class GuidePageMixin:
             "拼接", "两张图左右并排或上下排列，居中对齐并可选间距底色",
             lambda: self._show_tool(self.join_tool))
         self.studio_menu.add_choice(
+            "图像调节", "滑杆调亮度 / 对比 / 饱和 / 锐度 / 色相 / 模糊，实时预览导出",
+            lambda: self._show_tool(self.adjust_tool))
+        self.studio_menu.add_choice(
+            "自动裁边", "去除四周透明或纯色背景边距，可选背景色与容差",
+            lambda: self._show_tool(self.trim_tool))
+        self.studio_menu.add_choice(
+            "圆形头像", "套正圆或椭圆遮罩导出透明底 PNG，可选 64 / 184 / 512 边长",
+            lambda: self._show_tool(self.circle_tool))
+        self.studio_menu.add_choice(
+            "规格裁切", "按 Steam 主页标准画幅（头像 / 封面 / 胶囊 / 背景 / 图标）cover 居中导出",
+            lambda: self._show_tool(self.preset_tool))
+        self.studio_menu.add_choice(
+            "胶片颗粒", "叠加亮度或彩色噪点，强度可调，模拟胶片质感后导出 PNG",
+            lambda: self._show_tool(self.grain_tool))
+        self.studio_menu.add_choice(
+            "多图拼版", "多张图按网格 / 横排 / 竖排 / 长条排成一张拼图，间距与底色可调",
+            lambda: self._show_tool(self.collage_tool))
+        self.studio_menu.add_choice(
+            "画布扩展", "给图片四周加统一边距，纯色或透明底，扩到所需画幅",
+            lambda: self._show_tool(self.expand_tool))
+        self.studio_menu.add_choice(
+            "色阶处理", "色调分离量化色阶，或按阈值转成透明底黑白剪影",
+            lambda: self._show_tool(self.posterize_tool))
+        self.studio_menu.add_choice(
+            "配色生成", "由基色生成互补 / 邻近 / 三色 / 四色 / 单色配色，复制 HEX 或导出色卡",
+            lambda: self._show_tool(self.scheme_tool))
+        self.studio_menu.add_choice(
+            "图标打包", "一张图导出 16–256 多尺寸 PNG 并打成 ZIP，便于多端复用",
+            lambda: self._show_tool(self.icon_pack_tool))
+        self.studio_menu.add_choice(
+            "联系表", "多张图缩略成网格并标注序号，一键导出对照总览图",
+            lambda: self._show_tool(self.contact_sheet_tool))
+        self.studio_menu.add_choice(
+            "贴纸描边", "沿轮廓向外膨胀一圈纯色描边，卡通贴纸 / 头像轮廓效果",
+            lambda: self._show_tool(self.outline_tool))
+        self.studio_menu.add_choice(
+            "参考网格", "在图上叠加可选间距与透明度的横竖参考线，便于对齐构图",
+            lambda: self._show_tool(self.grid_tool))
+        self.studio_menu.add_choice(
+            "色度键去背", "按颜色容差把纯色背景转透明，容差与柔边可调",
+            lambda: self._show_tool(self.chroma_tool))
+        self.studio_menu.add_choice(
+            "投影阴影", "给贴纸 / 头像加偏移、模糊、半透明的悬浮阴影",
+            lambda: self._show_tool(self.shadow_tool))
+        self.studio_menu.add_choice(
+            "镜像对称", "左右 / 上下 / 四向镜像拼成对称壁纸或头像",
+            lambda: self._show_tool(self.symmetry_tool))
+        self.studio_menu.add_choice(
+            "柔边羽化", "图片四边向内渐隐成透明，做柔边头像或卡片",
+            lambda: self._show_tool(self.feather_tool))
+        self.studio_menu.add_choice(
+            "像素化", "缩小再放大成色块马赛克，复古 / 像素风效果",
+            lambda: self._show_tool(self.pixelate_tool))
+        self.studio_menu.add_choice(
+            "棕褐色调", "复古棕褐滤镜，强度可调",
+            lambda: self._show_tool(self.sepia_tool))
+        self.studio_menu.add_choice(
+            "暗角", "四周压暗、中心提亮的氛围遮罩，强度与范围可调",
+            lambda: self._show_tool(self.vignette_tool))
+        self.studio_menu.add_choice(
+            "灰度去色", "把图片转成灰度，去色强度可调",
+            lambda: self._show_tool(self.grayscale_tool))
+        self.studio_menu.add_choice(
+            "视频动效", "倒放 / 变速 / 淡入淡出 / 推拉缩放，导出 MP4 · WebM · GIF",
+            lambda: self._show_tool(self.video_effect_tool))
+        self.studio_menu.add_choice(
+            "滤镜预设", "一键套用暖棕 / 赛博 / 黑白 / 粉彩等成套氛围 look",
+            lambda: self._show_tool(self.filter_preset_tool))
+        self.studio_menu.add_choice(
+            "无缝瓷砖", "把小图处理成可循环平铺的纹理，边缘无接缝",
+            lambda: self._show_tool(self.seamless_tile_tool))
+        self.studio_menu.add_choice(
+            "文字样式", "描边 / 阴影 / 发光 / 渐变字，多行排版导出图片",
+            lambda: self._show_tool(self.text_style_tool))
+        self.studio_menu.add_choice(
             "作品商店", "在浏览器中浏览大家的主页成品、模板与背景",
             lambda: self.open_website("#works"))
         self.studio_stack.addWidget(self.studio_menu)
@@ -154,6 +254,31 @@ class GuidePageMixin:
         self.duotone_tool = DuotoneToolWidget()
         self.bg_tool = BackgroundToolWidget()
         self.join_tool = JoinToolWidget()
+        self.adjust_tool = AdjustToolWidget()
+        self.trim_tool = TrimToolWidget()
+        self.circle_tool = CircleToolWidget()
+        self.preset_tool = PresetToolWidget()
+        self.grain_tool = GrainToolWidget()
+        self.collage_tool = CollageToolWidget()
+        self.expand_tool = ExpandToolWidget()
+        self.posterize_tool = PosterizeToolWidget()
+        self.scheme_tool = SchemeToolWidget()
+        self.icon_pack_tool = IconPackToolWidget()
+        self.contact_sheet_tool = ContactSheetToolWidget()
+        self.outline_tool = OutlineToolWidget()
+        self.grid_tool = GridToolWidget()
+        self.chroma_tool = ChromaToolWidget()
+        self.shadow_tool = ShadowToolWidget()
+        self.symmetry_tool = SymmetryToolWidget()
+        self.feather_tool = FeatherToolWidget()
+        self.pixelate_tool = PixelateToolWidget()
+        self.sepia_tool = SepiaToolWidget()
+        self.vignette_tool = VignetteToolWidget()
+        self.grayscale_tool = GrayscaleToolWidget()
+        self.video_effect_tool = VideoEffectToolWidget()
+        self.filter_preset_tool = FilterPresetToolWidget()
+        self.seamless_tile_tool = SeamlessTileToolWidget()
+        self.text_style_tool = TextStyleToolWidget()
         self.studio_stack.addWidget(self.fonts_tool)
         self.studio_stack.addWidget(self.showcase_tool)
         self.studio_stack.addWidget(self.dotart_tool)
@@ -170,6 +295,31 @@ class GuidePageMixin:
         self.studio_stack.addWidget(self.duotone_tool)
         self.studio_stack.addWidget(self.bg_tool)
         self.studio_stack.addWidget(self.join_tool)
+        self.studio_stack.addWidget(self.adjust_tool)
+        self.studio_stack.addWidget(self.trim_tool)
+        self.studio_stack.addWidget(self.circle_tool)
+        self.studio_stack.addWidget(self.preset_tool)
+        self.studio_stack.addWidget(self.grain_tool)
+        self.studio_stack.addWidget(self.collage_tool)
+        self.studio_stack.addWidget(self.expand_tool)
+        self.studio_stack.addWidget(self.posterize_tool)
+        self.studio_stack.addWidget(self.scheme_tool)
+        self.studio_stack.addWidget(self.icon_pack_tool)
+        self.studio_stack.addWidget(self.contact_sheet_tool)
+        self.studio_stack.addWidget(self.outline_tool)
+        self.studio_stack.addWidget(self.grid_tool)
+        self.studio_stack.addWidget(self.chroma_tool)
+        self.studio_stack.addWidget(self.shadow_tool)
+        self.studio_stack.addWidget(self.symmetry_tool)
+        self.studio_stack.addWidget(self.feather_tool)
+        self.studio_stack.addWidget(self.pixelate_tool)
+        self.studio_stack.addWidget(self.sepia_tool)
+        self.studio_stack.addWidget(self.vignette_tool)
+        self.studio_stack.addWidget(self.grayscale_tool)
+        self.studio_stack.addWidget(self.video_effect_tool)
+        self.studio_stack.addWidget(self.filter_preset_tool)
+        self.studio_stack.addWidget(self.seamless_tile_tool)
+        self.studio_stack.addWidget(self.text_style_tool)
         self.studio_stack.currentChanged.connect(self._sync_studio_preview)
         return self.studio_stack
 

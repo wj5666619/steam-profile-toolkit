@@ -168,6 +168,7 @@ class GifPageMixin:
         self.anim_mode.addItem("纯倒放（帧序反转）", "reverse")
         self.anim_mode.addItem("水平镜像（左右翻转）", "mirror_h")
         self.anim_mode.addItem("垂直镜像（上下翻转）", "mirror_v")
+        self.anim_mode.addItem("无缝循环（首尾淡化衔接）", "seamless")
         al.addWidget(self.anim_mode)
         speed_row = QHBoxLayout()
         speed_row.addWidget(QLabel("倍速"))
@@ -178,6 +179,15 @@ class GifPageMixin:
         self.anim_factor.setSuffix(" ×")
         speed_row.addWidget(self.anim_factor)
         al.addLayout(speed_row)
+        overlap_row = QHBoxLayout()
+        overlap_row.addWidget(QLabel("淡化比例"))
+        self.anim_overlap = QDoubleSpinBox()
+        self.anim_overlap.setRange(0.1, 0.5)
+        self.anim_overlap.setSingleStep(0.05)
+        self.anim_overlap.setValue(0.2)
+        self.anim_overlap.setSuffix("")
+        overlap_row.addWidget(self.anim_overlap)
+        al.addLayout(overlap_row)
         self.btn_anim_start = QPushButton("应用到选中 GIF")
         self.btn_anim_start.setProperty("role", "primary")
         self.btn_anim_start.clicked.connect(self.run_anim_tool)
@@ -189,8 +199,10 @@ class GifPageMixin:
 
         def _on_anim_mode_changed():
             self.anim_factor.setEnabled(self.anim_mode.currentData() == "speed")
+            self.anim_overlap.setEnabled(self.anim_mode.currentData() == "seamless")
         self.anim_mode.currentIndexChanged.connect(_on_anim_mode_changed)
         self.anim_factor.setEnabled(False)
+        self.anim_overlap.setEnabled(False)
         self.anim_worker = None
         self.merge_worker = None
         rl.addWidget(anim_group)
@@ -391,7 +403,8 @@ class GifPageMixin:
         self.btn_anim_start.setEnabled(False)
         self.anim_worker = AnimToolWorker(
             src, outdir, self.anim_mode.currentData(),
-            self.anim_factor.value(), self.colors_spin.value())
+            self.anim_factor.value(), self.colors_spin.value(),
+            overlap=self.anim_overlap.value())
         self.anim_worker.log_sig.connect(self.gif_log_append)
         self.anim_worker.done_sig.connect(self.anim_finished)
         self.anim_worker.start()
@@ -399,6 +412,7 @@ class GifPageMixin:
     def anim_finished(self, out, err):
         self.anim_mode.setEnabled(True)
         self.anim_factor.setEnabled(self.anim_mode.currentData() == "speed")
+        self.anim_overlap.setEnabled(self.anim_mode.currentData() == "seamless")
         self.btn_anim_start.setEnabled(bool(self.gif_paths))
         if err:
             self.gif_log_append("动画工具失败：" + err)

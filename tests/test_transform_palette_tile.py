@@ -4,7 +4,9 @@ from PIL import Image
 
 from wj5666619.media.image.transform import apply_transform
 from wj5666619.media.image.tile import tile_image
-from wj5666619.media.image.palette import extract_colors, make_swatch, hex_of
+from wj5666619.media.image.palette import (
+    extract_colors, make_swatch, hex_of, recommended_background,
+)
 
 
 class TransformTests(unittest.TestCase):
@@ -54,6 +56,17 @@ class PaletteTests(unittest.TestCase):
         swatch = make_swatch(colors)
         self.assertEqual(swatch.width, len(colors) * 90 + (len(colors) + 1) * 12)
         self.assertEqual(swatch.mode, "RGBA")
+
+    def test_recommended_background(self):
+        im = Image.new("RGBA", (60, 60), (20, 120, 200, 255))
+        for direction in ("vertical", "horizontal", "diagonal"):
+            with self.subTest(direction=direction):
+                bg = recommended_background(im, size=(40, 30), direction=direction)
+                self.assertEqual(bg.size, (40, 30))
+                self.assertEqual(bg.mode, "RGBA")
+                # 暗端与亮端都不透明
+                self.assertGreater(bg.getpixel((2, 2))[3], 0)
+                self.assertGreater(bg.getpixel((38, 27))[3], 0)
 
 
 if __name__ == "__main__":

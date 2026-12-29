@@ -64,6 +64,18 @@ class ShowcaseTests(unittest.TestCase):
                 im = text_showcase.render_showcase(["ab"], {"width": 300, "height": 100, "align": align})
                 self.assertEqual(im.size, (300, 100))
 
+    def test_card_render(self):
+        im = text_showcase.render_card("SteamCanvas", "在线 · 收集成就",
+                                       {"width": 600, "height": 260})
+        self.assertEqual(im.size, (600, 260))
+        self.assertEqual(im.mode, "RGBA")
+        # 卡片底不透明，角部被填充
+        self.assertGreater(im.getpixel((10, 10))[3], 0)
+
+    def test_card_without_subtitle(self):
+        im = text_showcase.render_card("标题", "", {"width": 400, "height": 180})
+        self.assertEqual(im.size, (400, 180))
+
 
 class DotArtTests(unittest.TestCase):
     def test_new_grid_empty(self):

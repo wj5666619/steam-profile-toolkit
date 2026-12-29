@@ -23,8 +23,12 @@ from PySide6.QtWidgets import (
 
 from wj5666619.common.net import describe
 from wj5666619.common.paths import unique_path
-from wj5666619.media.image.palette import extract_colors, hex_of, make_swatch
+from wj5666619.media.image.palette import (
+    extract_colors, hex_of, make_swatch, recommended_background,
+)
 from wj5666619.ui.paths import saved_output_dir, remember_output_dir
+
+_DIRS = (("对角", "diagonal"), ("垂直", "vertical"), ("水平", "horizontal"))
 
 
 class PaletteToolWidget(QWidget):
@@ -57,6 +61,16 @@ class PaletteToolWidget(QWidget):
         self.btn_export.setProperty("role", "primary")
         self.btn_export.clicked.connect(self._export)
         ll.addWidget(self.btn_export)
+
+        ll.addWidget(QLabel("背景渐变方向"))
+        self.dir_combo = QComboBox()
+        for name, key in _DIRS:
+            self.dir_combo.addItem(name, key)
+        ll.addWidget(self.dir_combo)
+
+        self.btn_bg = QPushButton("导出主色背景 PNG")
+        self.btn_bg.clicked.connect(self._export_bg)
+        ll.addWidget(self.btn_bg)
         ll.addStretch(1)
         root.addWidget(left, 1)
 
@@ -130,5 +144,27 @@ class PaletteToolWidget(QWidget):
             from wj5666619.common import export_history
             export_history.record("PNG", "配色提取", path)
             QMessageBox.information(self, "导出完成", "配色卡已保存。")
+        except Exception as error:
+            QMessageBox.warning(self, "导出失败", describe(error))
+
+    def _export_bg(self):
+        if self._source is None:
+            QMessageBox.warning(self, "导出失败", "请先选择图片。")
+            return
+        out_dir = saved_output_dir()
+        stem = os.path.splitext(os.path.basename(self.src_path))[0] or "palette"
+        path = unique_path(os.path.join(out_dir, f"{stem}_bg.png"))
+        path, _ = QFileDialog.getSaveFileName(self, "导出主色背景", path, "PNG (*.png)")
+        if not path:
+            return
+        try:
+            bg = recommended_background(
+                self._source, size=(1920, 1080),
+                direction=self.dir_combo.currentData())
+            bg.save(path)
+            remember_output_dir(os.path.dirname(path))
+            from wj5666619.common import export_history
+            export_history.record("PNG", "主色背景", path)
+            QMessageBox.information(self, "导出完成", "主色渐变背景已保存。")
         except Exception as error:
             QMessageBox.warning(self, "导出失败", describe(error))

@@ -184,6 +184,11 @@ class ShowcaseToolWidget(QWidget):
         ll.addLayout(opts)
 
         opts2 = QHBoxLayout()
+        opts2.addWidget(QLabel("版式"))
+        self.combo_layout = QComboBox()
+        self.combo_layout.addItems(["纯文字", "卡片"])
+        self.combo_layout.currentIndexChanged.connect(self._render)
+        opts2.addWidget(self.combo_layout)
         opts2.addWidget(QLabel("对齐"))
         self.combo_align = QComboBox()
         self.combo_align.addItems(["居中", "左对齐", "右对齐"])
@@ -259,7 +264,19 @@ class ShowcaseToolWidget(QWidget):
         return ["center", "left", "right"][self.combo_align.currentIndex()]
 
     def _render(self):
-        lines = [ln for ln in self.lines.toPlainText().splitlines()]
+        raw = [ln for ln in self.lines.toPlainText().splitlines()]
+        if self.combo_layout.currentIndex() == 1:
+            title = raw[0] if raw else ""
+            subtitle = "\n".join(raw[1:])
+            self._im = text_showcase.render_card(
+                title, subtitle,
+                {"width": self.sp_w.value(), "height": self.sp_h.value(),
+                 "bg": None if self.chk_transparent.isChecked() else self.btn_bg_color._rgba,
+                 "title_color": self.btn_text_color._rgba,
+                 "align": self._align_key()})
+            self.preview.setPixmap(_to_pixmap(self._im, 380))
+            return
+        lines = raw
         opts = {
             "width": self.sp_w.value(),
             "height": self.sp_h.value(),

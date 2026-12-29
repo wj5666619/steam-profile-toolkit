@@ -6,7 +6,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PIL import Image
 
-from wj5666619.media.image.collage import LAYOUTS, layout_cells, compose
+from wj5666619.media.image.collage import (
+    LAYOUTS,
+    layout_cells,
+    compose,
+    square_compose,
+    square_size,
+)
 from wj5666619.media.image.template import bio_preset, validate
 
 
@@ -53,6 +59,19 @@ class CollageTests(unittest.TestCase):
     def test_bad_layout_raises(self):
         with self.assertRaises(ValueError):
             compose(self.frames, layout="diagonal", size=(630, 720))
+
+    def test_square_wall_size(self):
+        # 5 张、每行 4 格 → 两行；格位 150，间距 8
+        w, h = square_size(5, 150, cols=4, gap=8)
+        self.assertEqual(w, 4 * 150 + 3 * 8)
+        self.assertEqual(h, 2 * 150 + 1 * 8)
+        out = square_compose(self.frames, cell=150, cols=4, gap=8)
+        self.assertEqual(out.size, (w, h))
+        self.assertEqual(out.mode, "RGBA")
+
+    def test_square_wall_empty_raises(self):
+        with self.assertRaises(ValueError):
+            square_compose([], cols=4)
 
 
 class BioPresetTests(unittest.TestCase):

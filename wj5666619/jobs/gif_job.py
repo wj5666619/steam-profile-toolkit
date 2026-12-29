@@ -179,15 +179,16 @@ class AnimToolWorker(QThread):
     log_sig = Signal(str)
     done_sig = Signal(str, str)   # (产物路径或目录, 错误文本)
 
-    MODES = ("boomerang", "speed", "extract", "reverse", "mirror_h", "mirror_v")
+    MODES = ("boomerang", "speed", "extract", "reverse", "mirror_h", "mirror_v", "seamless")
 
-    def __init__(self, src, outdir, mode, factor=1.0, colors=256):
+    def __init__(self, src, outdir, mode, factor=1.0, colors=256, overlap=0.2):
         super().__init__()
         self.src = src
         self.outdir = outdir
         self.mode = mode
         self.factor = factor
         self.colors = colors
+        self.overlap = overlap
         self._cancelled = False
 
     def cancel(self):
@@ -214,6 +215,12 @@ class AnimToolWorker(QThread):
                 count = anim_tools.reverse_gif(self.src, out,
                                                cancelled=self._cancelled, colors=self.colors)
                 self.log_sig.emit(f"倒放完成 · {count} 帧 · {out}")
+            elif self.mode == "seamless":
+                out = unique_path(os.path.join(self.outdir, f"{stem}_loop.gif"))
+                count = anim_tools.seamless_loop(self.src, out, self.overlap,
+                                                 cancelled=self._cancelled,
+                                                 colors=self.colors)
+                self.log_sig.emit(f"无缝循环完成 · {count} 帧 · {out}")
             elif self.mode in ("mirror_h", "mirror_v"):
                 direction = "horizontal" if self.mode == "mirror_h" else "vertical"
                 suffix = "mirror_h" if self.mode == "mirror_h" else "mirror_v"

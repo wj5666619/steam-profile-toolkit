@@ -2,7 +2,7 @@
 
 from PySide6.QtCore import Qt, QSize, QRectF, QPointF
 from PySide6.QtGui import QPen, QImage, QColor, QPainter, QPainterPath
-from PySide6.QtWidgets import QListWidget, QStyledItemDelegate, QStyle
+from PySide6.QtWidgets import QListWidget, QStyledItemDelegate, QStyle, QMenu
 from PIL import Image, ImageOps
 from wj5666619.jobs.template_job import render_text
 
@@ -227,3 +227,54 @@ class LayerList(QListWidget):
             return
         if part != "chain" and part != "eye":
             super().mouseDoubleClickEvent(event)
+
+    def contextMenuEvent(self, event):
+        e = self.editor
+        item = self.itemAt(event.pos())
+        if item is None:
+            event.ignore()
+            return
+        self.setCurrentItem(item)
+        if e.current is None:
+            event.ignore()
+            return
+        n, r = self.count(), self.currentRow()
+        use = e.use_mode
+        menu = QMenu(self)
+        a_copy = menu.addAction("复制图层")
+        a_del = menu.addAction("删除图层")
+        menu.addSeparator()
+        a_up = menu.addAction("上移一层")
+        a_down = menu.addAction("下移一层")
+        a_front = menu.addAction("置顶")
+        a_back = menu.addAction("置底")
+        menu.addSeparator()
+        a_vis = menu.addAction("隐藏图层" if e.current["visible"] else "显示图层")
+        a_lock = menu.addAction("解锁图层" if e.current["locked"] else "锁定图层")
+
+        a_copy.setEnabled(not use)
+        a_del.setEnabled(not use)
+        a_up.setEnabled(not use and r > 0)
+        a_down.setEnabled(not use and r < n - 1)
+        a_front.setEnabled(not use and r > 0)
+        a_back.setEnabled(not use and r < n - 1)
+        a_vis.setEnabled(not use)
+        a_lock.setEnabled(not use)
+
+        chosen = menu.exec(event.globalPos())
+        if chosen is a_copy:
+            e.duplicate()
+        elif chosen is a_del:
+            e.remove()
+        elif chosen is a_up:
+            e.layer_move_up()
+        elif chosen is a_down:
+            e.layer_move_down()
+        elif chosen is a_front:
+            e.layer_bring_front()
+        elif chosen is a_back:
+            e.layer_send_back()
+        elif chosen is a_vis:
+            e.layer_toggle_visible()
+        elif chosen is a_lock:
+            e.layer_toggle_locked()

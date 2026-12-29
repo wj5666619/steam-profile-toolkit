@@ -546,6 +546,63 @@ class Studio(unittest.TestCase):
         c.mouseReleaseEvent(QMouseEvent(QEvent.MouseButtonRelease, q, q, Qt.LeftButton, Qt.NoButton, Qt.NoModifier, QPointingDevice.primaryPointingDevice()))
         self.assertEqual(c.snap, (False, False))
 
+    def test_layer_menu_reorder_and_view_zoom(self):
+        """B 档：图层右键排序（上移/置顶/置底）、显隐/锁定切换、Ctrl+滚轮视图缩放。"""
+        from PySide6.QtCore import Qt, QPoint
+        from PySide6.QtGui import QWheelEvent
+
+        e = self.e
+        e.create()
+        e.add_blank_layer()
+        e.add_blank_layer()
+        e.add_blank_layer()
+        for i, l in enumerate(e.items):
+            l["name"] = f"L{i}"
+        e.refresh()
+        refs = list(e.items)
+
+        # 当前层下移一行
+        e.layers.setCurrentRow(0)
+        e.layer_move_down()
+        self.assertIs(e.items[0], refs[1])
+        self.assertIs(e.items[1], refs[0])
+        # 置顶
+        e.layer_bring_front()
+        self.assertIs(e.items[0], refs[0])
+        # 置底
+        e.layer_send_back()
+        self.assertIs(e.items[-1], refs[0])
+
+        # 显隐 / 锁定切换
+        e.layers.setCurrentRow(0)
+        e.layer_toggle_visible()
+        self.assertFalse(e.current["visible"])
+        e.layer_toggle_locked()
+        self.assertTrue(e.current["locked"])
+
+        # 视图缩放：Ctrl+滚轮改变倍率，普通滚轮不动倍率，Ctrl+0 复位
+        c = e.canvas
+        c.repaint()
+        self.app.processEvents()
+
+        def wheel(ctrl, dy):
+            p = c.rect().center()
+            ev = QWheelEvent(
+                p, p, QPoint(), QPoint(0, dy), Qt.NoButton,
+                Qt.ControlModifier if ctrl else Qt.NoModifier,
+                Qt.NoScrollPhase, False,
+            )
+            c.wheelEvent(ev)
+
+        wheel(True, 120)
+        self.assertGreater(c.view_zoom, 1.0)
+        wheel(False, 120)
+        z = c.view_zoom
+        wheel(False, -120)
+        self.assertAlmostEqual(c.view_zoom, z, places=3)
+        e.reset_view_zoom()
+        self.assertEqual(c.view_zoom, 1.0)
+
     def test_template_ui_rework(self):
         """模板类型下拉、模板库下拉、裁剪按钮、眼睛显隐、提示条位置。"""
         from unittest.mock import patch

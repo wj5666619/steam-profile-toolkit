@@ -10,7 +10,38 @@ from PIL import Image, ImageOps
 
 from wj5666619.media.geometry import grid_cells
 
-LAYOUTS = ("grid", "row", "column", "strip")
+LAYOUTS = ("grid", "row", "column", "strip", "squares")
+
+
+def square_size(count, cell, cols, gap=8):
+    """固定正方形格位的画布尺寸：(宽, 高)。"""
+    cols = max(1, int(cols))
+    rows = max(1, math.ceil(count / cols))
+    cell = int(cell)
+    gap = int(gap)
+    width = cols * cell + gap * (cols - 1)
+    height = rows * cell + gap * (rows - 1)
+    return width, height
+
+
+def square_compose(images, cell=150, cols=4, gap=8, background=(0, 0, 0, 0)):
+    """固定正方形小格多行拼版：每格 cell×cell，按 cols 换行，画布随格数自适应。
+
+    适用于工坊方格长条 / 图标墙；不把图拉伸到任意画布。返回 RGBA Image。
+    """
+    frames = [im.convert("RGBA") for im in images if im is not None]
+    if not frames:
+        raise ValueError("至少需要一张图片")
+    cols = max(1, int(cols))
+    cell = int(cell)
+    gap = int(gap)
+    width, height = square_size(len(frames), cell, cols, gap)
+    out = Image.new("RGBA", (width, height), background)
+    for i, im in enumerate(frames):
+        row, col = divmod(i, cols)
+        box = (col * (cell + gap), row * (cell + gap), cell, cell)
+        out.paste(_cover(im, box), (box[0], box[1]))
+    return out
 
 
 def layout_cells(count, layout, size, gap=8):

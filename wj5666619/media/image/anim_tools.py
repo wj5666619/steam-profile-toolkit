@@ -166,3 +166,28 @@ def mirror_gif(src, dest, direction="horizontal", cancelled=None, colors=256):
     _save_gif(out, dest, colors)
     return len(out)
 
+
+def seamless_loop(src, dest, overlap=0.2, cancelled=None, colors=256):
+    """首尾交叉淡化，让 GIF 循环时无明显接缝。
+
+    overlap 为参与淡化的首尾帧占比（0.1~0.5）。前若干帧与对应尾段帧按
+    线性 alpha 混合，使首帧衔接尾段；帧数与原片一致。返回帧数。
+    """
+    frames = read_frames(src, cancelled)
+    n = len(frames)
+    if n < 3:
+        raise ValueError("无缝循环至少需要 3 帧")
+    frames = _unify_canvas(frames)
+    k = max(1, min(n - 1, int(round(n * max(0.1, min(0.5, float(overlap)))))))
+    out = []
+    for i, (im, delay) in enumerate(frames):
+        if i < k:
+            tail = frames[n - k + i][0]
+            alpha = i / (k - 1) if k > 1 else 1.0
+            mixed = Image.blend(tail, im, alpha)
+            out.append((mixed, delay))
+        else:
+            out.append((im, delay))
+    _save_gif(out, dest, colors)
+    return len(out)
+

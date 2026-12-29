@@ -1,13 +1,14 @@
 {
-  "version": "2.2.9",
+  "version": "2.2.10",
   "date": "2026-12-29",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.9/SteamCanvas-2.2.9.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.9/SteamCanvas-2.2.9.exe",
-  "sha256": "1a0ce81ffee548f75292fde3f0563ac9280d423dc18da15ec5defe7fce24c534",
-  "size": 65865484,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.10/SteamCanvas-2.2.10.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.10/SteamCanvas-2.2.10.exe",
+  "sha256": "5add704094b9a20affca7ee57024d3a3eaaa92c7e533a07188fed006fdc3c2e2",
+  "size": 66025512,
   "kind": "exe",
   "changelog": [
-    "作图坊新增双色调、背景填充、两图拼接三项工具；GIF 往返循环/变速/逐帧导出、动画合并、边框相框等一批打磨；打包精简未引用的 QtSvg 与保险排除冗余依赖。"
+    "作图坊模板编辑器：Ctrl+滚轮缩放画布，Ctrl+0 复位视图。",
+    "图层右键菜单：复制、删除、上移/下移、置顶/置底、显隐与锁定。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

@@ -60,3 +60,35 @@ def make_swatch(colors, *, swatch=90, gap=12, label_h=26,
         draw.text((x + (swatch - tw) / 2, gap + swatch + 6), hexv,
                   font=font, fill=(220, 232, 245, 255))
     return out
+
+
+def _darken(rgb, factor=0.18):
+    return tuple(int(v * factor) for v in rgb[:3])
+
+
+def recommended_background(im, size=(1920, 1080), direction="diagonal"):
+    """从图片主色自动生成一张深色渐变背景（主页封面/底图用）。
+
+    取频次最高的主色作为亮端，压暗作为暗端；direction:
+    vertical / horizontal / diagonal。返回 RGBA Image。
+    """
+    colors = extract_colors(im, count=2)
+    if not colors:
+        raise ValueError("没有可提取的颜色")
+    base = colors[0]
+    bright = colors[1] if len(colors) > 1 else base
+    dark = _darken(base)
+    w, h = int(size[0]), int(size[1])
+    out = Image.new("RGBA", (w, h))
+    px = out.load()
+    for y in range(h):
+        for x in range(w):
+            if direction == "vertical":
+                t = y / max(1, h - 1)
+            elif direction == "horizontal":
+                t = x / max(1, w - 1)
+            else:
+                t = (x / max(1, w - 1) + y / max(1, h - 1)) / 2
+            c = tuple(int(dark[k] + (bright[k] - dark[k]) * t) for k in range(3))
+            px[x, y] = (*c, 255)
+    return out

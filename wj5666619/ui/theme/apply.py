@@ -237,6 +237,8 @@ QPushButton[role="tab"]:checked {
 /* 右上角头像：正圆 */
 QPushButton[role="avatar"] { border-radius: 20px; padding: 1px; background: %(veil)s; }
 QPushButton[role="avatar"]:hover { background: %(hover)s; border: 1px solid %(acc_edge)s; }
+/* 导航分组竖线 */
+QFrame[role="tabsep"] { background: %(edge)s; border: none; color: %(edge)s; max-width: 1px; }
 
 /* ---- 输入控件 ---- */
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QAbstractSpinBox,
@@ -252,7 +254,11 @@ QTextEdit, QPlainTextEdit, QListWidget {
 }
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus,
 QTextEdit:focus, QPlainTextEdit:focus { border: 1px solid %(acc_edge)s; }
-QLineEdit:disabled, QComboBox:disabled { color: %(muted)s; }
+QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover,
+QTextEdit:hover, QPlainTextEdit:hover { border: 1px solid %(edge2)s; }
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled,
+QDoubleSpinBox:disabled, QTextEdit:disabled, QPlainTextEdit:disabled,
+QListWidget:disabled { color: %(muted)s; }
 QComboBox::drop-down { border: none; width: 18px; }
 QComboBox QAbstractItemView {
     background: %(input_soft)s;

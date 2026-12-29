@@ -91,15 +91,52 @@ class EngineTests(unittest.TestCase):
         # 各滤镜默认/零强度不改动原图
         for kind, params in [("brightness", {"level": 100.0}),
                              ("contrast", {"level": 100.0}),
-                             ("tint", {"strength": 0.0})]:
+                             ("saturation", {"level": 100.0}),
+                             ("sharpness", {"level": 100.0}),
+                             ("vibrance", {"level": 100.0}),
+                             ("temperature", {"level": 0.0}),
+                             ("tint", {"strength": 0.0}),
+                             ("grayscale", {"level": 0.0}),
+                             ("invert", {"strength": 0.0}),
+                             ("vignette", {"strength": 0.0})]:
             clear = {"effects": add([], kind, params)}
             self.assertEqual(render.apply(image, clear, .5).im.tobytes(), image.tobytes())
         # 生效后保持尺寸与 RGBA，且像素发生变化
         for kind, params in [("brightness", {"level": 160.0}),
                              ("contrast", {"level": 160.0}),
-                             ("tint", {"strength": 60.0, "color": "#67d5ff"})]:
+                             ("saturation", {"level": 160.0}),
+                             ("sharpness", {"level": 160.0}),
+                             ("vibrance", {"level": 160.0}),
+                             ("temperature", {"level": 60.0}),
+                             ("tint", {"strength": 60.0, "color": "#67d5ff"}),
+                             ("grayscale", {"level": 100.0}),
+                             ("invert", {"strength": 60.0}),
+                             ("vignette", {"strength": 60.0}),
+                             ("pixelate", {"size": 8.0})]:
             eff = {"effects": add([], kind, params)}
             out = render.apply(image, eff, .5).im
             self.assertEqual(out.size, image.size)
             self.assertEqual(out.mode, "RGBA")
             self.assertNotEqual(out.tobytes(), image.tobytes())
+
+    def test_flip_mirror_alternates(self):
+        im = Image.new("RGBA", (64, 64), "navy")
+        im.paste("white", (0, 0, 24, 24))  # 白块在左上
+        layer = {"effects": add([], "flip")}
+        # 半周 oscillation 为负 → 镜像；另一侧不镜像
+        flipped = render.apply(im, layer, .375, total=5).im
+        normal = render.apply(im, layer, .125, total=5).im
+        # 原图白块贴左缘；镜像后白块贴右缘
+        self.assertNotEqual(im.tobytes(), flipped.tobytes())
+        self.assertEqual(im.tobytes(), normal.tobytes())
+        # 翻转结果尺寸/模式不变
+        self.assertEqual(flipped.size, im.size)
+        self.assertEqual(flipped.mode, "RGBA")
+
+    def test_bubble_particles_draw(self):
+        layer = {"w": 160, "h": 160, "x": 80, "y": 80,
+                 "effects": add([], "bubble")}
+        canvas = Image.new("RGBA", (160, 160), "navy")
+        self.assertTrue(render.draw_particles(canvas, layer, .3, total=5))
+        self.assertEqual(canvas.mode, "RGBA")
+        self.assertEqual(canvas.size, (160, 160))

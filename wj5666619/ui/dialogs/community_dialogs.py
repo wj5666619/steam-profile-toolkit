@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QTextEdit
 from PySide6.QtWidgets import QVBoxLayout
 from PySide6.QtWidgets import QWidget
 
+from wj5666619.common import i18n
 from wj5666619.common import moderation
 from wj5666619.jobs.community_job import CommunityActionWorker
 from wj5666619.services.community import client
@@ -41,7 +42,7 @@ class NotifDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("通知")
+        self.setWindowTitle(i18n.t("notif.title"))
         self.setWindowFlags(Qt.Dialog | Qt.WindowTitleHint | Qt.WindowSystemMenuHint |
                             Qt.WindowCloseButtonHint)
         self.resize(520, 460)
@@ -61,9 +62,9 @@ class NotifDialog(QDialog):
     def refresh(self):
         if not client.current_session():
             self.list.clear()
-            self.status.setText("未登录社区账号，暂无通知。")
+            self.status.setText(i18n.t("notif.empty.login"))
             return
-        self.status.setText("加载中…")
+        self.status.setText(i18n.t("notif.empty.loading"))
         self._run("notifications")
 
     def _run(self, action, **payload):
@@ -81,7 +82,7 @@ class NotifDialog(QDialog):
         self.list.clear()
         rows = rows or []
         if not rows:
-            self.status.setText("暂无通知。")
+            self.status.setText(i18n.t("notif.empty.none"))
             return
         self.status.setText("")
         for n in rows:

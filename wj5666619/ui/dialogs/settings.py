@@ -13,6 +13,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWidgets import QCheckBox
+from PySide6.QtWidgets import QComboBox
 from PySide6.QtWidgets import QDialog
 from PySide6.QtWidgets import QFileDialog
 from PySide6.QtWidgets import QFrame
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import QWidget
 
 from wj5666619.common import autostart
 from wj5666619.common import export_history
+from wj5666619.common import i18n
 from wj5666619.common import runtime
 from wj5666619.common.paths import app_root_dir
 from wj5666619.common.preference import get_bool, get_pref, set_pref
@@ -90,7 +92,9 @@ class SettingsDialog(QDialog):
         nav_lay.setContentsMargins(8, 8, 8, 8)
         self.nav = QListWidget()
         self.nav.setObjectName("navList")
-        self.nav.addItems(["主题", "偏好", "最近导出", "账号", "关于", "检查更新"])
+        self._nav_keys = ["set.theme", "set.prefs", "set.history",
+                          "set.account", "set.about", "set.update"]
+        self.nav.addItems([i18n.t(k) for k in self._nav_keys])
         self.nav.currentRowChanged.connect(self._select_page)
         nav_lay.addWidget(self.nav)
         root.addWidget(nav_panel)
@@ -119,6 +123,21 @@ class SettingsDialog(QDialog):
         if 0 <= row < self.pages.count():
             self.pages.setCurrentIndex(row)
 
+    def refresh_nav_lang(self):
+        """切换语言后重刷左侧导航标签。"""
+        for row, key in enumerate(self._nav_keys):
+            self.nav.item(row).setText(i18n.t(key))
+
+    def _on_lang_changed(self):
+        code = self.lang_combo.currentData()
+        if not code:
+            return
+        i18n.set_lang(code)
+        self.refresh_nav_lang()
+        parent = self.parent()
+        if hasattr(parent, "refresh_nav_lang"):
+            parent.refresh_nav_lang()
+
     # ------------------------------------------------------------ 主题页 ----
     def _build_theme_page(self):
         page = QWidget()
@@ -126,7 +145,7 @@ class SettingsDialog(QDialog):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setAlignment(Qt.AlignTop)
 
-        title = QLabel("主题")
+        title = QLabel(i18n.t("set.theme"))
         title.setStyleSheet("font-size:16pt; font-weight:bold;")
         lay.addWidget(title)
         desc = QLabel("选一个喜欢的配色，整个工具箱立即生效，下次启动也会记住。")
@@ -181,12 +200,27 @@ class SettingsDialog(QDialog):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setAlignment(Qt.AlignTop)
 
-        title = QLabel("偏好")
+        title = QLabel(i18n.t("set.prefs"))
         title.setStyleSheet("font-size:16pt; font-weight:bold;")
         lay.addWidget(title)
         desc = QLabel("常用行为与网络选项，改动即时保存，下次启动仍然生效。")
         desc.setStyleSheet("color:#8fa8bd;")
         lay.addWidget(desc)
+        lay.addSpacing(14)
+
+        # 语言
+        lay.addWidget(QLabel(i18n.t("prefs.lang")))
+        self.lang_combo = QComboBox()
+        self.lang_combo.blockSignals(True)
+        for code in i18n.available_langs():
+            self.lang_combo.addItem(i18n.LANG_NAMES[code], code)
+        self.lang_combo.setCurrentIndex(self.lang_combo.findData(i18n.current_lang()))
+        self.lang_combo.blockSignals(False)
+        self.lang_combo.currentIndexChanged.connect(self._on_lang_changed)
+        lay.addWidget(self.lang_combo)
+        lang_hint = QLabel(i18n.t("prefs.lang_hint"))
+        lang_hint.setStyleSheet("color:#8fa8bd; font-size:9pt;")
+        lay.addWidget(lang_hint)
         lay.addSpacing(14)
 
         # 开机自启
@@ -254,7 +288,7 @@ class SettingsDialog(QDialog):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setAlignment(Qt.AlignTop)
 
-        title = QLabel("最近导出")
+        title = QLabel(i18n.t("set.history"))
         title.setStyleSheet("font-size:16pt; font-weight:bold;")
         lay.addWidget(title)
         desc = QLabel("本机最近导出的作品，双击可打开所在目录；仅保存在这台设备上。")
@@ -379,7 +413,7 @@ class SettingsDialog(QDialog):
         page = QWidget()
         lay = QVBoxLayout(page)
 
-        title = QLabel("账号")
+        title = QLabel(i18n.t("set.account"))
         title.setProperty("title", True)
         lay.addWidget(title)
         desc = QLabel("登录 SteamCanvas 官网社区账号，同步你的头像到本工具。")
@@ -514,7 +548,7 @@ class SettingsDialog(QDialog):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setAlignment(Qt.AlignTop)
 
-        title = QLabel("检查更新")
+        title = QLabel(i18n.t("set.update"))
         title.setStyleSheet("font-size:16pt; font-weight:bold;")
         lay.addWidget(title)
 

@@ -5,6 +5,7 @@ import os
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog, QListWidget, QComboBox
+from PySide6.QtWidgets import QDoubleSpinBox
 from PySide6.QtWidgets import QGroupBox
 from PySide6.QtWidgets import QHBoxLayout
 from PySide6.QtWidgets import QLabel
@@ -22,7 +23,7 @@ from PySide6.QtWidgets import QWidget
 
 from wj5666619.common.format import human_size
 from wj5666619.common.formats import GIF_INPUT_EXTS
-from wj5666619.jobs.gif_job import BatchGifWorker
+from wj5666619.jobs.gif_job import BatchGifWorker, AnimToolWorker, MergeWorker
 
 from wj5666619.ui.widgets.fps import add_fps_controls
 from wj5666619.ui.paths import default_output_dir, saved_output_dir, remember_output_dir, resolve_output_dir
@@ -156,6 +157,43 @@ class GifPageMixin:
         tip.setWordWrap(True)
         tip.setStyleSheet("color:#888; font-size:9pt;")
         rl.addWidget(tip)
+
+        anim_group = QGroupBox("动画小工具")
+        al = QVBoxLayout(anim_group)
+        al.addWidget(QLabel("模式"))
+        self.anim_mode = QComboBox()
+        self.anim_mode.addItem("往返循环（正放 + 倒放）", "boomerang")
+        self.anim_mode.addItem("变速", "speed")
+        self.anim_mode.addItem("拆帧导出 PNG", "extract")
+        self.anim_mode.addItem("纯倒放（帧序反转）", "reverse")
+        self.anim_mode.addItem("水平镜像（左右翻转）", "mirror_h")
+        self.anim_mode.addItem("垂直镜像（上下翻转）", "mirror_v")
+        al.addWidget(self.anim_mode)
+        speed_row = QHBoxLayout()
+        speed_row.addWidget(QLabel("倍速"))
+        self.anim_factor = QDoubleSpinBox()
+        self.anim_factor.setRange(0.25, 4.0)
+        self.anim_factor.setSingleStep(0.25)
+        self.anim_factor.setValue(1.0)
+        self.anim_factor.setSuffix(" ×")
+        speed_row.addWidget(self.anim_factor)
+        al.addLayout(speed_row)
+        self.btn_anim_start = QPushButton("应用到选中 GIF")
+        self.btn_anim_start.setProperty("role", "primary")
+        self.btn_anim_start.clicked.connect(self.run_anim_tool)
+        al.addWidget(self.btn_anim_start)
+        self.btn_merge = QPushButton("按顺序合并为一条动画")
+        self.btn_merge.setToolTip("把左侧选中的 GIF / 图片按列表顺序串联成一条动画；视频需先转 GIF。")
+        self.btn_merge.clicked.connect(self.run_merge)
+        al.addWidget(self.btn_merge)
+
+        def _on_anim_mode_changed():
+            self.anim_factor.setEnabled(self.anim_mode.currentData() == "speed")
+        self.anim_mode.currentIndexChanged.connect(_on_anim_mode_changed)
+        self.anim_factor.setEnabled(False)
+        self.anim_worker = None
+        self.merge_worker = None
+        rl.addWidget(anim_group)
         rl.addStretch()
         row.addWidget(right, 0)
         lay.addLayout(row, 1)
@@ -324,3 +362,94 @@ class GifPageMixin:
             self.refresh_gif_list()
             if not self.gif_paths:
                 self.gif_progress_label.setText(summary)
+
+    # -------------------------------------------------------- 动画小工具 ------
+    def _anim_target(self):
+        """动画工具作用于左列表当前选中项；未选中取第一项。"""
+        if not self.gif_paths:
+            return None
+        indices = {self.gif_list.row(item) for item in self.gif_list.selectedItems()}
+        idx = next(iter(indices), 0)
+        return self.gif_paths[min(idx, len(self.gif_paths) - 1)]
+
+    def run_anim_tool(self, checked=False):
+        if self.gif_busy or (self.worker and self.worker.isRunning()):
+            return
+        if self.anim_worker and self.anim_worker.isRunning():
+            return
+        src = self._anim_target()
+        if not src:
+            QMessageBox.warning(self, "动画小工具", "请先在左侧添加一个 GIF。")
+            return
+        outdir = self.gif_out.text().strip() or default_output_dir()
+        self.gif_out.setText(outdir)
+        if not os.path.isdir(outdir):
+            QMessageBox.warning(self, "输出目录不存在", "请选择有效的输出目录。")
+            return
+        self.anim_mode.setEnabled(False)
+        self.anim_factor.setEnabled(False)
+        self.btn_anim_start.setEnabled(False)
+        self.anim_worker = AnimToolWorker(
+            src, outdir, self.anim_mode.currentData(),
+            self.anim_factor.value(), self.colors_spin.value())
+        self.anim_worker.log_sig.connect(self.gif_log_append)
+        self.anim_worker.done_sig.connect(self.anim_finished)
+        self.anim_worker.start()
+
+    def anim_finished(self, out, err):
+        self.anim_mode.setEnabled(True)
+        self.anim_factor.setEnabled(self.anim_mode.currentData() == "speed")
+        self.btn_anim_start.setEnabled(bool(self.gif_paths))
+        if err:
+            self.gif_log_append("动画工具失败：" + err)
+            return
+        if out and self.anim_mode.currentData() == "extract" and os.path.isdir(out):
+            QDesktopServices.openUrl(QUrl.fromLocalFile(out))
+
+    def cancel_anim_tool(self):
+        if self.anim_worker and self.anim_worker.isRunning():
+            self.anim_worker.cancel()
+        if self.merge_worker and self.merge_worker.isRunning():
+            self.merge_worker.cancel()
+
+    # -------------------------------------------------------- 动画合并 ------
+    _MERGE_EXTS = (".gif", ".png", ".jpg", ".jpeg", ".webp", ".bmp")
+
+    def _merge_targets(self):
+        """合并输入：左侧选中项，未选中取全部；按列表顺序，过滤掉视频。"""
+        if not self.gif_paths:
+            return []
+        sel = {self.gif_list.row(item) for item in self.gif_list.selectedItems()}
+        order = sorted(sel) if sel else range(len(self.gif_paths))
+        return [self.gif_paths[i] for i in order
+                if os.path.splitext(self.gif_paths[i])[1].lower() in self._MERGE_EXTS]
+
+    def run_merge(self, checked=False):
+        if self.gif_busy or (self.worker and self.worker.isRunning()):
+            return
+        if self.anim_worker and self.anim_worker.isRunning():
+            return
+        if self.merge_worker and self.merge_worker.isRunning():
+            return
+        targets = self._merge_targets()
+        if len(targets) < 2:
+            QMessageBox.warning(self, "动画合并", "请至少选中 2 个 GIF 或图片用于合并。")
+            return
+        outdir = self.gif_out.text().strip() or default_output_dir()
+        self.gif_out.setText(outdir)
+        if not os.path.isdir(outdir):
+            QMessageBox.warning(self, "输出目录不存在", "请选择有效的输出目录。")
+            return
+        self.btn_merge.setEnabled(False)
+        self.merge_worker = MergeWorker(targets, outdir, self.colors_spin.value())
+        self.merge_worker.log_sig.connect(self.gif_log_append)
+        self.merge_worker.done_sig.connect(self.merge_finished)
+        self.merge_worker.start()
+
+    def merge_finished(self, out, err):
+        self.btn_merge.setEnabled(bool(self.gif_paths))
+        if err:
+            self.gif_log_append("动画合并失败：" + err)
+            return
+        if out:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.dirname(out)))

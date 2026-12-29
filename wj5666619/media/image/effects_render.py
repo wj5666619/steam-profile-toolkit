@@ -3,7 +3,7 @@
 只依赖 PIL；被 scene.Scene 的 frame() 调用。
 """
 
-from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
+from PIL import Image, ImageDraw, ImageFilter, ImageEnhance, ImageOps
 from math import sin, cos, tau
 from types import MappingProxyType
 from .animation import effect_track, is_particle
@@ -63,6 +63,12 @@ def breathe(out, p, frame, factor):
     if abs(k-1) > 1e-4:
         size = tuple(max(1,round(side*k)) for side in out.im.size)
         out.im = out.im.resize(size,Image.Resampling.BICUBIC)
+
+
+def flip(out, p, frame, factor):
+    # 半周镜像交替，模拟绕竖直轴翻面到背面；真透视不在 Pillow 能力内。
+    if frame.oscillation < 0:
+        out.im = out.im.transpose(Image.FLIP_LEFT_RIGHT)
 
 
 def move(out, p, frame, factor):
@@ -194,6 +200,54 @@ def _contrast(im, p, factor):
     return ImageEnhance.Contrast(im).enhance(v)
 
 
+def _saturation(im, p, factor):
+    v = float(p.get("level", 100.0)) / 100.0
+    if abs(v - 1.0) <= 1e-4:
+        return im
+    return ImageEnhance.Color(im).enhance(v)
+
+
+def _sharpness(im, p, factor):
+    v = float(p.get("level", 100.0)) / 100.0
+    if abs(v - 1.0) <= 1e-4:
+        return im
+    return ImageEnhance.Sharpness(im).enhance(v)
+
+
+def _vibrance(im, p, factor):
+    # 自然饱和：低饱和像素增益更多，高饱和少动，避免肤色/亮色过爆。
+    v = float(p.get("level", 100.0)) / 100.0
+    if abs(v - 1.0) <= 1e-4:
+        return im
+    k = v - 1.0
+    hsv = im.convert("HSV")
+    h, s, ch = hsv.split()
+
+    def op(x):
+        return int(max(0, min(255, round(x + k * (255 - x)))))
+
+    s2 = s.point(op)
+    out = Image.merge("HSV", (h, s2, ch)).convert("RGBA")
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
+def _temperature(im, p, factor):
+    # 正=暖（提红压蓝），负=冷（提蓝压红）。
+    t = float(p.get("level", 0.0)) / 100.0 * 40.0
+    if abs(t) <= 1e-4:
+        return im
+    r, g, b, a = im.split()
+    if t >= 0:
+        r2 = r.point(lambda x: min(255, int(round(x + t))))
+        b2 = b.point(lambda x: max(0, int(round(x - t))))
+    else:
+        d = -t
+        r2 = r.point(lambda x: max(0, int(round(x - d))))
+        b2 = b.point(lambda x: min(255, int(round(x + d))))
+    return Image.merge("RGBA", (r2, g, b2, a))
+
+
 def _tint(im, p, factor):
     s = max(0.0, min(1.0, float(p.get("strength", 40.0)) / 100.0))
     if s <= 0:
@@ -205,14 +259,97 @@ def _tint(im, p, factor):
     return out
 
 
+def _grayscale(im, p, factor):
+    v = min(1.0, float(p.get("level", 100.0)) / 100.0)
+    if v <= 1e-4:
+        return im
+    rgb = im.convert("RGB")
+    gray = rgb.convert("L")
+    gray_rgb = Image.merge("RGB", (gray, gray, gray))
+    out = Image.blend(rgb, gray_rgb, v)
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
+def _invert(im, p, factor):
+    s = min(1.0, float(p.get("strength", 0.0)) / 100.0)
+    if s <= 1e-4:
+        return im
+    rgb = im.convert("RGB")
+    inv = ImageOps.invert(rgb)
+    out = Image.blend(rgb, inv, s)
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
+def _vignette(im, p, factor):
+    s = min(1.0, float(p.get("strength", 40.0)) / 100.0)
+    if s <= 1e-4:
+        return im
+    w, h = im.size
+    mask = Image.new("L", im.size, 0)
+    d = ImageDraw.Draw(mask)
+    mx = max(1, int(w * 0.12))
+    my = max(1, int(h * 0.12))
+    d.ellipse((mx, my, w - mx, h - my), fill=255)
+    blur = max(8.0, (w + h) * 0.09)
+    mask = mask.filter(ImageFilter.GaussianBlur(blur))
+    alpha = mask.point(lambda v: int((255 - v) / 255 * 255 * s))
+    shade = Image.new("RGBA", im.size, (0, 0, 0, 255))
+    shade.putalpha(alpha)
+    out = im.copy()
+    out.alpha_composite(shade)
+    return out
+
+
+def _pixelate(im, p, factor):
+    size = max(2, int(round(float(p.get("size", 8.0)))))
+    if size <= 1:
+        return im
+    w, h = im.size
+    low = im.resize((max(1, w // size), max(1, h // size)), Image.Resampling.BOX)
+    return low.resize(im.size, Image.Resampling.NEAREST)
+
+
+def _sepia(im, p, factor):
+    v = min(1.0, float(p.get("level", 100.0)) / 100.0)
+    if v <= 1e-4:
+        return im
+    rgb = im.convert("RGB")
+    gray = rgb.convert("L")
+    sep = ImageOps.colorize(gray, black=(59, 47, 28), white=(242, 224, 182))
+    out = Image.blend(rgb, sep.convert("RGB"), v)
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
+def _fade(im, p, factor):
+    v = min(1.0, float(p.get("level", 40.0)) / 100.0)
+    if v <= 1e-4:
+        return im
+    rgb = im.convert("RGB")
+    low = ImageEnhance.Contrast(rgb).enhance(1 - 0.45 * v)
+    gray = low.convert("L")
+    gray_rgb = Image.merge("RGB", (gray, gray, gray))
+    out = Image.blend(low, gray_rgb, 0.45 * v)
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
 RENDERERS = MappingProxyType({
     "rotate": rotate, "sway": sway, "float": float_y, "breath": breathe,
-    "move": move, "shake": shake, "flicker": flicker, "fadein": fade_in,
+    "flip": flip, "move": move, "shake": shake, "flicker": flicker, "fadein": fade_in,
     "glitch": glitch, "wave": wave, "glow": image_filter(_glow),
     "outline": image_filter(_outline), "shadow": image_filter(_shadow),
     "blur": image_filter(_blur),
     "brightness": image_filter(_brightness), "contrast": image_filter(_contrast),
+    "saturation": image_filter(_saturation),
+    "sharpness": image_filter(_sharpness), "vibrance": image_filter(_vibrance),
+    "temperature": image_filter(_temperature),
     "tint": image_filter(_tint),
+    "grayscale": image_filter(_grayscale), "invert": image_filter(_invert),
+    "vignette": image_filter(_vignette), "pixelate": image_filter(_pixelate),
+    "sepia": image_filter(_sepia), "fade": image_filter(_fade),
 })
 
 
@@ -234,9 +371,25 @@ def falling(draw, layer, p, frame, aspect):
         draw.ellipse((x-r,y-r*aspect,x+r,y+r*aspect), fill=color)
 
 
+def rising(draw, layer, p, frame, aspect):
+    # 气泡自下往上升起，空心细环，随 life 上移。
+    count = int(round(float(p.get("count",36.))))
+    size = float(p.get("size",10.))
+    drift = float(p.get("drift",20.))
+    color = p.get("color","#bfe9ff")
+    w,h = max(1,layer["w"]),max(1,layer["h"])
+    left,top = layer["x"]-w/2,layer["y"]-h/2
+    for radius,life,origin in frame.particles(count):
+        r = radius*size/12.
+        x = int(left+(origin*w+drift*life+10*sin(tau*life))%w)
+        y = int(top+h-(life*(h+2*r)-r))
+        draw.ellipse((x-r,y-r*aspect,x+r,y+r*aspect), outline=color, width=max(1,int(round(r/3))))
+
+
 PARTICLES = MappingProxyType({
     "snow": lambda draw,l,p,f: falling(draw,l,p,f,1.),
     "petal": lambda draw,l,p,f: falling(draw,l,p,f,.45),
+    "bubble": lambda draw,l,p,f: rising(draw,l,p,f,1.),
 })
 
 

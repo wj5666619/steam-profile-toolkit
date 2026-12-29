@@ -32,6 +32,19 @@ from wj5666619.ui.widgets.choice_menu import ChoiceMenu
 from wj5666619.ui.widgets.checkbox import OutlinedCheckBox
 from wj5666619.ui.widgets.text_tools import FontsToolWidget, ShowcaseToolWidget
 from wj5666619.ui.widgets.dotart_tool import DotArtToolWidget
+from wj5666619.ui.widgets.avatar_tool import AvatarToolWidget
+from wj5666619.ui.widgets.frame_tool import FrameToolWidget
+from wj5666619.ui.widgets.divider_tool import DividerToolWidget
+from wj5666619.ui.widgets.watermark_tool import WatermarkToolWidget
+from wj5666619.ui.widgets.batch_convert_tool import BatchConvertToolWidget
+from wj5666619.ui.widgets.transform_tool import TransformToolWidget
+from wj5666619.ui.widgets.palette_tool import PaletteToolWidget
+from wj5666619.ui.widgets.round_tool import RoundToolWidget
+from wj5666619.ui.widgets.blend_tool import BlendToolWidget
+from wj5666619.ui.widgets.ascii_tool import AsciiToolWidget
+from wj5666619.ui.widgets.duotone_tool import DuotoneToolWidget
+from wj5666619.ui.widgets.bg_tool import BackgroundToolWidget
+from wj5666619.ui.widgets.join_tool import JoinToolWidget
 from wj5666619.jobs.guide_job import GuideFramesWorker
 from wj5666619.media.image.gif import gif_size_frames_safe
 from wj5666619.media.image.gif import quint_apply_steam_suffix
@@ -81,6 +94,45 @@ class GuidePageMixin:
             "像素点阵", "在点阵上亲手画一张像素小图，导出 PNG 贴到主页",
             lambda: self._show_tool(self.dotart_tool))
         self.studio_menu.add_choice(
+            "头像裁切", "导入照片居中裁成正方形头像，可选边长并导出 PNG",
+            lambda: self._show_tool(self.avatar_tool))
+        self.studio_menu.add_choice(
+            "边框相框", "给图片加外框、内描边和圆角，选颜色后导出 PNG",
+            lambda: self._show_tool(self.frame_tool))
+        self.studio_menu.add_choice(
+            "分隔线", "生成装饰分隔线与符号边框，选线型和中心符号后一键复制",
+            lambda: self._show_tool(self.divider_tool))
+        self.studio_menu.add_choice(
+            "文字水印", "在图片角落或平铺叠加文字水印，可调字号、颜色与不透明度",
+            lambda: self._show_tool(self.watermark_tool))
+        self.studio_menu.add_choice(
+            "批量转换", "多选图片统一改长边、转 PNG/JPEG/WebP 并调质量后导出",
+            lambda: self._show_tool(self.batch_convert_tool))
+        self.studio_menu.add_choice(
+            "图片变换", "旋转、翻转图片，或把小图平铺成方形纹理素材",
+            lambda: self._show_tool(self.transform_tool))
+        self.studio_menu.add_choice(
+            "配色提取", "从图片提取主色生成色卡，复制 HEX 或导出配色图",
+            lambda: self._show_tool(self.palette_tool))
+        self.studio_menu.add_choice(
+            "圆角裁切", "把图片四角裁成透明圆角，选半径后导出 PNG",
+            lambda: self._show_tool(self.round_tool))
+        self.studio_menu.add_choice(
+            "图层混合", "两张图叠加，选正片叠底 / 滤色 / 变暗 / 变亮等模式",
+            lambda: self._show_tool(self.blend_tool))
+        self.studio_menu.add_choice(
+            "字符画", "把图片转成 ASCII 字符画，调列数与配色后导出 PNG",
+            lambda: self._show_tool(self.ascii_tool))
+        self.studio_menu.add_choice(
+            "双色调", "按灰度映成暗部到亮部的两色渐变，预设多组配色",
+            lambda: self._show_tool(self.duotone_tool))
+        self.studio_menu.add_choice(
+            "背景填充", "给透明图铺纯色或垂直 / 水平 / 对角渐变底",
+            lambda: self._show_tool(self.bg_tool))
+        self.studio_menu.add_choice(
+            "拼接", "两张图左右并排或上下排列，居中对齐并可选间距底色",
+            lambda: self._show_tool(self.join_tool))
+        self.studio_menu.add_choice(
             "作品商店", "在浏览器中浏览大家的主页成品、模板与背景",
             lambda: self.open_website("#works"))
         self.studio_stack.addWidget(self.studio_menu)
@@ -89,9 +141,35 @@ class GuidePageMixin:
         self.fonts_tool = FontsToolWidget()
         self.showcase_tool = ShowcaseToolWidget()
         self.dotart_tool = DotArtToolWidget()
+        self.avatar_tool = AvatarToolWidget()
+        self.frame_tool = FrameToolWidget()
+        self.divider_tool = DividerToolWidget()
+        self.watermark_tool = WatermarkToolWidget()
+        self.batch_convert_tool = BatchConvertToolWidget()
+        self.transform_tool = TransformToolWidget()
+        self.palette_tool = PaletteToolWidget()
+        self.round_tool = RoundToolWidget()
+        self.blend_tool = BlendToolWidget()
+        self.ascii_tool = AsciiToolWidget()
+        self.duotone_tool = DuotoneToolWidget()
+        self.bg_tool = BackgroundToolWidget()
+        self.join_tool = JoinToolWidget()
         self.studio_stack.addWidget(self.fonts_tool)
         self.studio_stack.addWidget(self.showcase_tool)
         self.studio_stack.addWidget(self.dotart_tool)
+        self.studio_stack.addWidget(self.avatar_tool)
+        self.studio_stack.addWidget(self.frame_tool)
+        self.studio_stack.addWidget(self.divider_tool)
+        self.studio_stack.addWidget(self.watermark_tool)
+        self.studio_stack.addWidget(self.batch_convert_tool)
+        self.studio_stack.addWidget(self.transform_tool)
+        self.studio_stack.addWidget(self.palette_tool)
+        self.studio_stack.addWidget(self.round_tool)
+        self.studio_stack.addWidget(self.blend_tool)
+        self.studio_stack.addWidget(self.ascii_tool)
+        self.studio_stack.addWidget(self.duotone_tool)
+        self.studio_stack.addWidget(self.bg_tool)
+        self.studio_stack.addWidget(self.join_tool)
         self.studio_stack.currentChanged.connect(self._sync_studio_preview)
         return self.studio_stack
 
@@ -112,6 +190,13 @@ class GuidePageMixin:
             )
             self.editors[mode] = editor
             self.studio_stack.addWidget(editor)
+            if editor.has_draft():
+                if QMessageBox.question(
+                    self, "恢复草稿",
+                    "检测到上次未保存的模板草稿，是否恢复？",
+                    QMessageBox.Yes | QMessageBox.No,
+                ) == QMessageBox.Yes:
+                    editor.restore_draft()
         self.studio_stack.setCurrentWidget(self.editors[mode])
 
     def open_template_kind(self, kind, doc, assets):

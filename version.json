@@ -1,13 +1,13 @@
 {
-  "version": "2.2.8",
+  "version": "2.2.9",
   "date": "2026-12-29",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.8/SteamCanvas-2.2.8.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.8/SteamCanvas-2.2.8.exe",
-  "sha256": "5bc110abf9f413e79c2fa728ac1161afdcbe27d86b70818776ff47aa3d93dd08",
-  "size": 66026094,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.9/SteamCanvas-2.2.9.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.9/SteamCanvas-2.2.9.exe",
+  "sha256": "1a0ce81ffee548f75292fde3f0563ac9280d423dc18da15ec5defe7fce24c534",
+  "size": 65865484,
   "kind": "exe",
   "changelog": [
-    "五等分/工坊切片自动打包 ZIP；官网灯箱内嵌播放视频作品。"
+    "作图坊新增双色调、背景填充、两图拼接三项工具；GIF 往返循环/变速/逐帧导出、动画合并、边框相框等一批打磨；打包精简未引用的 QtSvg 与保险排除冗余依赖。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

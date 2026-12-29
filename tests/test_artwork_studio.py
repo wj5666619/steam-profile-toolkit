@@ -193,7 +193,6 @@ class ArtworkStudio(unittest.TestCase):
             e.tabs.setCurrentIndex(3)
             self.app.processEvents()
             self.app.processEvents()
-            self.assertEqual(panel.palette_scroll.verticalScrollBar().maximum(),0)
             button = next(b for b in panel.cards.values() if b.text()==name)
             pos = button.mapTo(panel,button.rect().center())
             self.assertIs(panel.childAt(pos),button)

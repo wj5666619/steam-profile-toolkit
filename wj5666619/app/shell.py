@@ -20,6 +20,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtGui import QKeySequence
 from PySide6.QtGui import QShortcut
 from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QFrame
 from PySide6.QtWidgets import QHBoxLayout
 from PySide6.QtWidgets import QLabel
 from PySide6.QtWidgets import QMessageBox
@@ -30,6 +31,7 @@ from PySide6.QtWidgets import QVBoxLayout
 from PySide6.QtWidgets import QWidget
 
 from wj5666619.common import runtime
+from wj5666619.common import i18n
 from wj5666619.common.formats import ALL_EXTS
 from wj5666619.common.formats import GIF_INPUT_EXTS
 from wj5666619.common.formats import QUINT_INPUT_EXTS
@@ -339,13 +341,22 @@ class ShellMixin:
         # 五个功能按钮常驻，当前所在页高亮。上传永远排最后一个。
         # 样式不写在这里：交给全局 QSS 的 QPushButton[role="tab"]，
         # 这样切换主题时导航条跟着主题走，不用把颜色硬编码第二遍。
-        self.btn_studio_tab = QPushButton("作图坊")
-        self.btn_crop_tab = QPushButton("背景切割")
-        self.btn_gif_tab = QPushButton("压缩 / 转换 GIF")
-        self.btn_quint_tab = QPushButton("五等分切割")
-        self.btn_fetch_tab = QPushButton("获取 Steam 背景")
-        self.btn_upload_tab = QPushButton("上传与管理")
-        self.btn_community_tab = QPushButton("社区")
+        self.btn_studio_tab = QPushButton(i18n.t("tab.studio"))
+        self.btn_crop_tab = QPushButton(i18n.t("tab.crop"))
+        self.btn_gif_tab = QPushButton(i18n.t("tab.gif"))
+        self.btn_quint_tab = QPushButton(i18n.t("tab.quint"))
+        self.btn_fetch_tab = QPushButton(i18n.t("tab.fetch"))
+        self.btn_upload_tab = QPushButton(i18n.t("tab.upload"))
+        self.btn_community_tab = QPushButton(i18n.t("tab.community"))
+        self._nav_tab_keys = {
+            self.btn_studio_tab: "tab.studio",
+            self.btn_crop_tab: "tab.crop",
+            self.btn_gif_tab: "tab.gif",
+            self.btn_quint_tab: "tab.quint",
+            self.btn_fetch_tab: "tab.fetch",
+            self.btn_upload_tab: "tab.upload",
+            self.btn_community_tab: "tab.community",
+        }
         for b in (self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab,
                   self.btn_fetch_tab, self.btn_upload_tab, self.btn_community_tab):
             b.setCheckable(True)
@@ -362,11 +373,20 @@ class ShellMixin:
             lambda: self.switch_mode(self.stack.indexOf(self.community_page)))
         tab_box = QHBoxLayout()
         tab_box.setSpacing(6)
-        tab_box.addWidget(self.btn_studio_tab)
-        tab_box.addWidget(self.btn_crop_tab)
-        tab_box.addWidget(self.btn_gif_tab)
-        tab_box.addWidget(self.btn_quint_tab)
+        def _tab_sep():
+            s = QFrame()
+            s.setFrameShape(QFrame.VLine)
+            s.setProperty("role", "tabsep")
+            s.setFixedWidth(1)
+            return s
+        # 创作：作图坊 / 背景切割 / GIF 压缩 / 五等分
+        for b in (self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab):
+            tab_box.addWidget(b)
+        tab_box.addWidget(_tab_sep())
+        # 素材：获取 Steam 背景
         tab_box.addWidget(self.btn_fetch_tab)
+        tab_box.addWidget(_tab_sep())
+        # 发布：上传与管理 / 社区
         tab_box.addWidget(self.btn_upload_tab)
         tab_box.addWidget(self.btn_community_tab)
         top.addLayout(tab_box)
@@ -416,6 +436,12 @@ class ShellMixin:
             sc.activated.connect(btn.click)
             self._tab_shortcuts.append(sc)
 
+        # Esc：取消当前页正在运行的作业（各页自带 cancel_* 方法；壳只做转发，不摸控件）。
+        esc = QShortcut(QKeySequence(Qt.Key_Escape), self)
+        esc.setContext(Qt.ApplicationShortcut)
+        esc.activated.connect(self._cancel_current)
+        self._esc_shortcut = esc
+
         # 所有输出目录统一默认到「桌面/艺术作品」，启动时自动建好该文件夹。
         default_out = default_output_dir()
         for edit in (self.out_dir, self.gif_out, self.quint_out, self.fetch_out):
@@ -436,6 +462,11 @@ class ShellMixin:
             self.btn_settings.setIcon(QIcon())
             self.btn_settings.setText("⚙")
             self.btn_settings.setStyleSheet("QPushButton { font-size:16pt; }")
+
+    def refresh_nav_lang(self):
+        """切换语言后重刷顶部导航按钮文案；设置对话框切换时回调。"""
+        for btn, key in self._nav_tab_keys.items():
+            btn.setText(i18n.t(key))
 
     def open_settings(self):
         if self.settings_dialog is None:
@@ -492,6 +523,16 @@ class ShellMixin:
         self.studio_stack.setCurrentWidget(self.studio_menu)
         self.switch_mode(self.stack.indexOf(self.studio_page))
 
+    def _cancel_current(self):
+        """Esc 转发：调用当前活动页存在的取消方法。只在装配层调度，不直接访问页内控件。"""
+        page = self.stack.currentWidget()
+        for name in ("cancel_worker", "cancel_anim_tool", "cancel_fetch", "cancel_upload",
+                     "cancel_guide_upload", "cancel_capture"):
+            fn = getattr(page, name, None)
+            if callable(fn):
+                fn()
+                return
+
     def switch_mode(self, index):
         self.stack.setCurrentIndex(index)
         self.btn_crop_tab.setChecked(index == 0)
@@ -527,6 +568,8 @@ class ShellMixin:
             if editor.job:
                 editor.stop()
                 editor.job.wait()
+            elif getattr(editor, "dirty", False):
+                editor.save_draft()
         # 退出前停掉所有预览/抽帧线程，避免后台 ffmpeg 残留
         try:
             if self.cutout_page.job is not None:

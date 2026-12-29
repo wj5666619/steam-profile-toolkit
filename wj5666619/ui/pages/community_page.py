@@ -210,7 +210,7 @@ class CommunityPageMixin:
             name = session.get("nickname") or session.get("email") or "社区用户"
             self.community_status.setText("已登录：" + name)
         else:
-            self.community_status.setText("未登录（点赞 / 收藏 / 发布需先到「设置」登录社区账号）")
+            self.community_status.setText("未登录 · 登录后可点赞、收藏、评论与发布作品")
 
     def _community_current_post(self):
         item = self.community_list.currentItem()
@@ -239,7 +239,7 @@ class CommunityPageMixin:
         self._community_render(self._community_posts)
         self._community_refresh_status()
         if not self._community_posts:
-            self.community_detail.setText("暂无作品，换个类型看看，或发布第一个作品。")
+            self.community_detail.setText("暂无作品，分享你的第一个美化成果。")
 
     def _community_on_list_fail(self, msg):
         self._community_list_worker = None
@@ -385,7 +385,7 @@ class CommunityPageMixin:
     def _community_require_login(self):
         if community_client.current_session():
             return True
-        QMessageBox.warning(self, "需要登录", "请先到「设置」登录社区账号后再操作。")
+        QMessageBox.warning(self, "需要登录", "请先到「设置」登录社区账号，再进行点赞、收藏、评论或发布。")
         return False
 
     def _community_toggle(self, kind):

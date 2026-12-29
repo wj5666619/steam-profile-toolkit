@@ -209,3 +209,34 @@ def grid_cells(count, cols, gap, container_w, container_h):
         r, c = divmod(i, cols)
         cells.append((c * (cw + gap), r * (ch + gap), cw, ch))
     return cells
+
+
+# -------------------------------------------------- 独立展柜画幅预设 ----
+# 与主页背景 4 切片（calc_specs）相互独立：这里描述单幅 / 多格展柜的目标画幅，
+# 供后续独立展柜编辑器的画布、裁切与预览共用同一份尺寸。
+SHOWCASE_PRESETS = {
+    "single": {"name": "单幅 16:9", "w": 630, "h": 354, "cols": 1},
+    "grid2x2": {"name": "四格 2×2", "w": 245, "h": 245, "cols": 2},
+    "screenshot": {"name": "截图 16:9", "w": 638, "h": 354, "cols": 1},
+}
+
+
+def cover_rect(src_w, src_h, target_w, target_h):
+    """源图上居中 cover 裁剪到目标比例的矩形。
+
+    返回 (x, y, w, h)，坐标在源图坐标系内；比例不符时裁掉较长方向两侧。
+    非法尺寸退化为整幅。
+    """
+    src_w, src_h = int(src_w), int(src_h)
+    target_w, target_h = int(target_w), int(target_h)
+    if src_w <= 0 or src_h <= 0 or target_w <= 0 or target_h <= 0:
+        return 0, 0, src_w, src_h
+    if src_w * target_h > src_h * target_w:
+        h = src_h
+        w = round(src_h * target_w / target_h)
+    else:
+        w = src_w
+        h = round(src_w * target_h / target_w)
+    x = (src_w - w) // 2
+    y = (src_h - h) // 2
+    return x, y, w, h

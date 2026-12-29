@@ -12,8 +12,8 @@ from PySide6.QtWidgets import QApplication
 from PIL import Image
 from wj5666619.common.proc import NW
 from wj5666619.media.ffmpeg.locate import ffmpeg_path
-from wj5666619.media.image.template import ART, FREE, GUIDE, FEATURE, save_bundle
-from wj5666619.ui.widgets.template_editor import TemplateEditor
+from wj5666619.media.image.template import ART, FREE, GUIDE, FEATURE, save_bundle, read_set
+from wj5666619.ui.widgets.template_editor import TemplateEditor, blank_document
 
 
 class Studio(unittest.TestCase):
@@ -308,6 +308,24 @@ class Studio(unittest.TestCase):
         QTest.mouseRelease(page.compare_button, Qt.LeftButton)
         self.assertEqual(alpha(), 0)
         self.assertEqual(page.active.mask.getpixel((20, 20)), 0)
+
+    def test_draft_roundtrip(self):
+        e = self.e
+        e.confirm = lambda: True
+        e.create()
+        e.assign(Image.new("RGBA", (64, 64), "green"))
+        draft = self.root / "draft.neko"
+        e.draft_path = lambda: str(draft)
+        self.assertFalse(e.has_draft())
+        e.save_draft()
+        self.assertTrue(draft.is_file())
+        # 重置成空白后能从草稿恢复
+        e.reset(blank_document(GUIDE), {})
+        self.assertEqual(e.doc["layers"], [])
+        self.assertTrue(e.restore_draft())
+        self.assertEqual(len(e.doc["layers"]), 1)
+        e.clear_draft()
+        self.assertFalse(e.has_draft())
 
     def test_background(self):
         e = self.e
@@ -835,3 +853,40 @@ class Studio(unittest.TestCase):
 
         l["asset"] = "assets/base/xx"
         self.assertIsNone(hit(l["x"], l["y"]))
+
+    def test_set_export_import(self):
+        """套装打包/导入：多选模板打 .neko-set，导入后回到本地模板库。"""
+        from unittest.mock import patch
+        from wj5666619.media.image.template import preset
+        e = self.e
+        src = self.root / "src"
+        src.mkdir()
+        paths = []
+        for i, d in enumerate((preset(ART, "主"), preset(GUIDE, "指南"))):
+            p = src / f"t{i}.neko"
+            save_bundle(p, d, {}, Image.new("RGBA", (d["w"], d["h"]), "navy"))
+            paths.append(str(p))
+        out = self.root / "套装.neko-set"
+        with patch(
+            "wj5666619.ui.widgets.template_editor.QFileDialog.getOpenFileNames",
+            return_value=(paths, ""),
+        ), patch(
+            "wj5666619.ui.widgets.template_editor.QFileDialog.getSaveFileName",
+            return_value=(str(out), ""),
+        ):
+            e.export_set()
+        self.assertTrue(out.is_file())
+        manifest, _folder = read_set(out)
+        self.assertEqual(manifest["count"], 2)
+
+        store = self.root / "store"
+        with patch(
+            "wj5666619.ui.widgets.template_editor.QFileDialog.getOpenFileName",
+            return_value=(str(out), ""),
+        ), patch(
+            "wj5666619.ui.widgets.template_editor.template_store_dir",
+            lambda: str(store),
+        ):
+            e.import_set()
+        self.assertEqual(len(list(store.glob("*.neko"))), 2)
+

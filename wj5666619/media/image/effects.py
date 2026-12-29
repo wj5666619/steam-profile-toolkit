@@ -1,4 +1,4 @@
-"""模板创作特效库（5 组 15 个特效）与参数 schema。
+"""模板创作特效库（5 组 22 个特效）与参数 schema。
 
 设计（参考 bangen 的「可叠加 + 分组 + 每特效一份 config」）：
 - 每个特效 = 一个生成器（根据 t 返回变换/绘制结果）+ 一份参数表；
@@ -83,6 +83,15 @@ EFFECTS = {
         ],
         "default": {"amplitude": 4.0, "speed": 2.0},
     },
+    "flip": {
+        "timing": "oscillate",
+        "name": "翻面",
+        "group": "motion",
+        "params": [
+            ("speed", "速度", _f(0.5, 20.0, 2.0)),
+        ],
+        "default": {"speed": 2.0},
+    },
     "move": {
         "timing": "oscillate",
         "name": "横移",
@@ -166,6 +175,42 @@ EFFECTS = {
         ],
         "default": {"level": 100.0},
     },
+    "saturation": {
+        "timing": "static",
+        "name": "饱和度",
+        "group": "look",
+        "params": [
+            ("level", "饱和（%）", _f(0, 200, 100.0)),
+        ],
+        "default": {"level": 100.0},
+    },
+    "sharpness": {
+        "timing": "static",
+        "name": "锐度",
+        "group": "look",
+        "params": [
+            ("level", "锐化（%）", _f(0, 200, 100.0)),
+        ],
+        "default": {"level": 100.0},
+    },
+    "vibrance": {
+        "timing": "static",
+        "name": "自然饱和",
+        "group": "look",
+        "params": [
+            ("level", "强度（%）", _f(0, 200, 100.0)),
+        ],
+        "default": {"level": 100.0},
+    },
+    "temperature": {
+        "timing": "static",
+        "name": "色温",
+        "group": "look",
+        "params": [
+            ("level", "暖 / 冷", _f(-100, 100, 0.0)),
+        ],
+        "default": {"level": 0.0},
+    },
     "tint": {
         "timing": "static",
         "name": "色调",
@@ -175,6 +220,60 @@ EFFECTS = {
             ("color", "颜色", _color("#67d5ff")),
         ],
         "default": {"strength": 40.0, "color": "#67d5ff"},
+    },
+    "grayscale": {
+        "timing": "static",
+        "name": "黑白",
+        "group": "look",
+        "params": [
+            ("level", "去色（%）", _f(0, 200, 100.0)),
+        ],
+        "default": {"level": 100.0},
+    },
+    "invert": {
+        "timing": "static",
+        "name": "反色",
+        "group": "look",
+        "params": [
+            ("strength", "强度", _f(0, 100, 0.0)),
+        ],
+        "default": {"strength": 0.0},
+    },
+    "vignette": {
+        "timing": "static",
+        "name": "暗角",
+        "group": "look",
+        "params": [
+            ("strength", "强度", _f(0, 100, 40.0)),
+        ],
+        "default": {"strength": 40.0},
+    },
+    "pixelate": {
+        "timing": "static",
+        "name": "像素化",
+        "group": "look",
+        "params": [
+            ("size", "块大小（px）", _f(2, 40, 8.0)),
+        ],
+        "default": {"size": 8.0},
+    },
+    "sepia": {
+        "timing": "static",
+        "name": "棕褐",
+        "group": "look",
+        "params": [
+            ("level", "强度（%）", _f(0, 200, 100.0)),
+        ],
+        "default": {"level": 100.0},
+    },
+    "fade": {
+        "timing": "static",
+        "name": "褪色",
+        "group": "look",
+        "params": [
+            ("level", "褪色（%）", _f(0, 100, 40.0)),
+        ],
+        "default": {"level": 40.0},
     },
     # ---------------- 时间 ----------------
     "flicker": {
@@ -244,6 +343,19 @@ EFFECTS = {
             ("color", "颜色", _color("#ffa8cf")),
         ],
         "default": {"count": 42.0, "speed": 2.0, "size": 12.0, "drift": 30.0, "color": "#ffa8cf"},
+    },
+    "bubble": {
+        "timing": "particles",
+        "name": "气泡",
+        "group": "particles",
+        "params": [
+            ("count", "数量", _f(1, 200, 36.0)),
+            ("speed", "速度", _f(0.2, 5.0, 1.5)),
+            ("size", "大小", _f(1, 20, 10.0)),
+            ("drift", "飘移", _f(-200, 200, 20.0)),
+            ("color", "颜色", _color("#bfe9ff")),
+        ],
+        "default": {"count": 36.0, "speed": 1.5, "size": 10.0, "drift": 20.0, "color": "#bfe9ff"},
     },
 }
 

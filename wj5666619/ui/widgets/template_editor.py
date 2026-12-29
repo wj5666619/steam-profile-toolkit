@@ -2,6 +2,8 @@
 
 import math
 import copy
+import os
+import shutil
 import time
 import uuid
 from pathlib import Path
@@ -55,6 +57,8 @@ from wj5666619.media.image.template import (
     read_picture,
     load_bundle,
     save_bundle,
+    save_set,
+    read_set,
     refs,
     validate,
     RIGHT,
@@ -82,11 +86,12 @@ from wj5666619.media.ffmpeg.probe import extract_frame
 from wj5666619.jobs.template_job import TemplateJob, render_text
 from wj5666619.common.paths import unique_batch
 from wj5666619.common.paths import unique_path
-from wj5666619.ui.paths import default_output_dir, template_export_dir, template_store_dir
+from wj5666619.ui.paths import default_output_dir, template_export_dir, template_store_dir, template_draft_path
 from .checkbox import OutlinedCheckBox
 
 IMAGES = "素材 (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.webm *.mp4)"
 PACK = "SteamCanvas 模板 (*.neko)"
+SET_PACK = "套装模板 (*.neko-set)"
 MAX_GIF_FRAMES = 400  # 与模板校验一致，另受总像素限制
 
 # 模板类型下拉：值 -> (显示名, 是否已开放)
@@ -212,6 +217,7 @@ class Canvas(QWidget):
                     )
                 p.fillRect(QRectF(-18, -165, 966, 125), QColor("#dd192838"))
                 p.fillRect(QRectF(656, -20, 292, h + 40), QColor("#dd192838"))
+                self._draw_home_guides(p, w, h)
                 f = p.font()
                 f.setPixelSize(23)
                 p.setFont(f)
@@ -267,6 +273,26 @@ class Canvas(QWidget):
                     p.translate(l["mx"], l["my"])
                     p.scale(l["ms"] / l["scale"], l["ms"] / l["scale"])
                 p.drawRect(QRectF(-a / 2, -b / 2, a, b))
+
+    def _draw_home_guides(self, p, w, h):
+        """主页模拟占位框线：资料卡顶栏、右侧信息栏、主体展柜区。
+
+        坐标沿用现有占位色块，仅补虚线边框与区域标签，帮助判断素材落点；
+        与真实 Steam 页面的对齐细节需在真机预览里核对。
+        """
+        p.save()
+        p.setPen(QPen(QColor("#9fc6e6"), 1.0 / self.k, Qt.DashLine))
+        p.setBrush(Qt.NoBrush)
+        p.drawRect(QRectF(-18, -165, 966, 125))   # 资料卡（头像 / 昵称）
+        p.drawRect(QRectF(656, -20, 292, h + 40))  # 信息栏（徽章 / 游戏 / 好友）
+        p.drawRect(QRectF(0, 0, 656, h))           # 主体展柜区
+        f = p.font()
+        f.setPixelSize(11)
+        p.setFont(f)
+        p.setPen(QColor("#9fc6e6"))
+        p.drawText(22, -150, "资料卡 · 头像 / 昵称")
+        p.drawText(16, h - 12, "展柜区")
+        p.restore()
 
     def mouseDoubleClickEvent(self, event):
         if self.e.use_mode:
@@ -515,6 +541,8 @@ class TemplateEditor(AuthorTools, QWidget):
         self.preset_kind.hide()
         self.preset_box.setToolTip("当前展柜的本地模板，切换顶部展柜可查看其他类型")
         col.addLayout(row(self.preset_box, button("打开", self.open_preset)))
+        col.addLayout(row(button("打包套装", self.export_set),
+                          button("导入套装", self.import_set)))
         self.layer_heading = QLabel()
         self.layer_heading.setStyleSheet("color:#91d6ff;font-weight:600;padding-top:5px;")
         col.addWidget(self.layer_heading)
@@ -1934,9 +1962,101 @@ class TemplateEditor(AuthorTools, QWidget):
         else:
             self.status.setText("请先选择要打开的模板。")
 
+    def export_set(self):
+        """多选本地模板打成一个套装 .neko-set，便于整套备份/分享。"""
+        try:
+            paths, _ = QFileDialog.getOpenFileNames(
+                self, "选择要打包的模板", str(self.library), PACK)
+            if not paths:
+                return
+            out = QFileDialog.getSaveFileName(
+                self, "保存套装模板",
+                str(Path(template_export_dir()) / "套装.neko-set"), SET_PACK)[0]
+            if not out:
+                return
+            out = Path(out).with_suffix(".neko-set")
+            entries = []
+            for p in paths:
+                try:
+                    d, _ = load_bundle(p)
+                except Exception:
+                    continue
+                entries.append({
+                    "file": p, "kind": d.get("kind", ""),
+                    "name": d.get("name", Path(p).stem),
+                })
+            if not entries:
+                self.status.setText("所选模板无法打包。")
+                return
+            save_set(out, entries)
+            self.status.setText(f"已打包 {len(entries)} 个模板 · {out}")
+        except Exception as e:
+            self.warn(e)
+
+    def import_set(self):
+        """导入套装：解包后把各模板放回本地模板库并刷新下拉。"""
+        try:
+            path = QFileDialog.getOpenFileName(self, "导入套装模板", "", SET_PACK)[0]
+            if not path:
+                return
+            manifest, folder = read_set(path)
+            try:
+                store = Path(template_store_dir())
+                store.mkdir(parents=True, exist_ok=True)
+                imported = 0
+                for it in manifest.get("items", []):
+                    src = Path(folder) / it["file"]
+                    if src.is_file():
+                        shutil.copyfile(src, store / src.name)
+                        imported += 1
+                self.list_presets()
+                self.status.setText(f"已导入 {imported} 个模板到我的模板。")
+            finally:
+                shutil.rmtree(folder, ignore_errors=True)
+        except Exception as e:
+            self.warn(e)
+
     def list_local(self):
         # 兼容旧调用：本质是刷新模板库下拉
         self.list_presets()
+
+    def draft_path(self):
+        return template_draft_path(self.fixed_kind)
+
+    def has_draft(self):
+        return os.path.isfile(self.draft_path())
+
+    def save_draft(self):
+        """把当前未保存的文档静默落盘为本地草稿；空文档或失败不打扰用户。"""
+        if self.job or self.busy:
+            return
+        try:
+            if not any(l.get("visible") for l in self.doc["layers"]):
+                return
+            cover = self.scene.frame(0.25)
+            save_bundle(self.draft_path(), self.doc, self.assets, cover)
+        except Exception:
+            pass
+
+    def clear_draft(self):
+        try:
+            p = self.draft_path()
+            if os.path.isfile(p):
+                os.remove(p)
+        except OSError:
+            pass
+
+    def restore_draft(self):
+        """恢复上次草稿；成功返回 True，无草稿或读取失败返回 False。"""
+        if not self.has_draft():
+            return False
+        try:
+            d, assets = load_bundle(self.draft_path())
+            self.reset(d, assets)
+            self.set_use_mode(True)
+            return True
+        except Exception:
+            return False
 
     def save(self, external=False):
         try:
@@ -1971,6 +2091,7 @@ class TemplateEditor(AuthorTools, QWidget):
                     pass  # 静默备份失败不影响主导出
             self.list_presets()
             self.history.mark_saved()
+            self.clear_draft()
             custom_timing = any(f.get("fit_loop") is False for l in self.doc["layers"] for f in l["effects"])
             self.status.setText(("已保存 · 部分特效关闭了无缝循环，旧版客户端可能无法读取此模板 · " if custom_timing else "已保存 ") + str(path))
         except Exception as e:

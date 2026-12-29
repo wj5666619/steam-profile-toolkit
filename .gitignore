@@ -23,6 +23,8 @@ data/settings.json
 data/update.json
 data/update/
 data/history.json
+# 作图坊本地草稿（未导出/未保存的编辑，运行时生成）
+data/template/_draft/
 *.log
 _selftest.txt
 _crash_log.txt

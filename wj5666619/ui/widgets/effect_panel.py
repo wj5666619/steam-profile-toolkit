@@ -100,7 +100,7 @@ class EffectCard(QPushButton):
             tip += " · " + self._DESC[type_]
         self.setToolTip(tip)
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedHeight(31)
+        self.setFixedHeight(22)
         self.setFlat(True)
         if type_ in self._MOTION_ICONS:
             self.setIcon(motion_icon(type_))
@@ -240,7 +240,7 @@ class EffectPanel(QWidget):
         self.grid = QGridLayout(box)
         self.grid.setContentsMargins(2, 2, 2, 2)
         self.grid.setHorizontalSpacing(6)
-        self.grid.setVerticalSpacing(4)
+        self.grid.setVerticalSpacing(0)
         self.grid.setAlignment(Qt.AlignTop)
         self.cards = {}
         group_names = dict(GROUPS)
@@ -258,10 +258,10 @@ class EffectPanel(QWidget):
                 card.setMinimumWidth(0)
                 card.clicked.connect(lambda _=False, t=key: self.add_requested.emit(t))
                 self.cards[key] = card
-                self.grid.addWidget(card,row+i//3,1+i%3)
-            row += (len(entries)+2)//3
-        for column in range(1,4):
-            self.grid.setColumnStretch(column,1)
+                self.grid.addWidget(card, row + i // 3, 1 + i % 3)
+            row += (len(entries) + 2) // 3
+        for column in range(1, 4):
+            self.grid.setColumnStretch(column, 1)
         scroll.setWidget(box)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setMaximumHeight(self.grid.sizeHint().height()+2)
@@ -279,6 +279,7 @@ class EffectPanel(QWidget):
         self.list_box.setContentsMargins(0, 0, 0, 0)
         self.list_box.setSpacing(7)
         self.details.setMinimumHeight(96)
+        self.details.setMaximumHeight(150)
         outer.addWidget(self.details)
         self.details.setFrameShape(QFrame.NoFrame)
         self.empty_space = QWidget()

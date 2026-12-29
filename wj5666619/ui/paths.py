@@ -4,6 +4,7 @@
 调用方：ui.pages"""
 
 import os
+import re
 
 from PySide6.QtCore import QStandardPaths
 
@@ -53,6 +54,24 @@ def template_store_dir():
     except OSError:
         pass
     return path
+
+
+def template_draft_dir():
+    """未导出/未保存编辑的本地草稿目录：data/template/_draft（不随安装包分发）。"""
+    from wj5666619.common.paths import app_root_dir
+
+    path = os.path.normpath(os.path.join(app_root_dir(), "data", "template", "_draft"))
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError:
+        pass
+    return path
+
+
+def template_draft_path(kind):
+    """某展柜类型对应的草稿文件路径；kind 归一化为安全文件名。"""
+    safe = re.sub(r"[^a-z0-9_]", "", str(kind).lower()) or "guide"
+    return os.path.join(template_draft_dir(), safe + ".neko")
 
 
 def saved_output_dir():

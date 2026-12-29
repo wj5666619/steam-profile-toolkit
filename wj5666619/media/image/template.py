@@ -401,3 +401,58 @@ def load_bundle(path):
             assets = {key: assets[key] for key in refs(d)}
         d["format_version"] = 7
         return d, assets
+
+
+# ---------------------------------------------------------------- 组合包 ----
+SET_FORMAT = "neko-set"
+
+
+def save_set(path, entries):
+    """把多个展柜模板包打成一个可整套备份/分享的组合包。
+
+    entries: list of dict，每项 {"file": 源 .neko 路径, "kind": 展柜类型, "name": 名称}；
+    包内为 manifest.json + items/<序号>.neko（原样拷贝，不二次解包）。
+    返回写入路径；空列表或源文件缺失直接报错。
+    """
+    if not entries:
+        raise ValueError("组合包至少需要一个模板")
+    manifest_items = []
+    for i, e in enumerate(entries):
+        src = e.get("file")
+        if not src or not os.path.isfile(src):
+            raise ValueError(f"模板不存在：{src}")
+        manifest_items.append({
+            "file": f"items/{i}.neko",
+            "kind": str(e.get("kind", "")),
+            "name": str(e.get("name", "")),
+            "order": i,
+        })
+    manifest = {"format": SET_FORMAT, "count": len(manifest_items), "items": manifest_items}
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False))
+        for i, e in enumerate(manifest_items):
+            z.write(entries[i]["file"], e["file"])
+    return path
+
+
+def read_set(path):
+    """读取组合包并解包到临时目录，返回 (manifest, 目录路径)。
+
+    解包目录下 items/<i>.neko 可直接交给 load_bundle；调用方用完自行删除临时目录。
+    校验格式、大小与 manifest 合法性，损坏/非组合包直接报错。
+    """
+    if Path(path).stat().st_size > 150 * 1024**2:
+        raise ValueError("组合包超过 150 MB")
+    with zipfile.ZipFile(path) as z:
+        names = z.namelist()
+        if "manifest.json" not in names:
+            raise ValueError("不是有效的模板组合包")
+        manifest = json.loads(z.read("manifest.json"))
+        if manifest.get("format") != SET_FORMAT:
+            raise ValueError("组合包格式不匹配")
+        items = manifest.get("items")
+        if not isinstance(items, list) or not items:
+            raise ValueError("组合包清单为空")
+        tmp = tempfile.mkdtemp(prefix="neko-set-")
+        z.extractall(tmp)
+    return manifest, tmp

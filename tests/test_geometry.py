@@ -13,6 +13,7 @@ from wj5666619.media.geometry import (
     QUINT_COUNT, QUINT_DEFAULT_VIEW, QUINT_GAP, QUINT_W,
     calc_specs, crop_box, grid_cells, is_repeating, quint_normalize_view,
     quint_segments, reverse_indices, source_size, speed_indices, subsample_indices,
+    cover_rect, SHOWCASE_PRESETS,
 )
 
 
@@ -115,6 +116,29 @@ def test_grid_cells_edge_cases():
     # 列数超过数量时按数量收口
     cells = grid_cells(2, 5, 4, 300, 200)
     assert len(cells) == 2
+
+
+def test_cover_rect_centered():
+    # 源更宽：高度铺满，裁两侧
+    x, y, w, h = cover_rect(1920, 600, 630, 354)
+    assert h == 600
+    assert w < 1920
+    assert x > 0 and y == 0
+    # 源更高：宽度铺满，裁上下
+    x, y, w, h = cover_rect(600, 1200, 630, 354)
+    assert w == 600
+    assert h < 1200
+    assert x == 0 and y > 0
+    # 比例一致时整幅
+    assert cover_rect(1920, 1080, 640, 360) == (0, 0, 1920, 1080)
+    # 非法尺寸退化整幅
+    assert cover_rect(0, 0, 630, 354) == (0, 0, 0, 0)
+
+
+def test_showcase_presets_shape():
+    for key, spec in SHOWCASE_PRESETS.items():
+        assert spec["w"] > 0 and spec["h"] > 0 and spec["cols"] >= 1
+
 
 
 if __name__ == "__main__":

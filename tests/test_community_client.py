@@ -272,6 +272,7 @@ class CommunitySocial(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
+        client.preference.set_pref("lang", "zh")
         self._seed_session()
 
     def _seed_session(self, **overrides):
@@ -307,9 +308,20 @@ class CommunitySocial(unittest.TestCase):
         out = client.list_notifications()
         self.assertEqual(len(out), 1)
         self.assertEqual(out[0]["actor"], "N")
-        self.assertEqual(out[0]["action"], "评论了你的作品")
+        self.assertEqual(out[0]["action"], "回复了你")
         self.assertEqual(out[0]["post_title"], "霓虹夜景")
         self.assertFalse(out[0]["read"])
+
+    def test_list_notifications_comment_without_body(self):
+        rows = [{
+            "id": "n2", "actor_id": "u2", "type": "comment", "body": None,
+            "post_id": "p1", "read": True, "created_at": "2026-12-28T10:02:00Z",
+            "profiles!actor_id": {"username": "u2", "nickname": "N"},
+            "posts": {"title": "霓虹夜景"},
+        }]
+        client._request = lambda *a, **k: rows
+        out = client.list_notifications()
+        self.assertEqual(out[0]["action"], "评论了你的作品")
 
     def test_list_conversations_aggregates_latest(self):
         rows = [

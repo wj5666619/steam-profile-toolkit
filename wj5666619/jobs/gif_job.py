@@ -14,6 +14,8 @@ from wj5666619.media.ffmpeg.args import build_gif_args, build_extreme_gif_args, 
 from wj5666619.media.ffmpeg.run import parse_progress
 from wj5666619.media.ffmpeg.run import run_ffmpeg
 from wj5666619.common.net import describe
+from wj5666619.common.paths import unique_path
+from wj5666619.media.image import anim_tools
 
 
 
@@ -167,3 +169,94 @@ class BatchGifWorker(GifWorker):
             self.exchange["results"] = results
             self.exchange = None
         self.summary.emit(success,over,self._cancelled)
+
+
+class AnimToolWorker(QThread):
+    """GIF 动画小工具：往返循环 / 变速 / 逐帧导出 / 倒放 / 镜像，单文件处理。
+
+    模式 mode: "boomerang" / "speed" / "extract" / "reverse" / "mirror_h" / "mirror_v"。
+    """
+    log_sig = Signal(str)
+    done_sig = Signal(str, str)   # (产物路径或目录, 错误文本)
+
+    MODES = ("boomerang", "speed", "extract", "reverse", "mirror_h", "mirror_v")
+
+    def __init__(self, src, outdir, mode, factor=1.0, colors=256):
+        super().__init__()
+        self.src = src
+        self.outdir = outdir
+        self.mode = mode
+        self.factor = factor
+        self.colors = colors
+        self._cancelled = False
+
+    def cancel(self):
+        self._cancelled = True
+
+    def run(self):
+        try:
+            if self.mode not in self.MODES:
+                raise ValueError("未知的动画工具模式")
+            stem = os.path.splitext(os.path.basename(self.src))[0]
+            os.makedirs(self.outdir, exist_ok=True)
+            if self.mode == "boomerang":
+                out = unique_path(os.path.join(self.outdir, f"{stem}_boomerang.gif"))
+                count = anim_tools.boomerang(self.src, out,
+                                             cancelled=self._cancelled, colors=self.colors)
+                self.log_sig.emit(f"往返循环完成 · {count} 帧 · {out}")
+            elif self.mode == "speed":
+                out = unique_path(os.path.join(self.outdir, f"{stem}_speed.gif"))
+                count = anim_tools.change_speed(self.src, out, self.factor,
+                                                cancelled=self._cancelled, colors=self.colors)
+                self.log_sig.emit(f"变速完成 · {self.factor:g} 倍速 · {count} 帧 · {out}")
+            elif self.mode == "reverse":
+                out = unique_path(os.path.join(self.outdir, f"{stem}_reverse.gif"))
+                count = anim_tools.reverse_gif(self.src, out,
+                                               cancelled=self._cancelled, colors=self.colors)
+                self.log_sig.emit(f"倒放完成 · {count} 帧 · {out}")
+            elif self.mode in ("mirror_h", "mirror_v"):
+                direction = "horizontal" if self.mode == "mirror_h" else "vertical"
+                suffix = "mirror_h" if self.mode == "mirror_h" else "mirror_v"
+                out = unique_path(os.path.join(self.outdir, f"{stem}_{suffix}.gif"))
+                count = anim_tools.mirror_gif(self.src, out, direction,
+                                              cancelled=self._cancelled, colors=self.colors)
+                self.log_sig.emit(f"镜像完成 · {count} 帧 · {out}")
+            else:
+                folder = os.path.join(self.outdir, f"{stem}_frames")
+                saved = anim_tools.extract_gif_frames(self.src, folder,
+                                                      cancelled=self._cancelled)
+                out = folder
+                self.log_sig.emit(f"已导出 {len(saved)} 帧 · {folder}")
+            self.done_sig.emit(out, "")
+        except Exception as e:
+            self.done_sig.emit("", describe(e))
+
+
+class MergeWorker(QThread):
+    """多素材顺序合并：多个 GIF / 图片串联成一条动画。"""
+    log_sig = Signal(str)
+    done_sig = Signal(str, str)
+
+    def __init__(self, paths, outdir, colors=256):
+        super().__init__()
+        self.paths = list(paths)
+        self.outdir = outdir
+        self.colors = colors
+        self._cancelled = False
+
+    def cancel(self):
+        self._cancelled = True
+
+    def run(self):
+        try:
+            if len(self.paths) < 2:
+                raise ValueError("合并至少需要 2 个素材")
+            os.makedirs(self.outdir, exist_ok=True)
+            out = unique_path(os.path.join(self.outdir, "merged.gif"))
+            count = anim_tools.merge_gifs(self.paths, out,
+                                          cancelled=self._cancelled, colors=self.colors)
+            self.log_sig.emit(f"合并完成 · {count} 帧 · {out}")
+            self.done_sig.emit(out, "")
+        except Exception as e:
+            self.done_sig.emit("", describe(e))
+

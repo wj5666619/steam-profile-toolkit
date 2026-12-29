@@ -29,6 +29,106 @@
   }catch(e){}
 })();
 </script>
+<script>
+/* 多语言 i18n：中 / 英，核心界面文案。数据文案（昵称 / 作品标题 / 评论）不翻译。 */
+var I18N_STR = {
+  zh: {
+    "nav.home": "首页", "nav.templates": "模板商店", "nav.works": "作品商店",
+    "nav.steam": "Steam 背景", "nav.showcase": "成就展柜", "nav.projects": "开源",
+    "nav.changelog": "更新日志", "nav.publish": "发布创作", "nav.auth": "登录 / 注册",
+    "nav.notif": "通知", "brand.sub": "Steam 主页美化社区",
+    "hero.eyebrow": "Steam 主页美化社区",
+    "hero.title-a": "你的 ", "hero.title-b": "Steam 主页", "hero.title-c": "，自己动手改",
+    "hero.lead": "背景切割、GIF 转换、五等分展柜、抠图和上传，配合社区分享的模板与成品，照着做好看的主页。",
+    "hero.cta.download": "下载客户端", "hero.cta.browse": "逛逛作品",
+    "search.placeholder": "搜索作品、模板、背景或作者",
+    "menu.following": "关注", "menu.followers": "粉丝", "menu.posts": "动态",
+    "menu.edit": "编辑资料", "menu.feed": "关注动态", "menu.msg": "私信",
+    "menu.mine": "我的作品", "menu.favs": "我的收藏", "menu.likes": "赞过的作品",
+    "menu.history": "最近看过", "menu.settings": "设置", "menu.logout": "退出登录",
+    "notif.clear": "清空红点", "notif.announce.title": "反馈渠道",
+    "notif.announce.text": "如果网站或软件出现 bug、无反应，可通过下面渠道反馈：",
+    "notif.channel.qq": "QQ 群", "notif.channel.telegram": "电报群",
+    "notif.filter.all": "全部", "notif.filter.social": "点赞/收藏",
+    "notif.filter.comment": "评论/提及", "notif.filter.follow": "关注",
+    "notif.action.like": "赞了你的作品", "notif.action.fav": "收藏了你的作品",
+    "notif.action.reply": "回复了你", "notif.action.comment": "评论了你的作品",
+    "notif.action.mention": "在评论中提到了你", "notif.action.follow": "关注了你",
+    "notif.action.msg": "给你发了私信", "notif.action.fallback": "互动了你的作品",
+    "notif.etc": "等 {n} 人",
+    "notif.sep": "、",
+    "notif.empty.loading": "加载中…", "notif.empty.fail": "加载失败，请稍后再试",
+    "notif.empty.none": "暂无通知", "notif.empty.filtered": "该分类下暂无通知"
+  },
+  en: {
+    "nav.home": "Home", "nav.templates": "Templates", "nav.works": "Works",
+    "nav.steam": "Steam BG", "nav.showcase": "Showcase", "nav.projects": "Open Source",
+    "nav.changelog": "Changelog", "nav.publish": "Publish", "nav.auth": "Sign in / Sign up",
+    "nav.notif": "Notifications", "brand.sub": "Steam Profile Community",
+    "hero.eyebrow": "Steam Profile Community",
+    "hero.title-a": "Your ", "hero.title-b": "Steam profile", "hero.title-c": ", DIY it",
+    "hero.lead": "Crop backgrounds, convert GIFs, split showcase panels, cut out subjects and upload — use community templates and finished works to build a great-looking profile.",
+    "hero.cta.download": "Download Client", "hero.cta.browse": "Browse Works",
+    "search.placeholder": "Search works, templates, backgrounds or authors",
+    "menu.following": "Following", "menu.followers": "Followers", "menu.posts": "Posts",
+    "menu.edit": "Edit Profile", "menu.feed": "Feed", "menu.msg": "Messages",
+    "menu.mine": "My Works", "menu.favs": "Favorites", "menu.likes": "Liked",
+    "menu.history": "Recent", "menu.settings": "Settings", "menu.logout": "Sign out",
+    "notif.clear": "Clear badge", "notif.announce.title": "Feedback",
+    "notif.announce.text": "If the site or app has bugs or stops responding, reach us through the channels below:",
+    "notif.channel.qq": "QQ Group", "notif.channel.telegram": "Telegram",
+    "notif.filter.all": "All", "notif.filter.social": "Likes / Favorites",
+    "notif.filter.comment": "Comments / Mentions", "notif.filter.follow": "Following",
+    "notif.action.like": "liked your work", "notif.action.fav": "favorited your work",
+    "notif.action.reply": "replied to you", "notif.action.comment": "commented on your work",
+    "notif.action.mention": "mentioned you in a comment", "notif.action.follow": "followed you",
+    "notif.action.msg": "sent you a message", "notif.action.fallback": "interacted with your work",
+    "notif.etc": "{n} others",
+    "notif.sep": ", ",
+    "notif.empty.loading": "Loading…", "notif.empty.fail": "Failed to load, please try again",
+    "notif.empty.none": "No notifications", "notif.empty.filtered": "No notifications in this category"
+  }
+};
+(function(){
+  function detectLang(){
+    var saved = null;
+    try{ saved = localStorage.getItem("sc_lang"); }catch(e){}
+    if(saved === "zh" || saved === "en") return saved;
+    var nav = (navigator.language || "zh").toLowerCase();
+    return nav.indexOf("en") === 0 ? "en" : "zh";
+  }
+  var lang = detectLang();
+  function t(k, vars){
+    var table = I18N_STR[lang] || I18N_STR.zh;
+    var s = table[k] != null ? table[k] : (I18N_STR.zh[k] != null ? I18N_STR.zh[k] : k);
+    if(vars){ Object.keys(vars).forEach(function(v){ s = s.replace(new RegExp("\\{" + v + "\\}", "g"), vars[v]); }); }
+    return s;
+  }
+  function apply(){
+    document.querySelectorAll("[data-i18n]").forEach(function(n){
+      n.textContent = t(n.getAttribute("data-i18n"));
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function(n){
+      n.placeholder = t(n.getAttribute("data-i18n-ph"));
+    });
+    document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+    var tog = document.getElementById("lang-toggle");
+    if(tog) tog.textContent = lang === "en" ? "中" : "EN";
+  }
+  window.__i18n = {
+    lang: function(){ return lang; },
+    t: t,
+    apply: apply,
+    toggle: function(){
+      lang = lang === "en" ? "zh" : "en";
+      try{ localStorage.setItem("sc_lang", lang); }catch(e){}
+      apply();
+      if(typeof window.refreshAfterLang === "function") window.refreshAfterLang();
+    }
+  };
+  document.addEventListener("DOMContentLoaded", apply);
+})();
+</script>
 <style>
 /* ===================== 基础与变量 ===================== */
 :root{
@@ -752,32 +852,33 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <nav>
   <a class="brand" href="#home">
     <img src="assets/logo.png" alt="SteamCanvas">
-    <span>SteamCanvas<small>Steam 主页美化社区</small></span>
+    <span>SteamCanvas<small data-i18n="brand.sub">Steam 主页美化社区</small></span>
   </a>
   <div class="nav-links" id="nav-links">
-    <a href="#home" data-view="home">首页</a>
-    <a href="#templates" data-view="templates">模板商店</a>
-    <a href="#works" data-view="works">作品商店</a>
-    <a href="#steam" data-view="steam">Steam 背景</a>
-    <a href="#showcase" data-view="showcase">成就展柜</a>
-    <a href="#projects" data-view="projects">开源</a>
-    <a href="#changelog" data-view="changelog">更新日志</a>
+    <a href="#home" data-view="home" data-i18n="nav.home">首页</a>
+    <a href="#templates" data-view="templates" data-i18n="nav.templates">模板商店</a>
+    <a href="#works" data-view="works" data-i18n="nav.works">作品商店</a>
+    <a href="#steam" data-view="steam" data-i18n="nav.steam">Steam 背景</a>
+    <a href="#showcase" data-view="showcase" data-i18n="nav.showcase">成就展柜</a>
+    <a href="#projects" data-view="projects" data-i18n="nav.projects">开源</a>
+    <a href="#changelog" data-view="changelog" data-i18n="nav.changelog">更新日志</a>
   </div>
   <button class="nav-menu-btn" id="nav-menu-btn" aria-label="菜单">☰</button>
   <div class="nav-tools">
     <button class="btn ghost sm nav-icon" id="theme-toggle" title="切换浅色 / 深色" aria-label="切换主题">🌙</button>
-    <button class="btn ghost sm nav-icon" id="u-notif" title="通知">通知<span class="msg-badge" id="notif-badge" hidden>0</span></button>
+    <button class="btn ghost sm nav-icon" id="lang-toggle" title="切换语言" aria-label="切换语言">EN</button>
+    <button class="btn ghost sm nav-icon" id="u-notif" title="通知"><span data-i18n="nav.notif">通知</span><span class="msg-badge" id="notif-badge" hidden>0</span></button>
     <div class="search-box">
       <span class="s-ic" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-      <input id="global-search" type="text" placeholder="搜索作品、模板、背景或作者" autocomplete="off">
+      <input id="global-search" type="text" placeholder="搜索作品、模板、背景或作者" autocomplete="off" data-i18n-ph="search.placeholder">
       <button class="s-clear" id="global-search-clear" type="button" hidden aria-label="清除搜索">✕</button>
       <div class="search-history" id="search-history" hidden></div>
     </div>
-    <button class="btn primary sm" id="nav-publish">发布创作</button>
+    <button class="btn primary sm" id="nav-publish" data-i18n="nav.publish">发布创作</button>
     <div class="user-menu" id="user-menu">
       <button class="btn ghost sm" id="nav-auth">
         <img class="nav-avatar" id="nav-avatar" src="assets/logo.png" alt="" hidden>
-        <span id="nav-auth-text">登录 / 注册</span>
+        <span id="nav-auth-text" data-i18n="nav.auth">登录 / 注册</span>
       </button>
       <div class="user-drop" id="user-drop" hidden>
         <div class="u-head">
@@ -785,19 +886,19 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
           <div class="u-who"><div class="u-name" id="u-name">—</div><div class="u-sub" id="u-sub"></div></div>
         </div>
         <div class="u-stats">
-          <div class="stat-link" id="u-following-box"><b id="u-following">0</b><span>关注</span></div>
-          <div class="stat-link" id="u-followers-box"><b id="u-followers">0</b><span>粉丝</span></div>
-          <div><b id="u-posts">0</b><span>动态</span></div>
+          <div class="stat-link" id="u-following-box"><b id="u-following">0</b><span data-i18n="menu.following">关注</span></div>
+          <div class="stat-link" id="u-followers-box"><b id="u-followers">0</b><span data-i18n="menu.followers">粉丝</span></div>
+          <div><b id="u-posts">0</b><span data-i18n="menu.posts">动态</span></div>
         </div>
-        <button class="u-item" id="u-edit">编辑资料</button>
-        <button class="u-item" id="u-feed">关注动态</button>
-        <button class="u-item" id="u-msg">私信</button>
-        <button class="u-item" id="u-mine">我的作品</button>
-        <button class="u-item" id="u-favs">我的收藏</button>
-        <button class="u-item" id="u-likes">赞过的作品</button>
-        <button class="u-item" id="u-history">最近看过</button>
-        <button class="u-item" id="u-settings">设置</button>
-        <button class="u-item danger" id="u-logout">退出登录</button>
+        <button class="u-item" id="u-edit" data-i18n="menu.edit">编辑资料</button>
+        <button class="u-item" id="u-feed" data-i18n="menu.feed">关注动态</button>
+        <button class="u-item" id="u-msg" data-i18n="menu.msg">私信</button>
+        <button class="u-item" id="u-mine" data-i18n="menu.mine">我的作品</button>
+        <button class="u-item" id="u-favs" data-i18n="menu.favs">我的收藏</button>
+        <button class="u-item" id="u-likes" data-i18n="menu.likes">赞过的作品</button>
+        <button class="u-item" id="u-history" data-i18n="menu.history">最近看过</button>
+        <button class="u-item" id="u-settings" data-i18n="menu.settings">设置</button>
+        <button class="u-item danger" id="u-logout" data-i18n="menu.logout">退出登录</button>
       </div>
     </div>
   </div>
@@ -807,15 +908,15 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <section class="view active" id="view-home">
   <div class="hero-topbar">
     <div class="hero-text">
-      <span class="hero-eyebrow">Steam 主页美化社区</span>
-      <h1>你的 <span class="grad">Steam 主页</span>，自己动手改</h1>
-      <p class="lead">背景切割、GIF 转换、五等分展柜、抠图和上传，配合社区分享的模板与成品，照着做好看的主页。</p>
+      <span class="hero-eyebrow" data-i18n="hero.eyebrow">Steam 主页美化社区</span>
+      <h1><span data-i18n="hero.title-a">你的 </span><span class="grad" data-i18n="hero.title-b">Steam 主页</span><span data-i18n="hero.title-c">，自己动手改</span></h1>
+      <p class="lead" data-i18n="hero.lead">背景切割、GIF 转换、五等分展柜、抠图和上传，配合社区分享的模板与成品，照着做好看的主页。</p>
       <div class="hero-chips">
-        <span>背景切割</span><span>GIF 转换</span><span>五等分展柜</span><span>AI 抠图</span><span>获取背景</span><span>指南唱片</span><span>一键上传</span><span>昵称字体</span><span>文字展示柜</span><span>像素点阵</span>
+        <span>背景切割</span><span>GIF 转换</span><span>五等分展柜</span><span>AI 抠图</span><span>获取背景</span><span>指南唱片</span><span>一键上传</span><span>昵称字体</span><span>文字展示柜</span><span>像素点阵</span><span>头像裁切</span><span>动画合并</span><span>边框相框</span><span>分隔线</span><span>文字水印</span><span>批量转换</span><span>图片变换</span><span>配色提取</span><span>圆角裁切</span><span>图层混合</span><span>字符画</span><span>双色调</span><span>背景填充</span><span>拼接</span>
       </div>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener">下载客户端</a>
-        <a class="btn ghost" href="#works" data-view="works">逛逛作品</a>
+        <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener" data-i18n="hero.cta.download">下载客户端</a>
+        <a class="btn ghost" href="#works" data-view="works" data-i18n="hero.cta.browse">逛逛作品</a>
       </div>
     </div>
     <div class="hero-visual" aria-hidden="true">
@@ -1205,15 +1306,15 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <div class="modal">
     <button class="modal-close" data-close="notif-mask">×</button>
     <div class="notif-head">
-      <h3>通知</h3>
-      <button class="btn ghost sm notif-clear" id="notif-clear">清空红点</button>
+      <h3 data-i18n="nav.notif">通知</h3>
+      <button class="btn ghost sm notif-clear" id="notif-clear" data-i18n="notif.clear">清空红点</button>
     </div>
     <div class="notif-announce">
-      <div class="announce-title">反馈渠道</div>
-      <div class="announce-text">如果网站或软件出现 bug、无反应，可通过下面渠道反馈：</div>
+      <div class="announce-title" data-i18n="notif.announce.title">反馈渠道</div>
+      <div class="announce-text" data-i18n="notif.announce.text">如果网站或软件出现 bug、无反应，可通过下面渠道反馈：</div>
       <div class="notif-channels">
-        <span class="notif-qq" title="QQ 群二维码"><img src="assets/qq-group.png" alt="QQ 群二维码">QQ 群</span>
-        <a href="https://t.me/wj5666619" target="_blank" rel="noopener">电报群</a>
+        <span class="notif-qq" title="QQ 群二维码"><img src="assets/qq-group.png" alt="QQ 群二维码"><span data-i18n="notif.channel.qq">QQ 群</span></span>
+        <a href="https://t.me/wj5666619" target="_blank" rel="noopener" data-i18n="notif.channel.telegram">电报群</a>
         <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
@@ -1403,22 +1504,40 @@ const PROJECTS = [
   {name:"SteamCanvas", repo:"steam-profile-toolkit", lang:"Python", stars:1,
    desc:"本站当前工具：Steam 个人主页美化工具箱，背景切割、GIF 压缩转换、五等分展柜、AI 抠图、批量获取背景与一键上传，PySide6 + Pillow + ffmpeg，Windows 桌面端。",
    featured:true},
-  {name:"VCam", repo:"vcam", lang:"Python", stars:1,
-   desc:"Windows 单文件虚拟摄像头：把摄像头画面实时换成动漫画风 / 卡通皮套 / 图片视频 / 真人换背景，自带 DirectShow 虚拟摄像头，不装 OBS、免管理员，直连微信、QQ、腾讯会议、Zoom。"},
   {name:"栖岚匣 PerchMist", repo:"MiniToolbox", lang:"C#", stars:4,
-   desc:"Windows 10/11 单文件工具箱：清盘、大文件、定时关机、录屏截图、OCR、视频下载、Steam 成就、局域网互传等 38 项原生工具 + 按需加载网页工具，不写注册表、不留后台服务、不采集遥测。"},
+   desc:"Windows 10/11 单文件工具箱：38 项原生工具（清盘、大文件、定时关机、录屏截图、OCR、视频下载、Steam 成就、局域网互传）+ 88 个按需加载的网页工具，装进一个 5.1 MB 的 exe；墨海/霜白/云母三套材质，不写注册表、不留后台服务、不采集遥测。"},
   {name:"SAM-Modern", repo:"steam-achievement-manager-modern", lang:"C#", stars:1,
-   desc:"Steam Achievement Manager 现代翻新版：.NET 10 单文件深色界面，整个游戏库一键解锁、撤销本次、快照对比、全库搜索、托盘挂时长、命令行无人值守，简中/英/法/俄/西五语。"},
+   desc:"Steam Achievement Manager 现代翻新版：.NET 10 单文件（30.4 MB，空闲约 11 MB）深色界面，整个游戏库一键解锁，受保护或无成就自动跳过、继续下一款，撤销本次、快照对比、全库成就搜索、托盘挂时长、命令行无人值守，简中/英/法/俄/西五语。"},
   {name:"琉音 Lucent", repo:"liuli-music", lang:"JavaScript", stars:2,
-   desc:"全平台、本地优先的液态玻璃音乐播放器：Windows / macOS / Linux / Android / iOS 同一份代码；音源插件、歌词舞台、桌面歌词、均衡器、游戏与听歌模式；无账号、无云、无遥测，曲库与记录都在本机。"},
+   desc:"全平台、本地优先的液态玻璃音乐播放器：Windows / macOS / Linux / Android / iOS 同一份代码；MusicFree 音源插件、歌词舞台、桌面歌词、10 段均衡器、游戏与听歌模式；无账号、无云、无遥测，曲库与记录都在本机。"},
   {name:"纳言 PhrasePerch", repo:"phraseperch", lang:"Rust", stars:1,
-   desc:"纯本地 Windows 剪贴板管理器：文字 / 图片 / 文件列表 / HTML 快照全量留存，全局搜索与彩色标签，本地 AES-256-GCM 加密，局域网与手机网页直传，贴图钉桌面；Tauri 2 + React 19 + Rust。"}
+   desc:"纯本地 Windows 剪贴板管理器：文字 / 图片 / 文件列表 / HTML 快照全量留存，全局搜索与彩色标签，本地 AES-256-GCM 加密，局域网与手机网页直传，贴图钉桌面；Tauri 2 + React 19 + Rust，安装包约 2.9 MiB。"}
 ];
 
 const CHANGELOGS = [
   {version:"v2.2.9", date:"2026-12-29", tags:["功能","体验"], items:[
     "五等分/工坊切片完成后自动打包为同名 ZIP，便于直接上传 Steam。",
-    "官网灯箱支持内嵌播放视频作品（MP4/WebM 等），关闭预览时停止后台播放；GIF 仍按图片动画展示。"
+    "官网灯箱支持内嵌播放视频作品（MP4/WebM 等），关闭预览时停止后台播放；GIF 仍按图片动画展示。",
+    "GIF 动画小工具：往返循环（正放 + 倒放无缝衔接）、变速（0.25×–4×）、逐帧导出 PNG 序列。",
+    "作图坊新增「头像裁切」：导入照片居中裁成正方形，可选 64 / 184 / 512 边长并导出 PNG。",
+    "特效面板新增锐度、自然饱和度、色温三项外观调节：低饱和像素增益更多、冷暖偏色可调，均与既有特效叠加。",
+    "动画合并：把左侧选中的多个 GIF / 图片按列表顺序串联成一条动画，尺寸不齐时居中对齐到统一画布。",
+    "作图坊新增「边框相框」：给图片加外框、内侧描边与圆角，预设白 / 黑 / 金 / 蓝 / 红配色后导出 PNG。",
+    "特效面板新增黑白、反色、暗角、像素化四项外观调节，可与既有特效自由叠加。",
+    "GIF 动画小工具补充纯倒放（帧序反转）、水平镜像、垂直镜像，逐帧处理并保留原延迟。",
+    "作图坊新增「分隔线」：选线型与中心符号生成装饰分隔线，可选符号边框包住文字，一键复制到简介。",
+    "作图坊新增「文字水印」：在角落、居中或平铺叠加文字水印，字号、颜色与不透明度可调后导出 PNG。",
+    "作图坊新增「批量转换」：多选图片统一限制长边、转 PNG / JPEG / WebP 并调节质量后批量导出。",
+    "特效面板新增棕褐、褪色两项外观调节：复古暖棕与低对比旧照片质感，可与既有特效自由叠加。",
+    "作图坊新增「图片变换」：顺/逆时针与任意角度旋转、水平垂直翻转，也可把小图平铺成方形纹理素材。",
+    "作图坊新增「配色提取」：从图片提取 4 / 6 / 8 个主色生成色卡，HEX 列表可一键复制或导出配色图。",
+    "作图坊新增「圆角裁切」：把图片四角裁成透明圆角，半径可调，导出 PNG 直接贴到主页。",
+    "作图坊新增「图层混合」：两张图叠加，支持正常、正片叠底、滤色、变暗、变亮五种模式，可调不透明度与位置。",
+    "作图坊新增「字符画」：把图片转成 ASCII 字符画，列数与字符/背景配色可调后导出 PNG。",
+    "作图坊新增「双色调」：按灰度映成暗部到亮部的两色渐变，预设深紫/深蓝/暖金/浅青等多组配色。",
+    "作图坊新增「背景填充」：给透明图铺纯色或垂直 / 水平 / 对角渐变底，四组渐变配色可选。",
+    "作图坊新增「拼接」：两张图左右并排或上下排列，居中对齐，间距与底色可调后导出 PNG。",
+    "打包精简：剔除未被引用的 QtSvg 模块与未使用依赖，便携包压缩级别提升，安装包体积进一步收敛。"
   ]},
   {version:"v2.2.8", date:"2026-12-29", tags:["修复","健壮性"], items:[
     "桌面端修复评论、通知、私信列表请求因 URL 含空格而打不开（InvalidURL）的问题。",
@@ -2025,10 +2144,10 @@ function openFollowList(kind){
 let notifRows = [];
 let notifFilter = "all";
 const NOTIF_FILTERS = [
-  { id:"all",    label:"全部" },
-  { id:"social", label:"点赞/收藏" },
-  { id:"comment",label:"评论/提及" },
-  { id:"follow", label:"关注" }
+  { id:"all",    key:"notif.filter.all" },
+  { id:"social", key:"notif.filter.social" },
+  { id:"comment",key:"notif.filter.comment" },
+  { id:"follow", key:"notif.filter.follow" }
 ];
 function notifMatch(n){
   if(notifFilter === "all") return true;
@@ -2044,21 +2163,23 @@ function renderNotifFilters(){
   NOTIF_FILTERS.forEach(function(f){
     var b = document.createElement("button");
     b.className = "filter-btn" + (notifFilter === f.id ? " active" : "");
-    b.textContent = f.label;
+    b.textContent = window.__i18n.t(f.key);
     b.addEventListener("click", function(){ notifFilter = f.id; renderNotifFilters(); renderNotif(); });
     bar.appendChild(b);
   });
 }
 function notifActionText(n){
+  var k;
   switch(n.type){
-    case "like": return "赞了你的作品";
-    case "fav":  return "收藏了你的作品";
-    case "comment": return n.body ? "回复了你" : "评论了你的作品";
-    case "mention": return "在评论中提到了你";
-    case "follow": return "关注了你";
-    case "msg": return "给你发了私信";
+    case "like": k = "notif.action.like"; break;
+    case "fav":  k = "notif.action.fav"; break;
+    case "comment": k = n.body ? "notif.action.reply" : "notif.action.comment"; break;
+    case "mention": k = "notif.action.mention"; break;
+    case "follow": k = "notif.action.follow"; break;
+    case "msg": k = "notif.action.msg"; break;
+    default: k = "notif.action.fallback";
   }
-  return "互动了你的作品";
+  return window.__i18n.t(k);
 }
 function notifActorOf(n){ var p = n["profiles!actor_id"] || {}; return { id: n.actor_id, name: p.nickname || p.username || "用户", avatar: p.avatar || "" }; }
 /* 点赞/收藏/关注：同作品多人合并为一条；评论/提及保留独立正文 */
@@ -2086,12 +2207,12 @@ async function openNotif(){
 async function renderNotif(){
   var list = el("notif-list");
   renderNotifFilters();
-  list.innerHTML = '<div class="comments-empty">加载中…</div>';
+  list.innerHTML = '<div class="comments-empty">' + window.__i18n.t("notif.empty.loading") + "</div>";
   try{ notifRows = await sbFetchNotifications(); }
-  catch(e){ list.innerHTML = '<div class="comments-empty">加载失败，请稍后再试</div>'; return; }
-  if(!notifRows.length){ list.innerHTML = '<div class="comments-empty">暂无通知</div>'; updateNotifBadge(); return; }
+  catch(e){ list.innerHTML = '<div class="comments-empty">' + window.__i18n.t("notif.empty.fail") + "</div>"; return; }
+  if(!notifRows.length){ list.innerHTML = '<div class="comments-empty">' + window.__i18n.t("notif.empty.none") + "</div>"; updateNotifBadge(); return; }
   var rows = aggregateNotifs(notifRows.filter(notifMatch));
-  if(!rows.length){ list.innerHTML = '<div class="comments-empty">该分类下暂无通知</div>'; updateNotifBadge(); return; }
+  if(!rows.length){ list.innerHTML = '<div class="comments-empty">' + window.__i18n.t("notif.empty.filtered") + "</div>"; updateNotifBadge(); return; }
   list.innerHTML = "";
   rows.forEach(function(g){
     var n = g.n;
@@ -2100,7 +2221,7 @@ async function renderNotif(){
     var obj = n.posts || {};
     var unread = !n.read;
     var name = g.actors.length > 1
-      ? g.actors.slice(0, 2).map(function(a){ return escapeHtml(a.name); }).join("、") + " 等 " + g.actors.length + " 人"
+      ? g.actors.slice(0, 2).map(function(a){ return escapeHtml(a.name); }).join(window.__i18n.t("notif.sep")) + " " + window.__i18n.t("notif.etc", { n: g.actors.length })
       : escapeHtml(actor.name);
     var item = document.createElement("div");
     item.className = "notif-item" + (unread ? " unread" : "");
@@ -2809,7 +2930,7 @@ function renderSteamStat(){
   var staticBg = total - animated;
   el.innerHTML = "收录 <b>" + total + "</b> 款背景 · 动态 <b>" + animated + "</b> · 静态 <b>" + staticBg + "</b>";
 }
-function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); renderSteamStat(); syncFollowStats(); renderHomeTagCloud(); }
+function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); renderSteamStat(); syncFollowStats(); renderHomeTagCloud(); if(window.__i18n) window.__i18n.apply(); }
 
 /* ===================== 作者公开主页 ===================== */
 function openProfile(authorId, name, avatar, level){
@@ -3206,7 +3327,7 @@ function syncAuthBtn(){
     var un = el("u-name"); if(un) un.textContent = name;
     var us = el("u-sub"); if(us) us.innerHTML = levelBadge(sbProfile.level || 0);
   } else {
-    if(navTx) navTx.textContent = "登录 / 注册";
+    if(navTx) navTx.textContent = window.__i18n.t("nav.auth");
     if(navAv) navAv.hidden = true;
     closeUserDrop();
   }
@@ -3940,6 +4061,11 @@ el("u-history").addEventListener("click", function(){
   });
   themeIcon();
 })();
+el("lang-toggle").addEventListener("click", function(){ window.__i18n.toggle(); });
+window.refreshAfterLang = function(){
+  renderAll();
+  if(window.__i18n) window.__i18n.apply();
+};
 el("u-notif").addEventListener("click", function(){ openNotif(); });
 el("u-msg").addEventListener("click", function(){ closeUserDrop(); openChatList(); });
 el("chat-back").addEventListener("click", function(){ chatOtherId = null; el("chat-pane").hidden = true; el("chat-conv-list").hidden = false; openChatList(); });
@@ -4083,6 +4209,7 @@ function showView(name){
   });
   if(name === "admin") adminLoad();
   if(name === "steam") loadRemoteBackgrounds();
+  if(window.__i18n) window.__i18n.apply();
 }
 /* 从后台/隐藏路径返回主页：同时把地址栏路径归位到根，避免刷新又落回后台 */
 function goHome(){

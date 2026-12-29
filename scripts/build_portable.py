@@ -78,7 +78,7 @@ def make_zip(stage: Path, version: str) -> Path:
     zip_path = DIST / f"SteamCanvas-{version}-portable.zip"
     if zip_path.exists():
         zip_path.unlink()
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for file in stage.rglob("*"):
             if file.is_file():
                 zf.write(file, file.relative_to(stage))

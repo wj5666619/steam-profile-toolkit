@@ -130,7 +130,9 @@ a = Analysis(
         # 本项目只用 QtCore / QtGui / QtWidgets / QtNetwork，以下模块源码零引用
         "PySide6.QtQuick", "PySide6.QtQml", "PySide6.QtQmlModels",
         "PySide6.QtPdf", "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets",
-        "PySide6.QtVirtualKeyboard",
+        "PySide6.QtVirtualKeyboard", "PySide6.QtSvg",
+        # 源码零引用，仅作为防间接拉入的保险（当前 PyInstaller 未收集）
+        "playwright", "psycopg2", "onnx",
     ],
     noarchive=False,
     optimize=2,          # 见文件头第 5 条：丢掉 docstring，闭源发布必开
@@ -155,6 +157,7 @@ def _keep_binary(dest):
         "pyside6/qt6pdf.dll",
         "pyside6/qt6opengl.dll",
         "pyside6/qt6virtualkeyboard.dll",
+        "pyside6/qt6svg.dll",
         "pyside6/plugins/imageformats/qtiff.dll",
         "pyside6/plugins/imageformats/qpdf.dll",
         "pyside6/plugins/imageformats/qtga.dll",

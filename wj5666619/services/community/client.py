@@ -12,6 +12,7 @@ import urllib.request
 
 from PIL import Image
 
+from wj5666619.common import i18n
 from wj5666619.common import preference
 from wj5666619.common.net import UA_CHROME, describe, proxies
 from wj5666619.common.paths import app_root_dir
@@ -565,10 +566,21 @@ def add_comment(post_id, body, parent_id=None):
     return (row or {}).get("id")
 
 
-_NOTIF_LABEL = {
-    "like": "赞了你的作品", "fav": "收藏了你的作品", "comment": "评论了你的作品",
-    "mention": "在评论中提到了你", "follow": "关注了你", "msg": "给你发了私信",
-}
+def _notif_action(n):
+    t = n.get("type") or ""
+    if t == "like":
+        return i18n.t("notif.action.like")
+    if t == "fav":
+        return i18n.t("notif.action.fav")
+    if t == "comment":
+        return i18n.t("notif.action.reply" if n.get("body") else "notif.action.comment")
+    if t == "mention":
+        return i18n.t("notif.action.mention")
+    if t == "follow":
+        return i18n.t("notif.action.follow")
+    if t == "msg":
+        return i18n.t("notif.action.msg")
+    return i18n.t("notif.action.fallback")
 
 
 def _normalize_notification(n):
@@ -580,7 +592,7 @@ def _normalize_notification(n):
         "actor": prof.get("nickname") or prof.get("username") or "guest",
         "avatar": prof.get("avatar") or "",
         "type": n.get("type") or "",
-        "action": _NOTIF_LABEL.get(n.get("type"), "互动了你的作品"),
+        "action": _notif_action(n),
         "post_title": post.get("title") or "",
         "body": n.get("body") or "",
         "post_id": n.get("post_id"),

@@ -233,6 +233,8 @@ class DotArtToolWidget(QWidget):
         try:
             im.save(path)
             remember_output_dir(os.path.dirname(path))
+            from wj5666619.common import export_history
+            export_history.record("PNG", "像素点阵", path)
             QMessageBox.information(self, "导出完成", "像素图已保存。")
         except Exception as error:
             QMessageBox.warning(self, "导出失败", describe(error))

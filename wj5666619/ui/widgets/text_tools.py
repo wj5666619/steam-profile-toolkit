@@ -74,6 +74,8 @@ def _export_image(im: Image, parent, base_name: str, title: str):
     try:
         im.convert("RGBA").save(path)
         remember_output_dir(os.path.dirname(path))
+        from wj5666619.common import export_history
+        export_history.record("PNG", base_name, path)
         return True
     except Exception as error:
         QMessageBox.warning(parent, "导出失败", describe(error))

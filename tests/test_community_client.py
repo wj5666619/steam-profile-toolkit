@@ -264,5 +264,97 @@ class AvatarCache(unittest.TestCase):
         self.assertEqual(calls, [])
 
 
+class CommunitySocial(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self._seed_session()
+
+    def _seed_session(self, **overrides):
+        sess = {
+            "token": "t", "refresh": "rt", "user_id": "me", "email": "a@b.c",
+            "nickname": "en", "avatar_url": "", "avatar_path": "", "level": 0,
+        }
+        sess.update(overrides)
+        client.preference.set_pref(client.SESSION_KEY, sess)
+        return sess
+
+    def test_list_comments_normalizes(self):
+        rows = [{
+            "id": "c1", "post_id": "p1", "author_id": "u2", "body": "好看",
+            "parent_id": None, "likes": 2, "created_at": "2026-12-28T10:00:00Z",
+            "profiles!author_id": {"username": "u2", "nickname": "N", "avatar": "a"},
+        }]
+        client._request = lambda *a, **k: rows
+        out = client.list_comments("p1")
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["author"], "N")
+        self.assertEqual(out[0]["body"], "好看")
+        self.assertEqual(out[0]["likes"], 2)
+
+    def test_list_notifications_normalizes_action(self):
+        rows = [{
+            "id": "n1", "actor_id": "u2", "type": "comment", "body": "回复了你",
+            "post_id": "p1", "read": False, "created_at": "2026-12-28T10:01:00Z",
+            "profiles!actor_id": {"username": "u2", "nickname": "N"},
+            "posts": {"title": "霓虹夜景"},
+        }]
+        client._request = lambda *a, **k: rows
+        out = client.list_notifications()
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["actor"], "N")
+        self.assertEqual(out[0]["action"], "评论了你的作品")
+        self.assertEqual(out[0]["post_title"], "霓虹夜景")
+        self.assertFalse(out[0]["read"])
+
+    def test_list_conversations_aggregates_latest(self):
+        rows = [
+            {"id": "m2", "sender_id": "u2", "recipient_id": "me", "body": "第二条",
+             "read": False, "recalled": False, "created_at": "2026-12-28T10:02:00Z",
+             "profiles!sender_id": {"nickname": "N"}, "profiles!recipient_id": {}},
+            {"id": "m1", "sender_id": "me", "recipient_id": "u2", "body": "第一条",
+             "read": True, "recalled": False, "created_at": "2026-12-28T10:00:00Z",
+             "profiles!sender_id": {}, "profiles!recipient_id": {"nickname": "N"}},
+            {"id": "m3", "sender_id": "u3", "recipient_id": "me", "body": "另一人",
+             "read": False, "recalled": False, "created_at": "2026-12-28T10:03:00Z",
+             "profiles!sender_id": {"nickname": "K"}, "profiles!recipient_id": {}},
+        ]
+        client._request = lambda *a, **k: rows
+        out = client.list_conversations()
+        self.assertEqual(len(out), 2)
+        conv = {m["other_id"]: m for m in out}
+        self.assertEqual(conv["u2"]["body"], "第二条")
+        self.assertTrue(conv["u2"]["mine"] is False)
+        self.assertEqual(conv["u3"]["other"], "K")
+
+    def test_send_message_writes_msg_notification(self):
+        captured = []
+        def fake(method, url, payload=None, token=None, **k):
+            captured.append((method, url, payload))
+            return {"id": "x"} if method == "POST" else []
+        client._request = fake
+        client.send_message("u2", "你好")
+        rest = [c for c in captured if "/rest/v1/" in c[1]]
+        tables = [c[1].split("/rest/v1/")[1].split("?")[0] for c in rest]
+        self.assertIn("messages", tables)
+        self.assertIn("notifications", tables)
+        msg = next(c for c in rest if "messages" in c[1])
+        self.assertEqual(msg[2]["recipient_id"], "u2")
+        self.assertEqual(msg[2]["body"], "你好")
+        notif = next(c for c in rest if "notifications" in c[1])
+        self.assertEqual(notif[2]["type"], "msg")
+
+    def test_send_message_empty_body_raises(self):
+        with self.assertRaises(RuntimeError):
+            client.send_message("u2", "   ")
+
+    def test_list_comments_empty_post(self):
+        self.assertEqual(client.list_comments(""), [])
+
+
+
 if __name__ == "__main__":
     unittest.main()

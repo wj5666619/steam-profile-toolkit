@@ -494,3 +494,223 @@ def download_to(file_url, dest_path, post_id=None):
         raise
     bump_downloads(post_id)
     return dest_path
+
+
+# ----------------------------------------------------------------------------
+# 评论 / 通知 / 私信（纯 HTTP，不碰 Qt 控件）
+# ----------------------------------------------------------------------------
+def _joined_profile(row, key):
+    """取 Supabase 内联 join 出来的 profiles 行；缺失返回空 dict。"""
+    prof = row.get(key)
+    return prof if isinstance(prof, dict) else {}
+
+
+def _normalize_comment(c):
+    prof = _joined_profile(c, "profiles!author_id")
+    return {
+        "id": c.get("id"),
+        "post_id": c.get("post_id"),
+        "author_id": c.get("author_id"),
+        "author": prof.get("nickname") or prof.get("username") or "guest",
+        "avatar": prof.get("avatar") or "",
+        "body": c.get("body") or "",
+        "parent_id": c.get("parent_id"),
+        "likes": c.get("likes") or 0,
+        "created_at": c.get("created_at") or "",
+    }
+
+
+def list_comments(post_id):
+    """拉取某作品的公开评论（无需登录）；按时间正序。返回归一化 dict 列表。"""
+    if not post_id:
+        return []
+    select = "*, profiles!author_id(username,nickname,avatar)"
+    rows = _request(
+        "GET",
+        f"{SUPABASE_URL}/rest/v1/comments?select={select}&post_id=eq.{post_id}"
+        f"&order=created_at.asc",
+    )
+    if not isinstance(rows, list):
+        return []
+    return [_normalize_comment(c) for c in rows]
+
+
+def add_comment(post_id, body, parent_id=None):
+    """发表评论；需登录。返回新评论 id。"""
+    session = current_session()
+    if not session:
+        raise RuntimeError("未登录社区账号")
+    body = (body or "").strip()
+    if not body:
+        raise RuntimeError("评论内容不能为空")
+    payload = {
+        "post_id": post_id,
+        "author_id": session.get("user_id"),
+        "body": body,
+        "parent_id": parent_id,
+        "mentions": [],
+    }
+    row = _authed_request("POST", f"{SUPABASE_URL}/rest/v1/comments", payload)
+    return (row or {}).get("id")
+
+
+_NOTIF_LABEL = {
+    "like": "赞了你的作品", "fav": "收藏了你的作品", "comment": "评论了你的作品",
+    "mention": "在评论中提到了你", "follow": "关注了你", "msg": "给你发了私信",
+}
+
+
+def _normalize_notification(n):
+    prof = _joined_profile(n, "profiles!actor_id")
+    post = n.get("posts") if isinstance(n.get("posts"), dict) else {}
+    return {
+        "id": n.get("id"),
+        "actor_id": n.get("actor_id"),
+        "actor": prof.get("nickname") or prof.get("username") or "guest",
+        "avatar": prof.get("avatar") or "",
+        "type": n.get("type") or "",
+        "action": _NOTIF_LABEL.get(n.get("type"), "互动了你的作品"),
+        "post_title": post.get("title") or "",
+        "body": n.get("body") or "",
+        "post_id": n.get("post_id"),
+        "read": bool(n.get("read")),
+        "created_at": n.get("created_at") or "",
+    }
+
+
+def list_notifications(limit=50):
+    """拉取当前用户收到的通知；需登录，按时间倒序。"""
+    session = current_session()
+    if not session:
+        return []
+    select = "*, profiles!actor_id(username,nickname,avatar,level), posts(title,cover)"
+    rows = _authed_request(
+        "GET",
+        f"{SUPABASE_URL}/rest/v1/notifications?select={select}"
+        f"&recipient_id=eq.{session.get('user_id')}"
+        f"&order=created_at.desc&limit={int(limit)}",
+    )
+    if not isinstance(rows, list):
+        return []
+    return [_normalize_notification(n) for n in rows]
+
+
+def mark_notifications_read():
+    """把当前用户未读通知标记为已读；静默忽略失败。"""
+    session = current_session()
+    if not session:
+        return
+    try:
+        _authed_request(
+            "PATCH",
+            f"{SUPABASE_URL}/rest/v1/notifications"
+            f"?recipient_id=eq.{session.get('user_id')}&read=eq.false",
+            {"read": True},
+        )
+    except Exception:
+        pass
+
+
+def _normalize_message(m, me):
+    sender = _joined_profile(m, "profiles!sender_id")
+    recip = _joined_profile(m, "profiles!recipient_id")
+    mine = str(m.get("sender_id")) == str(me)
+    other_id = m.get("recipient_id") if mine else m.get("sender_id")
+    other_prof = recip if mine else sender
+    return {
+        "id": m.get("id"),
+        "sender_id": m.get("sender_id"),
+        "recipient_id": m.get("recipient_id"),
+        "other_id": other_id,
+        "other": other_prof.get("nickname") or other_prof.get("username") or "guest",
+        "other_avatar": other_prof.get("avatar") or "",
+        "body": m.get("body") or "",
+        "mine": mine,
+        "read": bool(m.get("read")),
+        "recalled": bool(m.get("recalled")),
+        "created_at": m.get("created_at") or "",
+    }
+
+
+def list_conversations():
+    """拉取与我相关的会话，按对方聚合最近一条；需登录。"""
+    session = current_session()
+    if not session:
+        return []
+    me = session.get("user_id")
+    select = ("id,sender_id,recipient_id,body,read,recalled,created_at,"
+              "profiles!sender_id(username,nickname,avatar),"
+              "profiles!recipient_id(username,nickname,avatar)")
+    rows = _authed_request(
+        "GET",
+        f"{SUPABASE_URL}/rest/v1/messages?select={select}"
+        f"&or=(sender_id.eq.{me},recipient_id.eq.{me})"
+        f"&order=created_at.desc&limit=200",
+    )
+    if not isinstance(rows, list):
+        return []
+    latest = {}
+    for m in rows:
+        norm = _normalize_message(m, me)
+        if norm["other_id"] and norm["other_id"] not in latest:
+            latest[norm["other_id"]] = norm
+    return list(latest.values())
+
+
+def list_messages(other_id):
+    """拉取与某用户的对话；需登录，按时间正序。"""
+    session = current_session()
+    if not session or not other_id:
+        return []
+    me = session.get("user_id")
+    select = "*, profiles!sender_id(username,nickname,avatar)"
+    rows = _authed_request(
+        "GET",
+        f"{SUPABASE_URL}/rest/v1/messages?select={select}"
+        f"&or=(sender_id.eq.{me},recipient_id.eq.{me})"
+        f"&order=created_at.asc&limit=200",
+    )
+    if not isinstance(rows, list):
+        return []
+    return [_normalize_message(m, me) for m in rows
+            if str(m.get("sender_id")) == str(other_id)
+            or str(m.get("recipient_id")) == str(other_id)]
+
+
+def send_message(other_id, body):
+    """发送私信并给对方写一条 msg 通知；需登录。"""
+    session = current_session()
+    if not session:
+        raise RuntimeError("未登录社区账号")
+    body = (body or "").strip()
+    if not body:
+        raise RuntimeError("消息内容不能为空")
+    if not other_id:
+        raise RuntimeError("缺少对话对象")
+    _authed_request("POST", f"{SUPABASE_URL}/rest/v1/messages",
+                    {"sender_id": session.get("user_id"),
+                     "recipient_id": other_id, "body": body})
+    # 与官网一致：发私信同时给对方写一条 msg 通知；失败不阻断发送结果。
+    try:
+        _authed_request("POST", f"{SUPABASE_URL}/rest/v1/notifications",
+                        {"recipient_id": other_id, "actor_id": session.get("user_id"),
+                         "type": "msg", "post_id": None, "comment_id": None,
+                         "body": body})
+    except Exception:
+        pass
+
+
+def mark_chat_read(other_id):
+    """把发给我的、来自对方的未读消息标记已读；静默忽略失败。"""
+    session = current_session()
+    if not session or not other_id:
+        return
+    try:
+        _authed_request(
+            "PATCH",
+            f"{SUPABASE_URL}/rest/v1/messages"
+            f"?recipient_id=eq.{session.get('user_id')}&sender_id=eq.{other_id}&read=eq.false",
+            {"read": True},
+        )
+    except Exception:
+        pass

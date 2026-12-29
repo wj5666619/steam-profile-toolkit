@@ -786,5 +786,7 @@ class CutoutPage(QWidget):
                 self.result().save(file)
                 os.replace(file, path)
             self.status.setText("已导出 " + path)
+            from wj5666619.common import export_history
+            export_history.record("PNG", "透明背景", path)
         except Exception as error:
             QMessageBox.warning(self, "导出失败", describe(error))

@@ -734,6 +734,8 @@ class GuidePageMixin:
             QMessageBox.critical(self, "导出失败", describe(e))
             return
         self.guide_status.setText("已导出：" + path)
+        from wj5666619.common import export_history
+        export_history.record("GIF", base, path)
         if os.path.getsize(path) < 2 * 1024 * 1024:
             self._set_guide_upload_gif(path, (GUIDE_GIF_SIZE, GUIDE_GIF_SIZE), len(frames))
         tail = " · 透明底" if self.guide_bg_transparent else ""

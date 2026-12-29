@@ -3,6 +3,7 @@
 不负责：不改业务数据。
 调用方：app.shell"""
 
+import os
 import sys
 
 from PySide6.QtCore import QUrl
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import QHBoxLayout
 from PySide6.QtWidgets import QLabel
 from PySide6.QtWidgets import QLineEdit
 from PySide6.QtWidgets import QListWidget
+from PySide6.QtWidgets import QListWidgetItem
 from PySide6.QtWidgets import QMessageBox
 from PySide6.QtWidgets import QProgressBar
 from PySide6.QtWidgets import QPushButton
@@ -29,6 +31,7 @@ from PySide6.QtWidgets import QVBoxLayout
 from PySide6.QtWidgets import QWidget
 
 from wj5666619.common import autostart
+from wj5666619.common import export_history
 from wj5666619.common import runtime
 from wj5666619.common.paths import app_root_dir
 from wj5666619.common.preference import get_bool, get_pref, set_pref
@@ -87,7 +90,7 @@ class SettingsDialog(QDialog):
         nav_lay.setContentsMargins(8, 8, 8, 8)
         self.nav = QListWidget()
         self.nav.setObjectName("navList")
-        self.nav.addItems(["主题", "偏好", "账号", "关于", "检查更新"])
+        self.nav.addItems(["主题", "偏好", "最近导出", "账号", "关于", "检查更新"])
         self.nav.currentRowChanged.connect(self._select_page)
         nav_lay.addWidget(self.nav)
         root.addWidget(nav_panel)
@@ -97,6 +100,7 @@ class SettingsDialog(QDialog):
         self.pages = QStackedWidget()
         self.pages.addWidget(self._build_theme_page())
         self.pages.addWidget(self._build_prefs_page())
+        self.pages.addWidget(self._build_history_page())
         self.pages.addWidget(self._build_account_page())
         self.pages.addWidget(self._build_about_page())
         self.pages.addWidget(self._build_update_page())
@@ -242,6 +246,88 @@ class SettingsDialog(QDialog):
         if d:
             remember_output_dir(d)
             self.outdir_edit.setText(saved_output_dir())
+
+    # ----------------------------------------------------------- 最近导出页 ----
+    def _build_history_page(self):
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setAlignment(Qt.AlignTop)
+
+        title = QLabel("最近导出")
+        title.setStyleSheet("font-size:16pt; font-weight:bold;")
+        lay.addWidget(title)
+        desc = QLabel("本机最近导出的作品，双击可打开所在目录；仅保存在这台设备上。")
+        desc.setStyleSheet("color:#8fa8bd;")
+        lay.addWidget(desc)
+        lay.addSpacing(10)
+
+        self.history_list = QListWidget()
+        self.history_list.itemDoubleClicked.connect(self._history_open_dir)
+        lay.addWidget(self.history_list, 1)
+
+        row = QHBoxLayout()
+        btn_open = QPushButton("打开目录")
+        btn_open.setFixedWidth(100)
+        btn_open.clicked.connect(self._history_open_dir)
+        btn_copy = QPushButton("复制路径")
+        btn_copy.setFixedWidth(100)
+        btn_copy.clicked.connect(self._history_copy_path)
+        btn_clear = QPushButton("清空记录")
+        btn_clear.setFixedWidth(100)
+        btn_clear.clicked.connect(self._history_clear)
+        row.addWidget(btn_open)
+        row.addWidget(btn_copy)
+        row.addWidget(btn_clear)
+        row.addStretch()
+        lay.addLayout(row)
+
+        self._refresh_history()
+        return page
+
+    def _history_selected_path(self):
+        item = self.history_list.currentItem()
+        if item is None:
+            return ""
+        return str(item.data(Qt.UserRole) or "")
+
+    def _refresh_history(self):
+        self.history_list.clear()
+        rows = export_history.load()
+        if not rows:
+            self.history_list.addItem(QListWidgetItem("还没有导出记录。"))
+            return
+        for r in rows:
+            stamp = str(r.get("created_at") or "")[:16].replace("T", " ")
+            head = f"[{r.get('kind') or '文件'}] {r.get('title') or os.path.basename(r['path'])}"
+            sub = f"{stamp}　{r['path']}" if stamp else r["path"]
+            item = QListWidgetItem(f"{head}\n{sub}")
+            item.setData(Qt.UserRole, r["path"])
+            self.history_list.addItem(item)
+
+    def _history_open_dir(self, *_):
+        path = self._history_selected_path()
+        if not path:
+            return
+        directory = os.path.dirname(path)
+        if os.path.isdir(directory):
+            QDesktopServices.openUrl(QUrl.fromLocalFile(directory))
+
+    def _history_copy_path(self):
+        path = self._history_selected_path()
+        if not path:
+            return
+        QApplication.clipboard().setText(path)
+        QMessageBox.information(self, "已复制", "文件路径已复制到剪贴板。")
+
+    def _history_clear(self):
+        if not export_history.load():
+            return
+        confirm = QMessageBox.question(
+            self, "清空记录", "确定清空全部最近导出记录吗？（不会删除导出的文件）")
+        if confirm == QMessageBox.Yes:
+            export_history.clear()
+            self._refresh_history()
 
     # ------------------------------------------------------------ 关于页 ----
     def _build_about_page(self):

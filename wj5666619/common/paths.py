@@ -136,6 +136,11 @@ def settings_path():
     return os.path.join(app_root_dir(), "data", "settings.json")
 
 
+def export_history_path():
+    """最近导出记录 JSON 的完整路径（本地用户数据，不打包、不被更新覆盖）。"""
+    return os.path.join(app_root_dir(), "data", "export_history.json")
+
+
 # ---------------------------------------------------------------- 导出不覆盖 ----
 def indexed_name(path, idx):
     """在扩展名前插入序号：idx=0 保持原名，1 → xxx_1.png，2 → xxx_2.png。"""

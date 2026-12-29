@@ -55,10 +55,9 @@ class CommunityListWorker(QThread):
 
 
 class CommunityActionWorker(QThread):
-    """点赞 / 收藏 / 下载 / 发布 通用后台动作；不碰控件，只发结果或错误文案。
+    """点赞 / 收藏 / 下载 / 发布 / 评论 / 通知 / 私信 通用后台动作。
 
-    action: like / fav / download / publish。
-    done 发动作结果（bool 状态 / 下载路径 / 新作品 id）；fail 发中文文案。
+    不碰控件，只发结果或错误文案。done 发动作结果（bool / 路径 / id / 列表）。
     """
     done = Signal(object)
     fail = Signal(str)
@@ -70,15 +69,35 @@ class CommunityActionWorker(QThread):
 
     def run(self):
         try:
+            p = self.payload
             if self.action == "like":
-                result = client.toggle_like(self.payload["post_id"])
+                result = client.toggle_like(p["post_id"])
             elif self.action == "fav":
-                result = client.toggle_fav(self.payload["post_id"])
+                result = client.toggle_fav(p["post_id"])
             elif self.action == "download":
                 result = client.download_to(
-                    self.payload["url"], self.payload["dest"], self.payload.get("post_id"))
+                    p["url"], p["dest"], p.get("post_id"))
             elif self.action == "publish":
-                result = client.publish_post(**self.payload)
+                result = client.publish_post(**p)
+            elif self.action == "comments":
+                result = client.list_comments(p["post_id"])
+            elif self.action == "add_comment":
+                result = client.add_comment(p["post_id"], p["body"], p.get("parent_id"))
+            elif self.action == "notifications":
+                result = client.list_notifications()
+            elif self.action == "mark_notifs_read":
+                client.mark_notifications_read()
+                result = True
+            elif self.action == "conversations":
+                result = client.list_conversations()
+            elif self.action == "messages":
+                result = client.list_messages(p["other_id"])
+            elif self.action == "send_message":
+                client.send_message(p["other_id"], p["body"])
+                result = True
+            elif self.action == "mark_chat_read":
+                client.mark_chat_read(p["other_id"])
+                result = True
             else:
                 raise RuntimeError("未知社区动作：" + str(self.action))
             self.done.emit(result)

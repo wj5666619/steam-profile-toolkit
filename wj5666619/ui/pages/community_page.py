@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QWidget
 from wj5666619.jobs.community_job import CommunityActionWorker
 from wj5666619.jobs.community_job import CommunityListWorker
 from wj5666619.services.community import client as community_client
+from wj5666619.ui.dialogs.community_dialogs import ChatDialog, NotifDialog
 from wj5666619.ui.paths import default_output_dir, remember_output_dir, saved_output_dir
 
 # 与官网 TYPES 保持一致：键 → 中文标签
@@ -70,6 +71,12 @@ class CommunityPageMixin:
         self.btn_community_refresh.setProperty("role", "primary")
         self.btn_community_refresh.clicked.connect(self._community_refresh)
         status_row.addWidget(self.btn_community_refresh)
+        self.btn_community_notif = QPushButton("通知")
+        self.btn_community_notif.clicked.connect(self._open_notifs)
+        self.btn_community_chat = QPushButton("私信")
+        self.btn_community_chat.clicked.connect(self._open_chat)
+        status_row.addWidget(self.btn_community_notif)
+        status_row.addWidget(self.btn_community_chat)
         top_l.addLayout(status_row)
 
         # 主体：左列表，右详情 + 互动
@@ -104,6 +111,23 @@ class CommunityPageMixin:
         act_row.addWidget(self.btn_community_open)
         act_row.addStretch(1)
         right.addLayout(act_row)
+
+        # 评论区：当前作品的评论列表 + 输入发表
+        right.addWidget(QLabel("评论"))
+        self.community_comments = QListWidget()
+        self.community_comments.setWordWrap(True)
+        self.community_comments.setMaximumHeight(150)
+        right.addWidget(self.community_comments)
+        comment_row = QHBoxLayout()
+        self.community_comment_input = QPlainTextEdit()
+        self.community_comment_input.setPlaceholderText("写下你的评论…")
+        self.community_comment_input.setMaximumHeight(48)
+        self.btn_community_comment = QPushButton("发表")
+        self.btn_community_comment.setProperty("role", "primary")
+        self.btn_community_comment.clicked.connect(self._community_post_comment)
+        comment_row.addWidget(self.community_comment_input, 1)
+        comment_row.addWidget(self.btn_community_comment)
+        right.addLayout(comment_row)
         body.addLayout(right, 3)
         top_l.addLayout(body)
         root.addWidget(top, 3)
@@ -164,6 +188,7 @@ class CommunityPageMixin:
         self._community_posts = []
         self._community_list_worker = None
         self._community_action_worker = None
+        self._comment_worker = None
         self._community_loaded = False
         self._community_refresh_status()
         return page
@@ -258,8 +283,87 @@ class CommunityPageMixin:
             lines.append("")
             lines.append(body)
         self.community_detail.setText("\n".join(lines))
+        self._community_load_comments(p)
 
-    # ------------------------------------------------------------ 互动 ----
+    # ------------------------------------------------------------ 评论 ----
+    def _community_load_comments(self, post):
+        self.community_comments.clear()
+        post_id = post.get("id")
+        if not post_id:
+            return
+        old = self._comment_worker
+        if old is not None and old.isRunning():
+            return
+        self._comment_worker = CommunityActionWorker("comments", post_id=post_id)
+        self._comment_worker.done.connect(self._community_on_comments)
+        self._comment_worker.fail.connect(self._community_on_comment_fail)
+        self._comment_worker.start()
+
+    def _community_on_comments(self, comments):
+        self._comment_worker = None
+        self.community_comments.clear()
+        for c in (comments or []):
+            time = str(c.get("created_at") or "")[:16]
+            who = c.get("author", "guest")
+            text = f"<b>{who}</b>　{c.get('body', '')}"
+            if time:
+                text += f"<br><span style='color:#8fa8bd'>{time}</span>"
+            item = QListWidgetItem()
+            item.setText(text)
+            self.community_comments.addItem(item)
+        if not self.community_comments.count():
+            self.community_comments.addItem(QListWidgetItem("还没有评论，来抢沙发。"))
+
+    def _community_on_comment_fail(self, msg):
+        self._comment_worker = None
+        self.community_comments.clear()
+        self.community_comments.addItem(QListWidgetItem("评论加载失败：" + str(msg)))
+
+    def _community_post_comment(self):
+        p = self._community_current_post()
+        if not p or not self._community_require_login():
+            return
+        body = self.community_comment_input.toPlainText().strip()
+        if not body:
+            return
+        from wj5666619.common import moderation
+        if moderation.hit(body):
+            QMessageBox.warning(self, "评论未发送", "内容包含违规词，请修改后再发布。")
+            return
+        old = self._comment_worker
+        if old is not None and old.isRunning():
+            return
+        self.btn_community_comment.setEnabled(False)
+        self._comment_worker = CommunityActionWorker(
+            "add_comment", post_id=p.get("id"), body=body)
+        self._comment_worker.done.connect(self._community_on_comment_done)
+        self._comment_worker.fail.connect(self._community_on_comment_post_fail)
+        self._comment_worker.start()
+
+    def _community_on_comment_done(self, _result):
+        self._comment_worker = None
+        self.btn_community_comment.setEnabled(True)
+        self.community_comment_input.clear()
+        p = self._community_current_post()
+        if p:
+            self._community_load_comments(p)
+
+    def _community_on_comment_post_fail(self, msg):
+        self._comment_worker = None
+        self.btn_community_comment.setEnabled(True)
+        QMessageBox.warning(self, "评论失败", str(msg))
+
+    # ------------------------------------------------------------ 对话框 ----
+    def _open_notifs(self):
+        if not self._community_require_login():
+            return
+        NotifDialog(self).exec()
+
+    def _open_chat(self):
+        if not self._community_require_login():
+            return
+        ChatDialog(self).exec()
+
     def _community_require_login(self):
         if community_client.current_session():
             return True

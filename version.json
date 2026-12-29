@@ -1,13 +1,13 @@
 {
-  "version": "2.2.7",
+  "version": "2.2.8",
   "date": "2026-12-29",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.7/SteamCanvas-2.2.7.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.7/SteamCanvas-2.2.7.exe",
-  "sha256": "f663ec8df74059b13eee5386e7467d11b4eff8ea820c49e8bade129166daca7e",
-  "size": 66024607,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.8/SteamCanvas-2.2.8.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.8/SteamCanvas-2.2.8.exe",
+  "sha256": "5bc110abf9f413e79c2fa728ac1161afdcbe27d86b70818776ff47aa3d93dd08",
+  "size": 66026094,
   "kind": "exe",
   "changelog": [
-    "修复评论/通知/私信列表 URL 空格导致 InvalidURL；外链素材下载补浏览器 UA 与 Referer 绕过防盗链 403；更新兜底清单随发版同步。"
+    "五等分/工坊切片自动打包 ZIP；官网灯箱内嵌播放视频作品。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

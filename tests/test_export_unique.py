@@ -4,6 +4,7 @@
 """
 import os
 import sys
+import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -85,3 +86,17 @@ def test_quint_prefix_index(tmp_path):
     assert idx == 1
     assert [os.path.basename(p) for p in paths] == [
         f"output_gif_1_part{n}.gif" for n in range(1, QUINT_COUNT + 1)]
+
+
+def test_quint_package_zip(tmp_path):
+    from wj5666619.media.image.quint import quint_package_zip
+    paths = []
+    for n in range(1, QUINT_COUNT + 1):
+        p = tmp_path / f"out_part{n}.gif"
+        p.write_bytes(b"GIF89a fake")
+        paths.append(str(p))
+    z = tmp_path / "out.zip"
+    quint_package_zip(paths, str(z))
+    with zipfile.ZipFile(z) as zf:
+        names = zf.namelist()
+    assert names == [f"out_part{n}.gif" for n in range(1, QUINT_COUNT + 1)]

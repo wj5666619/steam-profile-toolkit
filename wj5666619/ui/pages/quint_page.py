@@ -25,8 +25,9 @@ from PySide6.QtWidgets import QWidget
 from wj5666619.common.format import fmt_time
 from wj5666619.common.format import human_size
 from wj5666619.common.net import describe
-from wj5666619.common.paths import unique_batch
+from wj5666619.common.paths import unique_batch, unique_path
 from wj5666619.media.geometry import QUINT_COUNT
+from wj5666619.media.image.quint import quint_package_zip
 from wj5666619.jobs.preview_jobs import SeekFrameWorker
 from wj5666619.jobs.preview_jobs import ThumbWorker
 from wj5666619.jobs.quint_job import QuintWorker
@@ -387,11 +388,16 @@ class QuintPageMixin:
         self.quint_progress_label.setText("完成")
         for p in paths:
             self.quint_log.append(f"  {os.path.basename(p):24s} {human_size(os.path.getsize(p))}")
+        zip_path = unique_path(os.path.join(
+            os.path.dirname(paths[0]), f"{self.worker.prefix}.zip"))
+        quint_package_zip(paths, zip_path)
         self.quint_log.append("五个 GIF 已同步生成，末字节已按 Steam 规则写入。")
+        self.quint_log.append(f"已打包 ZIP：{os.path.basename(zip_path)}")
         QMessageBox.information(
             self, "切分完成",
             "已生成 5 个 GIF（每段 150×449，最高画质）：\n\n"
             + "\n".join(os.path.basename(p) for p in paths)
+            + f"\n\n打包：{os.path.basename(zip_path)}"
             + f"\n\n目录：{os.path.dirname(paths[0])}")
 
     # ---------------------------------------------------------- 手动取景 ------

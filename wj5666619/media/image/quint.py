@@ -5,6 +5,7 @@
 
 import math
 import os
+import zipfile
 
 from PIL import Image
 
@@ -53,3 +54,13 @@ def quint_static_split(src_path, outdir, prefix, view=None):
                                                                   duration=100, loop=0)
         paths.append(out)
     return paths
+
+
+def quint_package_zip(paths, zip_path):
+    """把五段 GIF 打成一个便于直接上传的 ZIP，part 顺序保持不变。
+
+    返回生成的 ZIP 路径；paths 必须是已存在的切片文件。"""
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in paths:
+            z.write(p, os.path.basename(p))
+    return zip_path

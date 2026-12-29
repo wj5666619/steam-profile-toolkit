@@ -523,6 +523,7 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .lightbox{position:fixed;inset:0;z-index:110;background:rgba(6,12,20,.88);display:none;align-items:center;justify-content:center;padding:28px}
 .lightbox.open{display:flex}
 .lightbox img{max-width:min(90vw,900px);max-height:86vh;border-radius:16px;box-shadow:var(--shadow)}
+.lightbox video{max-width:min(90vw,900px);max-height:86vh;border-radius:16px;box-shadow:var(--shadow)}
 .lb-close{position:absolute;top:22px;right:26px;background:var(--glass);border:1px solid var(--line);color:#fff;width:38px;height:38px;border-radius:12px;font-size:18px}
 .lb-source{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:12px;font-size:13.5px;font-weight:600;text-decoration:none;box-shadow:var(--shadow)}
 
@@ -1321,6 +1322,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <div class="lightbox" id="lightbox">
   <button class="lb-close" id="lb-close">×</button>
   <img id="lb-img" src="assets/logo.png" alt="预览">
+  <video id="lb-video" hidden controls preload="metadata"></video>
   <a id="lb-source" class="lb-source" target="_blank" rel="noopener" hidden>前往点数商店 ↗</a>
 </div>
 
@@ -1414,6 +1416,10 @@ const PROJECTS = [
 ];
 
 const CHANGELOGS = [
+  {version:"v2.2.9", date:"2026-12-29", tags:["功能","体验"], items:[
+    "五等分/工坊切片完成后自动打包为同名 ZIP，便于直接上传 Steam。",
+    "官网灯箱支持内嵌播放视频作品（MP4/WebM 等），关闭预览时停止后台播放；GIF 仍按图片动画展示。"
+  ]},
   {version:"v2.2.8", date:"2026-12-29", tags:["修复","健壮性"], items:[
     "桌面端修复评论、通知、私信列表请求因 URL 含空格而打不开（InvalidURL）的问题。",
     "修复外链图床素材被防盗链拦截返回 403：下载与头像请求补浏览器 UA 与本站 Referer。",
@@ -3082,17 +3088,30 @@ CHANGELOGS.slice(0, 5).forEach(function(v){
 
 var lightbox = el("lightbox");
 function openLightbox(src, cap, url){
-  el("lb-img").src = src;
+  const im = el("lb-img");
+  const v = el("lb-video");
+  if(isVideoUrl(src)){
+    v.src = src; v.hidden = false; v.play().catch(function(){});
+    im.hidden = true;
+  } else {
+    im.src = src; im.hidden = false;
+    v.hidden = true; v.removeAttribute("src"); v.load();
+  }
   const srcLink = el("lb-source");
   var safeUrl = safeHttpUrl(url);
   if(safeUrl){ srcLink.href = safeUrl; srcLink.hidden = false; } else { srcLink.hidden = true; }
   lightbox.classList.add("open");
 }
-el("lb-close").addEventListener("click", function(){ lightbox.classList.remove("open"); });
-lightbox.addEventListener("click", function(e){ if(e.target === lightbox) lightbox.classList.remove("open"); });
+function closeLightbox(){
+  lightbox.classList.remove("open");
+  const v = el("lb-video");
+  if(v){ v.pause(); }
+}
+el("lb-close").addEventListener("click", closeLightbox);
+lightbox.addEventListener("click", function(e){ if(e.target === lightbox) closeLightbox(); });
 document.addEventListener("keydown", function(e){
   if(e.key === "Escape"){
-    lightbox.classList.remove("open");
+    closeLightbox();
     document.querySelectorAll(".modal-mask").forEach(function(m){ m.classList.remove("open"); });
   }
 });

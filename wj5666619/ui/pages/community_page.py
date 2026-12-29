@@ -97,18 +97,22 @@ class CommunityPageMixin:
         self.btn_community_fav = QPushButton("收藏")
         self.btn_community_download = QPushButton("下载")
         self.btn_community_open = QPushButton("打开")
+        self.btn_community_msg = QPushButton("私信作者")
         for b in (self.btn_community_like, self.btn_community_fav,
-                  self.btn_community_download, self.btn_community_open):
+                  self.btn_community_download, self.btn_community_open,
+                  self.btn_community_msg):
             b.setCursor(Qt.PointingHandCursor)
             b.setEnabled(False)
         self.btn_community_like.clicked.connect(lambda: self._community_toggle("like"))
         self.btn_community_fav.clicked.connect(lambda: self._community_toggle("fav"))
         self.btn_community_download.clicked.connect(self._community_download)
         self.btn_community_open.clicked.connect(self._community_open)
+        self.btn_community_msg.clicked.connect(self._community_open_msg_author)
         act_row.addWidget(self.btn_community_like)
         act_row.addWidget(self.btn_community_fav)
         act_row.addWidget(self.btn_community_download)
         act_row.addWidget(self.btn_community_open)
+        act_row.addWidget(self.btn_community_msg)
         act_row.addStretch(1)
         right.addLayout(act_row)
 
@@ -265,6 +269,9 @@ class CommunityPageMixin:
         self.btn_community_fav.setEnabled(True)
         self.btn_community_download.setEnabled(bool(p.get("url")))
         self.btn_community_open.setEnabled(bool(p.get("id")))
+        me = (community_client.current_session() or {}).get("user_id")
+        self.btn_community_msg.setEnabled(
+            bool(p.get("author_id")) and str(p.get("author_id")) != str(me))
 
         tags = "、".join(p.get("tags") or [])
         visibility = _VISIBILITY.get(p.get("visibility", "public"), "公开")
@@ -363,6 +370,17 @@ class CommunityPageMixin:
         if not self._community_require_login():
             return
         ChatDialog(self).exec()
+
+    def _community_open_msg_author(self):
+        p = self._community_current_post()
+        if not p or not self._community_require_login():
+            return
+        aid = p.get("author_id")
+        if not aid:
+            return
+        dlg = ChatDialog(self)
+        dlg.start_chat(aid, p.get("author", "用户"))
+        dlg.exec()
 
     def _community_require_login(self):
         if community_client.current_session():

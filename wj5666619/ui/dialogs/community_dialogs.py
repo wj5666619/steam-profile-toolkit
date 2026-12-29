@@ -170,6 +170,16 @@ class ChatDialog(QDialog):
             return
         self._run("conversations")
 
+    def start_chat(self, other_id, other_name=""):
+        """从作者主页 / 作品详情直接发起与某人的对话（可能是新会话）。"""
+        if not other_id:
+            return
+        self._other_id = other_id
+        self._other_name = other_name or "用户"
+        self.conv_title.setText(self._other_name)
+        self._run("messages", other_id=other_id)
+        self._run("mark_chat_read", other_id=other_id)
+
     def _run(self, action, **payload):
         old = self._worker
         if old is not None and old.isRunning():

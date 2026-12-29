@@ -102,8 +102,12 @@ def write_manifest(version: str, exe: Path, notes: list) -> Path:
     }
     publish = DIST / "publish"
     publish.mkdir(parents=True, exist_ok=True)
+    body = json.dumps(manifest, ensure_ascii=False, indent=2)
     out = publish / "version.json"
-    out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    out.write_text(body, encoding="utf-8")
+    # main 分支根 version.json 是 Release 资产不可用时的更新兜底源
+    # （RAW_MAIN_CHECK_URL），必须与本次清单一致，否则兜底号滞后。
+    (ROOT / "version.json").write_text(body, encoding="utf-8")
     return out
 
 

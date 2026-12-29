@@ -1,16 +1,13 @@
 {
-  "version": "2.2.4",
-  "date": "2026-12-28",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.4/SteamCanvas-2.2.4.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.4/SteamCanvas-2.2.4.exe",
-  "sha256": "102b5100b4aa6a90dca0e57f4d4d509e08a538cc80285cf1695c373d3b327fd6",
-  "size": 66005889,
+  "version": "2.2.7",
+  "date": "2026-12-29",
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.7/SteamCanvas-2.2.7.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.7/SteamCanvas-2.2.7.exe",
+  "sha256": "f663ec8df74059b13eee5386e7467d11b4eff8ea820c49e8bade129166daca7e",
+  "size": 66024607,
   "kind": "exe",
   "changelog": [
-    "作图坊新增「昵称字体」：本地生成花体、粗体、圆圈、上标、倒转等 12 种装饰字体，一键复制，不再依赖外部站点。",
-    "新增「文字展示柜」：多行昵称 / 简介排成展示图，可调画布尺寸、字号、对齐、行距、文字与描边颜色，支持透明底导出 PNG。",
-    "新增「像素点阵」：点阵绘制 / 擦除 / 反色 / 清空，前景背景色与透明底可选，按格边长导出 PNG。",
-    "颜色选择按钮按底色明度自适应对比文字色，浅色主题下不再白字糊底。"
+    "修复评论/通知/私信列表 URL 空格导致 InvalidURL；外链素材下载补浏览器 UA 与 Referer 绕过防盗链 403；更新兜底清单随发版同步。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

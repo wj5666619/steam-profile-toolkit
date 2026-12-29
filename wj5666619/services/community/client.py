@@ -13,7 +13,7 @@ import urllib.request
 from PIL import Image
 
 from wj5666619.common import preference
-from wj5666619.common.net import describe, proxies
+from wj5666619.common.net import UA_CHROME, describe, proxies
 from wj5666619.common.paths import app_root_dir
 from wj5666619.version import APP_VERSION
 
@@ -45,6 +45,9 @@ def _headers(token=None):
 
 def _request(method, url, payload=None, token=None, timeout=15):
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    # select 里为可读而留的逗号空格会被 urllib 判为控制字符而抛 InvalidURL，
+    # 统一把空格编码掉；路径段不含空格，不影响其它部分。
+    url = url.replace(" ", "%20")
     req = urllib.request.Request(url, data=data, headers=_headers(token), method=method)
     with _opener().open(req, timeout=timeout) as resp:
         raw = resp.read()
@@ -94,7 +97,9 @@ def _download_avatar(url):
     raw = None
     image = None
     try:
-        with _opener().open(url, timeout=20) as resp:
+        av_req = urllib.request.Request(
+            url, headers={"User-Agent": UA_CHROME}, method="GET")
+        with _opener().open(av_req, timeout=20) as resp:
             raw = resp.read(2 * 1024 * 1024)
         if not raw:
             return None
@@ -472,7 +477,13 @@ def download_to(file_url, dest_path, post_id=None):
 
     written = 0
     try:
-        with _opener().open(file_url, timeout=30) as resp, open(dest_path, "wb") as f:
+        # 外链图床常按 UA / Referer 做防盗链，裸 urllib 默认 UA 会被 403；
+        # 带浏览器 UA 与本站 Referer，Supabase 公共桶不受影响。
+        req = urllib.request.Request(
+            file_url, method="GET",
+            headers={"User-Agent": UA_CHROME,
+                     "Referer": "https://steamcanvas.kz.ci/"})
+        with _opener().open(req, timeout=30) as resp, open(dest_path, "wb") as f:
             while True:
                 chunk = resp.read(1024 * 1024)
                 if not chunk:
@@ -524,7 +535,7 @@ def list_comments(post_id):
     """拉取某作品的公开评论（无需登录）；按时间正序。返回归一化 dict 列表。"""
     if not post_id:
         return []
-    select = "*, profiles!author_id(username,nickname,avatar)"
+    select = "*,profiles!author_id(username,nickname,avatar)"
     rows = _request(
         "GET",
         f"{SUPABASE_URL}/rest/v1/comments?select={select}&post_id=eq.{post_id}"
@@ -583,7 +594,7 @@ def list_notifications(limit=50):
     session = current_session()
     if not session:
         return []
-    select = "*, profiles!actor_id(username,nickname,avatar,level), posts(title,cover)"
+    select = "*,profiles!actor_id(username,nickname,avatar,level),posts(title,cover)"
     rows = _authed_request(
         "GET",
         f"{SUPABASE_URL}/rest/v1/notifications?select={select}"
@@ -663,7 +674,7 @@ def list_messages(other_id):
     if not session or not other_id:
         return []
     me = session.get("user_id")
-    select = "*, profiles!sender_id(username,nickname,avatar)"
+    select = "*,profiles!sender_id(username,nickname,avatar)"
     rows = _authed_request(
         "GET",
         f"{SUPABASE_URL}/rest/v1/messages?select={select}"

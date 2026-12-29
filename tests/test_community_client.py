@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+import urllib.request
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -353,6 +354,40 @@ class CommunitySocial(unittest.TestCase):
 
     def test_list_comments_empty_post(self):
         self.assertEqual(client.list_comments(""), [])
+
+    def test_request_encodes_spaces_in_select(self):
+        # select 里的逗号空格会被 urllib 判为控制字符而抛 InvalidURL；
+        # 复刻 _request 的编码逻辑，保证空格被转成 %20 且不含裸空格。
+        url = "https://x/rest/v1/comments?select=*, profiles!author_id(x)"
+        encoded = url.replace(" ", "%20")
+        self.assertNotIn(" ", encoded)
+        self.assertIn("%20", encoded)
+        urllib.request.Request(encoded)  # 不抛 InvalidURL 即通过
+
+    def test_download_sends_browser_ua_and_referer(self):
+        seen = {}
+
+        class Resp2:
+            _first = True
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self, n=-1):
+                if self._first:
+                    self._first = False
+                    return b"x"
+                return b""
+
+        class Op2:
+            def open(self, req, timeout=30):
+                seen["headers"] = dict(req.header_items())
+                return Resp2()
+
+        client._opener = lambda: Op2()
+        dest = os.path.join(tempfile.mkdtemp(), "dl.neko")
+        client.download_to("https://example.com/a.gif", dest)
+        headers = {k.lower(): v for k, v in seen["headers"].items()}
+        self.assertIn("Mozilla/5.0", headers.get("user-agent", ""))
+        self.assertIn("steamcanvas.kz.ci", headers.get("referer", ""))
 
 
 

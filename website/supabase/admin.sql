@@ -444,3 +444,21 @@ begin
 end $$;
 grant execute on function public.self_delete_account() to authenticated;
 
+-- ----------------------------------------------------------------------------
+-- 15. 用户侧反查索引（按本人 / 被关注 / 作者维度查列表时命中，避免全表扫描）
+--     既有主键前导列为 post_id / follower_id / post_id，下列查询缺对应索引：
+--       · 我的点赞 / 我的收藏：按 user_id 反查
+--       · 我的粉丝：按 following_id 反查
+--       · 某作者的评论：按 author_id 反查
+--       · 公开广场列表：按 status 过滤再按时间倒序
+--       · 私信未读 / 按收件人聚合：按 recipient_id + read 过滤
+--     全部 if not exists，可重复执行。
+-- ----------------------------------------------------------------------------
+create index if not exists likes_user_idx       on public.likes (user_id);
+create index if not exists favorites_user_idx   on public.favorites (user_id);
+create index if not exists follows_following_idx on public.follows (following_id);
+create index if not exists comments_author_idx  on public.comments (author_id, created_at desc);
+create index if not exists posts_status_created_idx on public.posts (status, created_at desc);
+create index if not exists messages_recipient_read_idx on public.messages (recipient_id, read, created_at desc);
+
+

@@ -29,3 +29,16 @@ def pack_icons(im, zip_path, sizes=ICON_SIZES, prefix="icon"):
             render_icon(im, size).save(buf, "PNG")
             z.writestr(f"{prefix}_{size}.png", buf.getvalue())
     return zip_path
+
+
+def pack_panels(images, zip_path, prefix="panel"):
+    """把一组面板 PNG 写入 ZIP，文件名 <prefix>_01.png 起编号。返回 ZIP 路径。"""
+    images = [im for im in images if im is not None]
+    if not images:
+        raise ValueError("至少需要一个面板")
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for i, im in enumerate(images, 1):
+            buf = io.BytesIO()
+            im.convert("RGBA").save(buf, "PNG")
+            z.writestr(f"{prefix}_{i:02d}.png", buf.getvalue())
+    return zip_path

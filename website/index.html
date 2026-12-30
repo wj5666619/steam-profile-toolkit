@@ -6,20 +6,20 @@
 <title>SteamCanvas · Steam 主页美化社区</title>
 <meta name="description" content="SteamCanvas 是 Steam 个人主页美化工具箱与互动社区：背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，分享展柜模板与成品作品。">
 <meta name="theme-color" content="#0e1622">
-<link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="apple-touch-icon" href="assets/logo.png">
+<link rel="icon" type="image/png" href="assets/logo.png?v=3">
+<link rel="apple-touch-icon" href="assets/logo.png?v=3">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SteamCanvas">
 <meta property="og:title" id="og-title" content="SteamCanvas · Steam 主页美化社区">
 <meta property="og:description" id="og-description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，社区分享模板与成品作品。">
 <link rel="canonical" id="canonical" href="https://steamcanvas.kz.ci/">
 <meta property="og:url" id="og-url" content="https://steamcanvas.kz.ci/">
-<meta property="og:image" id="og-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=2">
+<meta property="og:image" id="og-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=3">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" id="tw-title" content="SteamCanvas · Steam 主页美化社区">
 <meta name="twitter:description" id="tw-description" content="Steam 个人主页美化工具箱与互动社区。">
-<meta name="twitter:image" id="tw-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=2">
-<link rel="preload" as="image" href="assets/logo.png">
+<meta name="twitter:image" id="tw-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=3">
+<link rel="preload" as="image" href="assets/logo.png?v=3">
 <script>
 /* 首屏前读取主题偏好，避免深色闪一下再切浅色；默认深色。 */
 (function(){
@@ -41,6 +41,8 @@ var I18N_STR = {
     "hero.title-a": "你的 ", "hero.title-b": "Steam 主页", "hero.title-c": "，自己动手改",
     "hero.lead": "背景切割、GIF 转换、五等分展柜、抠图和上传，配合社区分享的模板与成品，照着做好看的主页。",
     "hero.cta.download": "下载客户端", "hero.cta.browse": "逛逛作品",
+    "hero.chips.expand": "展开全部", "hero.chips.collapse": "收起",
+    "cl.items": "{n} 项",
     "search.placeholder": "搜索作品、模板、背景或作者",
     "menu.following": "关注", "menu.followers": "粉丝", "menu.posts": "动态",
     "menu.edit": "编辑资料", "menu.feed": "关注动态", "menu.msg": "私信",
@@ -69,6 +71,8 @@ var I18N_STR = {
     "hero.title-a": "Your ", "hero.title-b": "Steam profile", "hero.title-c": ", DIY it",
     "hero.lead": "Crop backgrounds, convert GIFs, split showcase panels, cut out subjects and upload — use community templates and finished works to build a great-looking profile.",
     "hero.cta.download": "Download Client", "hero.cta.browse": "Browse Works",
+    "hero.chips.expand": "Show all", "hero.chips.collapse": "Collapse",
+    "cl.items": "{n} items",
     "search.placeholder": "Search works, templates, backgrounds or authors",
     "menu.following": "Following", "menu.followers": "Followers", "menu.posts": "Posts",
     "menu.edit": "Edit Profile", "menu.feed": "Feed", "menu.msg": "Messages",
@@ -105,7 +109,7 @@ var I18N_STR = {
     return s;
   }
   function apply(){
-    document.querySelectorAll("[data-i18n]").forEach(function(n){
+    document.querySelectorAll("[data-i18n]:not([data-dyn='1'])").forEach(function(n){
       n.textContent = t(n.getAttribute("data-i18n"));
     });
     document.querySelectorAll("[data-i18n-ph]").forEach(function(n){
@@ -365,10 +369,24 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
   -webkit-background-clip:text;background-clip:text;color:transparent}
 .hero-topbar h1{font-size:clamp(30px,4.4vw,42px);font-weight:900;line-height:1.14;letter-spacing:-.015em;text-shadow:0 2px 24px rgba(6,12,20,.55)}
 .hero-text .lead{margin-top:14px;max-width:520px;font-size:16.5px}
-.hero-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.hero-chips span{padding:6px 12px;border-radius:var(--r-sm);background:var(--glass);border:1px solid var(--line-soft);
-  font-size:12.5px;color:var(--muted);transition:color var(--t-fast),background var(--t-fast),border-color var(--t-fast)}
-.hero-chips span:hover{color:var(--text);background:var(--glass-2);border-color:var(--line)}
+.hero-chips-wrap{margin-top:18px}
+.chips-marquee{overflow:hidden;position:relative;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.chips-track{display:inline-flex;flex-wrap:nowrap;gap:8px;width:max-content;padding:2px 0;
+  animation:chips-scroll 38s linear infinite}
+.chips-marquee:hover .chips-track{animation-play-state:paused}
+.chips-track span,.chips-grid span{padding:6px 12px;border-radius:var(--r-sm);background:var(--glass);
+  border:1px solid var(--line-soft);font-size:12.5px;color:var(--muted);white-space:nowrap;flex:none;
+  transition:color var(--t-fast),background var(--t-fast),border-color var(--t-fast)}
+.chips-track span:hover,.chips-grid span:hover{color:var(--text);background:var(--glass-2);border-color:var(--line)}
+.chips-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips-grid[hidden]{display:none}
+.chips-toggle{display:inline-flex;align-items:center;gap:5px;margin-top:10px;background:none;border:none;
+  color:var(--acc-light);font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 2px}
+.chips-toggle:hover{text-decoration:underline}
+@keyframes chips-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){.chips-track{animation:none}}
 .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
 .hero-topbar .btn{margin-left:0}
 
@@ -469,6 +487,17 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7px;padding:1px 6px;font-size:12.5px;color:var(--acc-light);font-family:ui-monospace,Consolas,monospace}
 .cl-items{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.7}
 .cl-items li{margin-bottom:6px}
+/* 更新日志手风琴：默认仅展开最新版本，其余折叠成行 */
+#changelog-grid{display:flex;flex-direction:column;gap:14px;margin-top:28px}
+.cl-entry{border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--panel-bg);backdrop-filter:blur(18px);overflow:hidden}
+.cl-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;background:none;border:none;padding:16px 20px;cursor:pointer;color:var(--text);font-family:inherit}
+.cl-title{font-size:16px;font-weight:700}
+.cl-head .tag-row{margin-top:0}
+.cl-count{margin-left:auto;color:var(--muted);font-size:12.5px}
+.cl-chevron{color:var(--muted);font-size:13px;transition:transform var(--t-fast)}
+.cl-entry.open .cl-chevron{transform:rotate(180deg)}
+.cl-body{display:none;padding:0 20px 16px}
+.cl-entry.open .cl-body{display:block}
 
 /* ===================== 空态 / 加载 / 失败 ===================== */
 .c-empty{grid-column:1/-1;text-align:center;padding:54px 20px;color:var(--muted);border:1px dashed var(--line-soft);border-radius:var(--r-lg);background:var(--glass)}
@@ -851,7 +880,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <!-- ===================== 导航 ===================== -->
 <nav>
   <a class="brand" href="#home">
-    <img src="assets/logo.png" alt="SteamCanvas">
+    <img src="assets/logo.png?v=3" alt="SteamCanvas">
     <span>SteamCanvas<small data-i18n="brand.sub">Steam 主页美化社区</small></span>
   </a>
   <div class="nav-links" id="nav-links">
@@ -877,12 +906,12 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <button class="btn primary sm" id="nav-publish" data-i18n="nav.publish">发布创作</button>
     <div class="user-menu" id="user-menu">
       <button class="btn ghost sm" id="nav-auth">
-        <img class="nav-avatar" id="nav-avatar" src="assets/logo.png" alt="" hidden>
+        <img class="nav-avatar" id="nav-avatar" src="assets/logo.png?v=3" alt="" hidden>
         <span id="nav-auth-text" data-i18n="nav.auth">登录 / 注册</span>
       </button>
       <div class="user-drop" id="user-drop" hidden>
         <div class="u-head">
-          <img class="u-avatar" id="u-avatar" src="assets/logo.png" alt="">
+          <img class="u-avatar" id="u-avatar" src="assets/logo.png?v=3" alt="">
           <div class="u-who"><div class="u-name" id="u-name">—</div><div class="u-sub" id="u-sub"></div></div>
         </div>
         <div class="u-stats">
@@ -911,8 +940,17 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <span class="hero-eyebrow" data-i18n="hero.eyebrow">Steam 主页美化社区</span>
       <h1><span data-i18n="hero.title-a">你的 </span><span class="grad" data-i18n="hero.title-b">Steam 主页</span><span data-i18n="hero.title-c">，自己动手改</span></h1>
       <p class="lead" data-i18n="hero.lead">背景切割、GIF 转换、五等分展柜、抠图和上传，配合社区分享的模板与成品，照着做好看的主页。</p>
-      <div class="hero-chips">
-        <span>背景切割</span><span>GIF 转换</span><span>五等分展柜</span><span>AI 抠图</span><span>获取背景</span><span>指南唱片</span><span>一键上传</span><span>昵称字体</span><span>文字展示柜</span><span>像素点阵</span><span>头像裁切</span><span>动画合并</span><span>边框相框</span><span>分隔线</span><span>文字水印</span><span>批量转换</span><span>图片变换</span><span>配色提取</span><span>圆角裁切</span><span>图层混合</span><span>字符画</span><span>双色调</span><span>背景填充</span><span>拼接</span><span>图像调节</span><span>自动裁边</span><span>圆形头像</span><span>规格裁切</span><span>胶片颗粒</span><span>多图拼版</span><span>画布扩展</span><span>色阶处理</span><span>配色生成</span><span>图标打包</span><span>联系表</span><span>贴纸描边</span><span>参考网格</span><span>色度键去背</span><span>投影阴影</span><span>镜像对称</span><span>柔边羽化</span><span>像素化</span><span>棕褐色调</span><span>暗角</span><span>灰度去色</span><span>视频动效</span><span>滤镜预设</span><span>无缝瓷砖</span><span>文字样式</span><span>无缝循环</span><span>头像打包</span><span>方格墙拼版</span><span>卡片模板</span><span>主色背景</span><span>两段转场</span>
+      <div class="hero-chips-wrap">
+        <div class="chips-marquee" id="chipsMarquee">
+          <div class="chips-track" id="chipsTrack"></div>
+        </div>
+        <button class="chips-toggle" id="chipsToggle" type="button" aria-expanded="false">
+          <span data-i18n="hero.chips.expand">展开全部</span>
+          <span data-i18n="hero.chips.collapse" hidden>收起</span>
+        </button>
+        <div class="chips-grid" id="chipsGrid" hidden>
+          <span>背景切割</span><span>GIF 转换</span><span>五等分展柜</span><span>AI 抠图</span><span>获取背景</span><span>指南唱片</span><span>一键上传</span><span>昵称字体</span><span>文字展示柜</span><span>像素点阵</span><span>头像裁切</span><span>动画合并</span><span>边框相框</span><span>分隔线</span><span>文字水印</span><span>批量转换</span><span>图片变换</span><span>配色提取</span><span>圆角裁切</span><span>图层混合</span><span>字符画</span><span>双色调</span><span>背景填充</span><span>拼接</span><span>图像调节</span><span>自动裁边</span><span>圆形头像</span><span>规格裁切</span><span>胶片颗粒</span><span>多图拼版</span><span>画布扩展</span><span>色阶处理</span><span>配色生成</span><span>图标打包</span><span>联系表</span><span>贴纸描边</span><span>参考网格</span><span>色度键去背</span><span>投影阴影</span><span>镜像对称</span><span>柔边羽化</span><span>像素化</span><span>棕褐色调</span><span>暗角</span><span>灰度去色</span><span>视频动效</span><span>滤镜预设</span><span>无缝瓷砖</span><span>文字样式</span><span>无缝循环</span><span>头像打包</span><span>方格墙拼版</span><span>卡片模板</span><span>主色背景</span><span>两段转场</span><span>图片放大</span><span>头像合成</span><span>工坊方块</span><span>长图竖排</span><span>文案模板</span>
+        </div>
       </div>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/wj5666619/steam-profile-toolkit/releases" target="_blank" rel="noopener" data-i18n="hero.cta.download">下载客户端</a>
@@ -920,7 +958,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       </div>
     </div>
     <div class="hero-visual" aria-hidden="true">
-      <img class="hv-logo" src="assets/logo.png" alt="">
+      <img class="hv-logo" src="assets/logo.png?v=3" alt="">
       <div class="hv-badge"><b>作图坊工具箱</b> · Windows 桌面端</div>
     </div>
   </div>
@@ -1076,7 +1114,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <!-- ===================== 视图：作者主页 ===================== -->
 <section class="view" id="view-profile">
   <div class="profile-head">
-    <img class="avatar lg" id="ph-avatar" src="assets/logo.png" alt="">
+    <img class="avatar lg" id="ph-avatar" src="assets/logo.png?v=3" alt="">
     <div class="ph-who">
       <div class="ph-name" id="ph-name">—</div>
       <div class="ph-meta" id="ph-meta"></div>
@@ -1109,7 +1147,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <span class="eyebrow">Changelog</span>
   <h2>更新日志</h2>
   <p class="lead">最近版本的功能与修复记录；完整演进历史见源码仓库 CHANGELOG。</p>
-  <div class="grid" id="changelog-grid" style="margin-top:28px"></div>
+  <div id="changelog-grid" style="margin-top:28px"></div>
 </section>
 
 <!-- ===================== 视图：管理后台（仅 is_admin） ===================== -->
@@ -1347,7 +1385,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <h3>编辑资料</h3>
     <div class="profile-edit">
       <button class="avatar-pick" id="pe-avatar-btn" type="button">
-        <img id="pe-avatar" src="assets/logo.png" alt="头像">
+        <img id="pe-avatar" src="assets/logo.png?v=3" alt="头像">
       </button>
       <input type="file" id="pe-avatar-file" accept="image/png,image/jpeg,image/webp" hidden>
       <div class="form-row"><label>邮箱（留空不更换；更换后需到新邮箱确认）</label><input id="pe-email" type="email" maxlength="100" placeholder="新邮箱地址"></div>
@@ -1422,7 +1460,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <!-- ===================== 灯箱 ===================== -->
 <div class="lightbox" id="lightbox">
   <button class="lb-close" id="lb-close">×</button>
-  <img id="lb-img" src="assets/logo.png" alt="预览">
+  <img id="lb-img" src="assets/logo.png?v=3" alt="预览">
   <video id="lb-video" hidden controls preload="metadata"></video>
   <a id="lb-source" class="lb-source" target="_blank" rel="noopener" hidden>前往点数商店 ↗</a>
 </div>
@@ -1436,7 +1474,7 @@ const SB_ENABLED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 (function(){
   var path = location.pathname;
   var base = path.endsWith("/") ? location.origin + path : location.origin + path.slice(0, path.lastIndexOf("/") + 1);
-  var hero = base + "assets/hero.jpg?v=2";
+  var hero = base + "assets/hero.jpg?v=3";
   var set = function(id, prop, val){ var el = document.getElementById(id); if(el) el.setAttribute(prop, val); };
   set("canonical", "href", base); set("og-url", "content", base);
   set("og-image", "content", hero); set("tw-image", "content", hero);
@@ -1445,6 +1483,29 @@ const SB_ENABLED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
     "url": base, "description": "Steam 个人主页美化工具箱与互动社区：背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画与作品分享。" };
   var s = document.createElement("script"); s.type = "application/ld+json";
   s.textContent = JSON.stringify(ld); document.head.appendChild(s);
+})();
+/* 首页功能标签：默认单条横向滚动横幅，点击可展开为完整网格 */
+(function(){
+  var grid = document.getElementById('chipsGrid');
+  var track = document.getElementById('chipsTrack');
+  var marquee = document.getElementById('chipsMarquee');
+  var toggle = document.getElementById('chipsToggle');
+  if(grid && track){
+    var spans = Array.prototype.slice.call(grid.querySelectorAll('span'));
+    for(var rep = 0; rep < 2; rep++){
+      spans.forEach(function(s){ track.appendChild(s.cloneNode(true)); });
+    }
+  }
+  if(toggle && grid && marquee){
+    toggle.addEventListener('click', function(){
+      var open = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(open));
+      grid.hidden = !open;
+      marquee.style.display = open ? 'none' : '';
+      toggle.querySelector('[data-i18n="hero.chips.expand"]').hidden = open;
+      toggle.querySelector('[data-i18n="hero.chips.collapse"]').hidden = !open;
+    });
+  }
 })();
 /* Supabase 客户端 ESM 多源回落：主 jsdelivr 加速，备 esm.sh，避免单一 CDN 不可达时社区空白 */
 const SB_ESM_SOURCES = [
@@ -1465,7 +1526,7 @@ document.addEventListener("error", function(e){
   var t = e.target;
   if(t && t.tagName === "IMG" && t.getAttribute("data-fb") !== "1"){
     t.setAttribute("data-fb", "1");
-    if(t.src && t.src.indexOf("assets/logo.png") < 0) t.src = "assets/logo.png";
+    if(t.src && t.src.indexOf("assets/logo.png") < 0) t.src = "assets/logo.png?v=3";
   }
 }, true);
 
@@ -1515,6 +1576,10 @@ const PROJECTS = [
 ];
 
 const CHANGELOGS = [
+  {version:"v2.2.11", date:"2026-12-30", tags:["品牌","视觉"], items:[
+    "品牌视觉：窗口、任务栏、头像、扩展图标与官网 Logo 全套换新为原创六边形玻璃徽章（画布面板 + 笔刷，青→紫渐变）。",
+    "官网：能力标签改为无缝滚动横幅并可展开网格；更新日志收拢为单栏手风琴；修复登录后导航按钮文案的语言切换。"
+  ]},
   {version:"v2.2.10", date:"2026-12-29", tags:["体验"], items:[
     "作图坊模板编辑器：Ctrl+滚轮缩放画布，Ctrl+0 复位视图。",
     "图层右键菜单：复制、删除、上移/下移、置顶/置底、显隐与锁定。"
@@ -1698,7 +1763,7 @@ function safeHttpUrl(u){
   return "";
 }
 /* 图片 404/加载失败兜底：回退品牌 logo，避免裂图（onerror 置空防循环） */
-function imgFallback(el){ if(!el) return; el.onerror = null; el.src = "assets/logo.png"; }
+function imgFallback(el){ if(!el) return; el.onerror = null; el.src = "assets/logo.png?v=3"; }
 function el(id){ return document.getElementById(id); }
 
 /* ===================== 数据层：Supabase 优先，未配置回退 Issues ===================== */
@@ -2143,7 +2208,7 @@ function followItemHtml(pr){
   var isMe = sbUser && sbUser.id === id;
   var on = followIds.has(String(id));
   var btn = isMe ? "" : '<button class="follow-btn' + (on ? " on" : "") + '" data-fid="' + id + '">' + (on ? "已关注" : "+ 关注") + "</button>";
-  return '<img class="avatar" src="' + escapeHtml(pr.avatar || "assets/logo.png") + '" alt="" loading="lazy" onerror="imgFallback(this)">' +
+  return '<img class="avatar" src="' + escapeHtml(pr.avatar || "assets/logo.png?v=3") + '" alt="" loading="lazy" onerror="imgFallback(this)">' +
     '<div class="f-who"><div class="f-name">' + escapeHtml(name) + '</div><div class="f-meta">' + levelBadge(pr.level || 0) + "</div></div>" + btn;
 }
 async function renderFollowList(){
@@ -2252,7 +2317,7 @@ async function renderNotif(){
   rows.forEach(function(g){
     var n = g.n;
     var actor = g.actors[0];
-    var av = escapeHtml(actor.avatar || "assets/logo.png");
+    var av = escapeHtml(actor.avatar || "assets/logo.png?v=3");
     var obj = n.posts || {};
     var unread = !n.read;
     var name = g.actors.length > 1
@@ -2524,7 +2589,7 @@ async function renderConvList(){
     var other = me ? m["profiles!recipient_id"] : m["profiles!sender_id"];
     var otherId = me ? String(m.recipient_id) : String(m.sender_id);
     var name = other ? (other.nickname || other.username || "用户") : "用户";
-    var av = other && other.avatar ? other.avatar : "assets/logo.png";
+    var av = other && other.avatar ? other.avatar : "assets/logo.png?v=3";
     var last = m.recalled ? "（已撤回）" : (m.body || "");
     var item = document.createElement("button");
     item.className = "conv-item";
@@ -3056,7 +3121,7 @@ function renderProfile(){
   var n = el("ph-name"), m = el("ph-meta"), av = el("ph-avatar"), fb = el("ph-follow");
   var st = el("ph-status"), bio = el("ph-bio");
   n.textContent = profileAuthor.name || "guest";
-  av.src = profileAuthor.avatar || "assets/logo.png";
+  av.src = profileAuthor.avatar || "assets/logo.png?v=3";
   var me = !!(sbUser && profileUserId === sbUser.id);
   var myCount = posts.filter(function(p){ return p.author_id === profileUserId; }).length;
   m.innerHTML = levelBadge(profileAuthor.level) + " · 作品 " + myCount + " · 关注 " + followCount.following + " · 粉丝 " + followCount.followers;
@@ -3232,14 +3297,29 @@ if(projectGrid){
 
 /* 更新日志卡片 */
 var changelogGrid = el("changelog-grid");
-CHANGELOGS.slice(0, 5).forEach(function(v){
+CHANGELOGS.slice(0, 5).forEach(function(v, idx){
   var c = document.createElement("div");
-  c.className = "card reveal";
+  c.className = "cl-entry reveal" + (idx === 0 ? " open" : "");
   var tags = v.tags.map(function(t){ return '<span class="tag">' + escapeHtml(t) + "</span>"; }).join("");
   var date = v.date ? '<span class="cl-date">' + escapeHtml(v.date) + "</span>" : "";
   var items = v.items.map(function(it){ return "<li>" + escapeHtml(it) + "</li>"; }).join("");
-  c.innerHTML = '<h3>' + escapeHtml(v.version) + " " + date + '</h3><div class="tag-row">' + tags + '</div><ul class="cl-items">' + items + "</ul>";
+  var count = window.__i18n ? window.__i18n.t("cl.items", {n: v.items.length}) : (v.items.length + " 项");
+  c.innerHTML =
+    '<button class="cl-head" type="button" aria-expanded="' + (idx === 0) + '">' +
+      '<span class="cl-title">' + escapeHtml(v.version) + " " + date + "</span>" +
+      '<span class="tag-row">' + tags + "</span>" +
+      '<span class="cl-count">' + escapeHtml(count) + "</span>" +
+      '<span class="cl-chevron" aria-hidden="true">▾</span>' +
+    "</button>" +
+    '<div class="cl-body"><ul class="cl-items">' + items + "</ul></div>";
   changelogGrid.appendChild(c);
+});
+changelogGrid.addEventListener("click", function(e){
+  var head = e.target.closest ? e.target.closest(".cl-head") : null;
+  if(!head) return;
+  var entry = head.closest(".cl-entry");
+  var open = entry.classList.toggle("open");
+  head.setAttribute("aria-expanded", String(open));
 });
 
 var lightbox = el("lightbox");
@@ -3356,13 +3436,13 @@ function syncAuthBtn(){
     || (sbUser && sbUser.email) || "me";
   var navAv = el("nav-avatar"), navTx = el("nav-auth-text");
   if(SB_ENABLED && sbUser && sbProfile){
-    if(navTx) navTx.textContent = "@" + name;
-    if(navAv){ navAv.src = sbProfile.avatar || "assets/logo.png"; navAv.hidden = false; }
-    var av = el("u-avatar"); if(av) av.src = sbProfile.avatar || "assets/logo.png";
+    if(navTx){ navTx.dataset.dyn = "1"; navTx.textContent = "@" + name; }
+    if(navAv){ navAv.src = sbProfile.avatar || "assets/logo.png?v=3"; navAv.hidden = false; }
+    var av = el("u-avatar"); if(av) av.src = sbProfile.avatar || "assets/logo.png?v=3";
     var un = el("u-name"); if(un) un.textContent = name;
     var us = el("u-sub"); if(us) us.innerHTML = levelBadge(sbProfile.level || 0);
   } else {
-    if(navTx) navTx.textContent = window.__i18n.t("nav.auth");
+    if(navTx){ delete navTx.dataset.dyn; navTx.textContent = window.__i18n.t("nav.auth"); }
     if(navAv) navAv.hidden = true;
     closeUserDrop();
   }
@@ -3717,7 +3797,7 @@ function renderDetail(){
   var p = detailPost; if(!p) return;
   var cover = renderGallery();
   var video = isVideoUrl(p.url) ? '<video class="detail-video" controls preload="metadata" src="' + escapeHtml(p.url) + '"></video>' : "";
-  var avatar = p.avatar ? '<img class="avatar" src="' + escapeHtml(p.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
+  var avatar = p.avatar ? '<img class="avatar" src="' + escapeHtml(p.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png?v=3" alt="" loading="lazy">';
   var typeTag = TYPES[p.type] ? '<span class="type-tag" style="position:static;background:' + TYPES[p.type].color + '">' + TYPES[p.type].label + "</span>" : "";
   var canFollow = !!(sbUser && p.author_id && p.author_id !== sbUser.id && p.source === "supabase");
   var isOwner = !!(sbUser && p.author_id && String(p.author_id) === String(sbUser.id) && p.source === "supabase");
@@ -3875,7 +3955,7 @@ function renderComments(rows){
       if(c.author_id && !mentionCandidates.some(function(x){ return String(x.id) === String(c.author_id); })){
         mentionCandidates.push({ id: c.author_id, name: nm });
       }
-      var av = pf.avatar ? '<img class="avatar" src="' + escapeHtml(pf.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png" alt="" loading="lazy">';
+      var av = pf.avatar ? '<img class="avatar" src="' + escapeHtml(pf.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png?v=3" alt="" loading="lazy">';
       var mine = !!(sbUser && String(c.author_id) === String(sbUser.id));
       var likedC = commentLikeIds.has(String(c.id));
       var acts = [];
@@ -4158,7 +4238,7 @@ function openProfileEdit(){
   el("pe-nickname").value = sbProfile.nickname || sbProfile.username || "";
   el("pe-status").value = sbProfile.status || "";
   el("pe-bio").value = sbProfile.bio || "";
-  el("pe-avatar").src = sbProfile.avatar || "assets/logo.png";
+  el("pe-avatar").src = sbProfile.avatar || "assets/logo.png?v=3";
   el("pe-email").value = "";
   el("pe-email").placeholder = sbUser.email || "当前邮箱";
   el("pe-password").value = ""; el("pe-password2").value = "";
@@ -4457,7 +4537,7 @@ function renderAdminComments(){
     const pr = c.profiles || {};
     const postTitle = (c.posts && c.posts.title) || "—";
     const acts = '<button class="mini-btn danger" data-act="admin-comment-delete" data-id="'+c.id+'">删除</button>';
-    const av = pr.avatar ? '<img class="c-avatar" src="'+escapeHtml(pr.avatar)+'" onerror="imgFallback(this)">' : '<img class="c-avatar" src="assets/logo.png">';
+    const av = pr.avatar ? '<img class="c-avatar" src="'+escapeHtml(pr.avatar)+'" onerror="imgFallback(this)">' : '<img class="c-avatar" src="assets/logo.png?v=3">';
     return '<tr><td class="sub">'+(i+1)+'</td>'
       + '<td class="c-body-cell">'+escapeHtml(c.body||"")+'</td>'
       + '<td><div class="who-row">'+av+'<div class="who"><div>'+escapeHtml(admName(pr))+'</div></div></div></td>'
@@ -4514,7 +4594,7 @@ function renderAdminUsers(){
     if(!u.banned || expiredBan){ st = '<span class="status-pill public">正常</span>'; }
     else if(u.banned_until){ st = '<span class="status-pill banned">封至 '+escapeHtml(dmFmtTime(u.banned_until))+'</span>'; }
     else { st = '<span class="status-pill banned">已封禁</span>'; }
-    const av = u.avatar ? '<img class="u-avatar-mini" src="'+escapeHtml(u.avatar)+'" onerror="imgFallback(this)">' : '<img class="u-avatar-mini" src="assets/logo.png">';
+    const av = u.avatar ? '<img class="u-avatar-mini" src="'+escapeHtml(u.avatar)+'" onerror="imgFallback(this)">' : '<img class="u-avatar-mini" src="assets/logo.png?v=3">';
     let acts;
     if(u.is_admin && !isMe){ acts = '<span class="sub">管理员</span>'; }
     else if(isMe){ acts = '<span class="sub">当前账号</span>'; }

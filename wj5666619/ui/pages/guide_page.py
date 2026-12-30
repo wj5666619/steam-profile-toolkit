@@ -70,6 +70,11 @@ from wj5666619.ui.widgets.video_effect_tool import VideoEffectToolWidget
 from wj5666619.ui.widgets.filter_preset_tool import FilterPresetToolWidget
 from wj5666619.ui.widgets.seamless_tile_tool import SeamlessTileToolWidget
 from wj5666619.ui.widgets.text_style_tool import TextStyleToolWidget
+from wj5666619.ui.widgets.upscale_tool import UpscaleToolWidget
+from wj5666619.ui.widgets.avatar_composite_tool import AvatarCompositeToolWidget
+from wj5666619.ui.widgets.squares_tool import SquaresToolWidget
+from wj5666619.ui.widgets.long_workshop_tool import LongWorkshopToolWidget
+from wj5666619.ui.widgets.profile_templates_tool import ProfileTemplateToolWidget
 from wj5666619.jobs.guide_job import GuideFramesWorker
 from wj5666619.media.image.gif import gif_size_frames_safe
 from wj5666619.media.image.gif import quint_apply_steam_suffix
@@ -233,6 +238,21 @@ class GuidePageMixin:
             "文字样式", "描边 / 阴影 / 发光 / 渐变字，多行排版导出图片",
             lambda: self._show_tool(self.text_style_tool))
         self.studio_menu.add_choice(
+            "图片放大", "2× / 3× / 4× 等比放大，可选插值与锐化，导出高清 PNG",
+            lambda: self._show_tool(self.upscale_tool))
+        self.studio_menu.add_choice(
+            "头像合成", "头像配昵称与边框，圆形 / 方形成品导出 PNG",
+            lambda: self._show_tool(self.avatar_composite_tool))
+        self.studio_menu.add_choice(
+            "工坊方块", "多张图裁成 150 方砖，可选边框，打包 ZIP",
+            lambda: self._show_tool(self.squares_tool))
+        self.studio_menu.add_choice(
+            "长图竖排", "竖图按 5 列 × 多行切分面板，打包 ZIP",
+            lambda: self._show_tool(self.long_workshop_tool))
+        self.studio_menu.add_choice(
+            "文案模板", "About me 三行简介与信息框边框，填表一键复制",
+            lambda: self._show_tool(self.profile_template_tool))
+        self.studio_menu.add_choice(
             "作品商店", "在浏览器中浏览大家的主页成品、模板与背景",
             lambda: self.open_website("#works"))
         self.studio_stack.addWidget(self.studio_menu)
@@ -279,6 +299,11 @@ class GuidePageMixin:
         self.filter_preset_tool = FilterPresetToolWidget()
         self.seamless_tile_tool = SeamlessTileToolWidget()
         self.text_style_tool = TextStyleToolWidget()
+        self.upscale_tool = UpscaleToolWidget()
+        self.avatar_composite_tool = AvatarCompositeToolWidget()
+        self.squares_tool = SquaresToolWidget()
+        self.long_workshop_tool = LongWorkshopToolWidget()
+        self.profile_template_tool = ProfileTemplateToolWidget()
         self.studio_stack.addWidget(self.fonts_tool)
         self.studio_stack.addWidget(self.showcase_tool)
         self.studio_stack.addWidget(self.dotart_tool)
@@ -320,6 +345,11 @@ class GuidePageMixin:
         self.studio_stack.addWidget(self.filter_preset_tool)
         self.studio_stack.addWidget(self.seamless_tile_tool)
         self.studio_stack.addWidget(self.text_style_tool)
+        self.studio_stack.addWidget(self.upscale_tool)
+        self.studio_stack.addWidget(self.avatar_composite_tool)
+        self.studio_stack.addWidget(self.squares_tool)
+        self.studio_stack.addWidget(self.long_workshop_tool)
+        self.studio_stack.addWidget(self.profile_template_tool)
         self.studio_stack.currentChanged.connect(self._sync_studio_preview)
         return self.studio_stack
 

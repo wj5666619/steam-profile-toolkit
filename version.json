@@ -1,14 +1,14 @@
 {
-  "version": "2.2.10",
-  "date": "2026-12-29",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.10/SteamCanvas-2.2.10.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.10/SteamCanvas-2.2.10.exe",
-  "sha256": "5add704094b9a20affca7ee57024d3a3eaaa92c7e533a07188fed006fdc3c2e2",
-  "size": 66025512,
+  "version": "2.2.11",
+  "date": "2026-12-30",
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.11/SteamCanvas-2.2.11.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.11/SteamCanvas-2.2.11.exe",
+  "sha256": "0f1db9200b1d6d41269922e717488557fee424bd4a6d567f8d279b93e1f23766",
+  "size": 66191850,
   "kind": "exe",
   "changelog": [
-    "作图坊模板编辑器：Ctrl+滚轮缩放画布，Ctrl+0 复位视图。",
-    "图层右键菜单：复制、删除、上移/下移、置顶/置底、显隐与锁定。"
+    "品牌视觉：窗口、任务栏、头像、扩展图标与官网 Logo 全套换新为原创六边形玻璃徽章（画布面板+笔刷，青→紫渐变）。",
+    "官网：能力标签改为无缝滚动横幅并可展开网格；更新日志收拢为单栏手风琴；修复登录后导航按钮文案语言切换。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

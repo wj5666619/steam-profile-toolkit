@@ -109,6 +109,8 @@ datas.append((os.path.join(SPEC_DIR, manager_dir, "manager.js"), manager_dir))
 
 # selenium 的 CDP 客户端（websocket）等是运行期动态导入，静态分析抓不到
 hiddenimports = collect_submodules("selenium.webdriver")
+# websocket-client：uploaders.py 运行期 import websocket，需显式收集其子模块
+hiddenimports += collect_submodules("websocket")
 
 import sys
 AUTHOR = "--author" in sys.argv
@@ -129,8 +131,12 @@ a = Analysis(
         "tkinter", "PyQt5", "PyQt6", "PySide2",
         # 本项目只用 QtCore / QtGui / QtWidgets / QtNetwork，以下模块源码零引用
         "PySide6.QtQuick", "PySide6.QtQml", "PySide6.QtQmlModels",
-        "PySide6.QtPdf", "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets",
+        "PySide6.QtPdf", "PySide6.QtPdfWidgets",
+        "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets",
         "PySide6.QtVirtualKeyboard", "PySide6.QtSvg",
+        # 内嵌浏览器（WebEngine）体积大且源码零引用，一并排除，防止 addon 被整体带入
+        "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets",
+        "PySide6.QtWebEngineQuick", "PySide6.QtWebEngineProcess",
         # 源码零引用，仅作为防间接拉入的保险（当前 PyInstaller 未收集）
         "playwright", "psycopg2", "onnx",
     ],
@@ -154,10 +160,18 @@ def _keep_binary(dest):
         "pyside6/qt6qmlmeta.dll",
         "pyside6/qt6qmlworkerscript.dll",
         "pyside6/qt6qmlmodels.dll",
-        "pyside6/qt6pdf.dll",
         "pyside6/qt6opengl.dll",
         "pyside6/qt6virtualkeyboard.dll",
         "pyside6/qt6svg.dll",
+        # PDF 文档：源码零引用
+        "pyside6/qt6pdf.dll",
+        "pyside6/qt6pdfquick.dll",
+        "pyside6/qt6pdfwidgets.dll",
+        # 内嵌浏览器 WebEngine：源码零引用，DLL / 渲染进程一律不打
+        "pyside6/qt6webengine",
+        "pyside6/qtwebengine",
+        "pyside6/qtwebengineprocess.exe",
+        # 不用的图片格式 / 触控 / 输入法插件
         "pyside6/plugins/imageformats/qtiff.dll",
         "pyside6/plugins/imageformats/qpdf.dll",
         "pyside6/plugins/imageformats/qtga.dll",

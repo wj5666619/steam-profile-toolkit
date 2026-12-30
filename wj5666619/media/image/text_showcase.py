@@ -9,6 +9,7 @@
 from PIL import Image, ImageDraw, ImageFont
 
 from wj5666619.common.paths import resource_path
+from wj5666619.common.profile_templates import GUIDE_COVER_PRESETS
 
 _FONT_CANDIDATES = (
     "msyh.ttc",
@@ -151,3 +152,16 @@ def render_card(title, subtitle="", opts=None):
         draw.text((x, y + title_h + 8), subtitle, font=sub_font,
                   anchor=anchor, fill=sub_color)
     return canvas
+
+
+def render_cover_card(preset_id, size=None):
+    """按指南封面预设渲染一张静态封面卡片（标题 + 副标 + 强调色）。
+
+    preset_id 未知时退回首条预设；返回 RGBA Image。
+    """
+    preset = next((p for p in GUIDE_COVER_PRESETS if p["id"] == preset_id),
+                  GUIDE_COVER_PRESETS[0])
+    width, height = size or (600, 260)
+    return render_card(preset["title"], preset["subtitle"],
+                       {"width": int(width), "height": int(height),
+                        "accent": preset["accent"]})

@@ -49,6 +49,7 @@ from wj5666619.jobs.community_job import CommunityRefreshWorker
 from wj5666619.services.community import client as community_client
 from wj5666619.services.workshop.constants import UPLOAD_EXTS
 from wj5666619.ui.dialogs.settings import SettingsDialog
+from wj5666619.ui.widgets.command_palette import CommandPalette
 from wj5666619.ui.dialogs.text_templates import TextTemplateDialog
 from wj5666619.ui.paths import default_output_dir
 from wj5666619.updater.manifest import load_update_config
@@ -442,6 +443,13 @@ class ShellMixin:
         esc.activated.connect(self._cancel_current)
         self._esc_shortcut = esc
 
+        # Ctrl+K：打开全局命令面板，搜索并跳转模块 / 工具 / 设置。
+        self._palette = None
+        palette_sc = QShortcut(QKeySequence("Ctrl+K"), self)
+        palette_sc.setContext(Qt.ApplicationShortcut)
+        palette_sc.activated.connect(self._open_command_palette)
+        self._palette_shortcut = palette_sc
+
         # 所有输出目录统一默认到「桌面/艺术作品」，启动时自动建好该文件夹。
         default_out = default_output_dir()
         for edit in (self.out_dir, self.gif_out, self.quint_out, self.fetch_out):
@@ -474,6 +482,26 @@ class ShellMixin:
         self.settings_dialog.show()
         self.settings_dialog.raise_()
         self.settings_dialog.activateWindow()
+
+    def _open_command_palette(self):
+        """懒构建命令面板；命令表复用既有跳转方法，不在面板内重复业务逻辑。"""
+        if self._palette is None:
+            community_idx = self.stack.indexOf(self.community_page)
+            commands = [
+                ("作图坊", self.open_studio, "工具选择 / 模板创作入口"),
+                ("背景切割", lambda: self.switch_mode(0), "背景四切片"),
+                ("GIF 压缩 / 转换", lambda: self.switch_mode(1), "动图压缩与格式转换"),
+                ("五等分展柜", lambda: self.switch_mode(2), "五路并排艺术展柜"),
+                ("获取 Steam 背景", lambda: self.switch_mode(3), "批量抓取背景"),
+                ("上传管理", lambda: self.switch_mode(4), "作品 / 工坊 / 指南上传"),
+                ("社区主页", lambda: self.switch_mode(community_idx), "浏览作品与模板"),
+                ("设置", self.open_settings, "主题 / 关于 / 检查更新"),
+                ("昵称字体", self.open_fancy_fonts, "装饰字体一键复制"),
+                ("文案模板", lambda: self._show_tool(self.profile_template_tool),
+                 "简介模板与信息框边框"),
+            ]
+            self._palette = CommandPalette(commands, self)
+        self._palette.open_palette()
 
     def open_website(self, path):
         """Only open the browser on explicit clicks. Both editions share the site address."""

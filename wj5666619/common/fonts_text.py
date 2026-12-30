@@ -16,6 +16,8 @@ _SCRIPT = (0x1D49C, 0x1D4B6, None)
 _DOUBLE = (0x1D538, 0x1D552, 0x1D7D8)
 _MONO = (0x1D670, 0x1D68A, 0x1D7F6)
 _CIRCLED = (0x24B6, 0x24D0, 0x24EA)
+_FRAKTUR = (0x1D504, 0x1D51E, None)
+_SANS = (0x1D5A0, 0x1D5BA, 0x1D7E0)
 
 
 def _block(ch, spec):
@@ -80,6 +82,52 @@ def _strike(text):
     return "".join(ch + "\u0336" for ch in text)
 
 
+def _fullwidth(text):
+    # 拉丁字母 / 数字转全角，其余原样
+    out = []
+    for ch in text:
+        o = ord(ch)
+        if "A" <= ch <= "Z":
+            out.append(chr(0xFF21 + o - 65))
+        elif "a" <= ch <= "z":
+            out.append(chr(0xFF41 + o - 97))
+        elif "0" <= ch <= "9":
+            out.append(chr(0xFF10 + o - 48))
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _is_ascii_alnum(ch):
+    return ch.isascii() and ch.isalnum()
+
+
+def _spaced(text):
+    # 仅在相邻 ASCII 字母/数字之间插空格，中文保持连续
+    out = []
+    for i, ch in enumerate(text):
+        if i and _is_ascii_alnum(ch) and _is_ascii_alnum(text[i - 1]):
+            out.append(" ")
+        out.append(ch)
+    return "".join(out)
+
+
+def _frame_bracket(text):
+    return f"【{text}】" if text else ""
+
+
+def _frame_star(text):
+    return f"✦ {text} ✦" if text else ""
+
+
+# 空名：用兼容空白字符（U+3164）；空输入仍返回空串，保证不产生残留空格
+_BLANK = "\u3164"
+
+
+def _blank(text):
+    return _BLANK if text else ""
+
+
 # 对外暴露的风格表：(标识, 展示名, 变换函数)。顺序即界面展示顺序。
 STYLES = [
     ("plain", "普通", lambda t: t),
@@ -94,7 +142,19 @@ STYLES = [
     ("reversed", "倒转", _reversed),
     ("underlined", "下划线", _underlined),
     ("strike", "删除线", _strike),
+    ("fraktur", "德文尖角", _block_convert(_FRAKTUR)),
+    ("sans", "无衬线", _block_convert(_SANS)),
+    ("fullwidth", "全角", _fullwidth),
+    ("spaced", "加宽", _spaced),
+    ("frame_bracket", "括号边框", _frame_bracket),
+    ("frame_star", "星星边框", _frame_star),
+    ("blank", "空名", _blank),
 ]
+
+
+def display_units(text):
+    """估算 Steam 昵称占用的 UTF-16 码元数（超出 BMP 的字符算 2 个）。"""
+    return sum(2 if ord(c) > 0xFFFF else 1 for c in (text or ""))
 
 
 def variants(text):

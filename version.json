@@ -1,14 +1,13 @@
 {
-  "version": "2.2.12",
+  "version": "2.2.13",
   "date": "2026-12-30",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.12/SteamCanvas-2.2.12.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.12/SteamCanvas-2.2.12.exe",
-  "sha256": "4e2c34c0602debfd2531899da0aa9294b7039d2ae3d5154f0ca07c07bc17e424",
-  "size": 66183770,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.13/SteamCanvas-2.2.13.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.13/SteamCanvas-2.2.13.exe",
+  "sha256": "6865e8054eb35cf559712fefb32ee8b4b533ce3a4b067d0c46aa2755c01ed449",
+  "size": 66186320,
   "kind": "exe",
   "changelog": [
-    "彻底移除站内私信功能：关闭导航、创作者主页与后台私信入口，移除私信弹窗、收发与会话列表逻辑；后端删除私信表、相关策略、限流触发器与未读计数函数。",
-    "互动通知保留点赞、收藏、评论、提及、关注类型；账号注销不再涉及私信数据。"
+    "作图坊工具菜单改为可滚动双列卡片网格；修复长菜单压缩成空边框"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

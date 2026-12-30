@@ -45,7 +45,7 @@ var I18N_STR = {
     "cl.items": "{n} 项",
     "search.placeholder": "搜索作品、模板、背景或作者",
     "menu.following": "关注", "menu.followers": "粉丝", "menu.posts": "动态",
-    "menu.edit": "编辑资料", "menu.feed": "关注动态", "menu.msg": "私信",
+    "menu.edit": "编辑资料", "menu.feed": "关注动态",
     "menu.mine": "我的作品", "menu.favs": "我的收藏", "menu.likes": "赞过的作品",
     "menu.history": "最近看过", "menu.settings": "设置", "menu.logout": "退出登录",
     "notif.clear": "清空红点", "notif.announce.title": "反馈渠道",
@@ -56,7 +56,7 @@ var I18N_STR = {
     "notif.action.like": "赞了你的作品", "notif.action.fav": "收藏了你的作品",
     "notif.action.reply": "回复了你", "notif.action.comment": "评论了你的作品",
     "notif.action.mention": "在评论中提到了你", "notif.action.follow": "关注了你",
-    "notif.action.msg": "给你发了私信", "notif.action.fallback": "互动了你的作品",
+    "notif.action.fallback": "互动了你的作品",
     "notif.etc": "等 {n} 人",
     "notif.sep": "、",
     "notif.empty.loading": "加载中…", "notif.empty.fail": "加载失败，请稍后再试",
@@ -75,7 +75,7 @@ var I18N_STR = {
     "cl.items": "{n} items",
     "search.placeholder": "Search works, templates, backgrounds or authors",
     "menu.following": "Following", "menu.followers": "Followers", "menu.posts": "Posts",
-    "menu.edit": "Edit Profile", "menu.feed": "Feed", "menu.msg": "Messages",
+    "menu.edit": "Edit Profile", "menu.feed": "Feed",
     "menu.mine": "My Works", "menu.favs": "Favorites", "menu.likes": "Liked",
     "menu.history": "Recent", "menu.settings": "Settings", "menu.logout": "Sign out",
     "notif.clear": "Clear badge", "notif.announce.title": "Feedback",
@@ -86,7 +86,7 @@ var I18N_STR = {
     "notif.action.like": "liked your work", "notif.action.fav": "favorited your work",
     "notif.action.reply": "replied to you", "notif.action.comment": "commented on your work",
     "notif.action.mention": "mentioned you in a comment", "notif.action.follow": "followed you",
-    "notif.action.msg": "sent you a message", "notif.action.fallback": "interacted with your work",
+    "notif.action.fallback": "interacted with your work",
     "notif.etc": "{n} others",
     "notif.sep": ", ",
     "notif.empty.loading": "Loading…", "notif.empty.fail": "Failed to load, please try again",
@@ -274,25 +274,6 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .follow-item .avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid var(--line-soft);flex:none}
 .follow-item .f-who{flex:1;min-width:0}
 .follow-item .f-name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-body{display:flex;gap:12px;max-height:60vh}
-.chat-list{flex:1;max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
-.chat-list .conv-item{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;cursor:pointer}
-.chat-list .conv-item:hover{background:var(--glass-2)}
-.chat-list .conv-item .avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}
-.chat-list .conv-who{flex:1;min-width:0}
-.chat-list .conv-name{font-weight:600;font-size:14px}
-.chat-list .conv-last{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-list .conv-unread{width:8px;height:8px;border-radius:50%;background:#f87171;flex:none}
-.chat-pane{flex:2;display:flex;flex-direction:column;gap:10px}
-.chat-head{display:flex;align-items:center;gap:10px;font-weight:600}
-.chat-msgs{flex:1;max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px}
-.chat-bubble{max-width:70%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.5}
-.chat-bubble.mine{align-self:flex-end;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06202a}
-.chat-bubble.theirs{align-self:flex-start;background:var(--glass)}
-.msg-recall{margin-left:8px;border:none;background:rgba(255,255,255,.18);color:inherit;font-size:11px;padding:2px 8px;border-radius:8px;cursor:pointer}
-.msg-recall:hover{background:rgba(255,255,255,.32)}
-.chat-input-row{display:flex;gap:8px}
-.chat-input-row input{flex:1}
 .follow-item .f-meta{font-size:12px;color:var(--muted);margin-top:2px}
 .follow-item .follow-btn{margin-left:0}
 .notif-item{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:12px;cursor:pointer;position:relative}
@@ -698,7 +679,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .admin-table .sub{color:var(--muted);font-size:12px}
 .admin-table .c-body-cell{color:var(--text);min-width:180px;white-space:normal;line-height:1.5}
 .admin-table .row-actions{display:flex;gap:8px;flex-wrap:wrap;white-space:nowrap}
-/* 小按钮基础样式：展柜编辑器、私信返回、后台返回/导出共用，避免落到浏览器默认白底按钮 */
+/* 小按钮基础样式：展柜编辑器、后台返回/导出共用，避免落到浏览器默认白底按钮 */
 .mini-btn{background:var(--glass);border:1px solid var(--line-soft);color:var(--text);
   border-radius:var(--r-sm);padding:8px 12px;font-size:13px;cursor:pointer;font-family:inherit;
   min-height:36px;transition:background var(--t-fast),border-color var(--t-fast),color var(--t-fast),transform var(--t-fast)}
@@ -921,7 +902,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         </div>
         <button class="u-item" id="u-edit" data-i18n="menu.edit">编辑资料</button>
         <button class="u-item" id="u-feed" data-i18n="menu.feed">关注动态</button>
-        <button class="u-item" id="u-msg" data-i18n="menu.msg">私信</button>
         <button class="u-item" id="u-mine" data-i18n="menu.mine">我的作品</button>
         <button class="u-item" id="u-favs" data-i18n="menu.favs">我的收藏</button>
         <button class="u-item" id="u-likes" data-i18n="menu.likes">赞过的作品</button>
@@ -1121,7 +1101,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="ph-status" id="ph-status"></div>
       <div class="ph-bio" id="ph-bio"></div>
     </div>
-    <button class="follow-btn" id="ph-msg" hidden>私信</button>
     <button class="follow-btn" id="ph-follow" hidden>关注</button>
   </div>
   <div class="profile-tabs" id="profile-tabs"></div>
@@ -1175,7 +1154,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <button class="admin-tab" data-atab="comments">评论 <span class="tab-badge" id="admin-comments-count"></span></button>
       <button class="admin-tab" data-atab="reports">举报 <span class="tab-badge warn" id="admin-reports-count"></span></button>
       <button class="admin-tab" data-atab="users">用户 <span class="tab-badge" id="admin-users-count"></span></button>
-      <button class="admin-tab" data-atab="messages">私信 <span class="tab-badge" id="admin-messages-count"></span></button>
       <button class="admin-tab" data-atab="notifications">通知 <span class="tab-badge" id="admin-notifs-count"></span></button>
       <button class="admin-tab" data-atab="tags">标签</button>
       <button class="admin-tab" data-atab="publish">发布</button>
@@ -1246,14 +1224,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="admin-table-wrap"><table class="admin-table" id="admin-users-table">
         <thead><tr><th>用户</th><th>等级</th><th>作品数</th><th>注册时间</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="admin-users"></tbody>
-      </table></div>
-    </div>
-
-    <!-- 私信核查（只读） -->
-    <div class="admin-pane" id="adm-pane-messages" hidden>
-      <div class="admin-table-wrap"><table class="admin-table" id="admin-messages-table">
-        <thead><tr><th>发送者</th><th>接收者</th><th>内容</th><th>时间</th><th>状态</th></tr></thead>
-        <tbody id="admin-messages"></tbody>
       </table></div>
     </div>
 
@@ -1361,23 +1331,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   </div>
 </div>
 
-<!-- ===================== 私信 ===================== -->
-<div class="modal-mask" id="chat-mask">
-  <div class="modal chat-modal">
-    <button class="modal-close" data-close="chat-mask">×</button>
-    <h3>私信</h3>
-    <div class="chat-body">
-      <div class="chat-list" id="chat-conv-list"></div>
-      <div class="chat-pane" id="chat-pane" hidden>
-        <div class="chat-head"><button class="mini-btn" id="chat-back">←</button><span id="chat-other-name"></span></div>
-        <div class="chat-msgs" id="chat-msgs"></div>
-        <div class="chat-input-row"><input id="chat-input" placeholder="输入消息…" autocomplete="off"><button class="btn primary sm" id="chat-send">发送</button></div>
-      </div>
-      <div class="chat-empty" id="chat-empty">从创作者主页或作品详情发起私信。</div>
-    </div>
-  </div>
-</div>
-
 <!-- ===================== 编辑资料 ===================== -->
 <div class="modal-mask" id="profile-mask">
   <div class="modal">
@@ -1421,7 +1374,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="form-actions">
         <button class="btn danger" id="set-delete-account">注销账号</button>
       </div>
-      <div class="form-hint">注销后你的作品、评论、收藏、关注与私信将一并删除，且不可恢复。</div>
+      <div class="form-hint">注销后你的作品、评论、收藏、关注将一并删除，且不可恢复。</div>
       <div class="form-hint">偏好与历史仅保存在本机浏览器，不会上传到服务器。</div>
     </div>
   </div>
@@ -1576,6 +1529,10 @@ const PROJECTS = [
 ];
 
 const CHANGELOGS = [
+  {version:"v2.2.12", date:"2026-12-30", tags:["调整"], items:[
+    "彻底移除站内私信功能：关闭导航 / 创作者主页 / 后台的私信入口，移除私信弹窗、收发与会话列表逻辑；后端同步删除私信表、相关策略、限流触发器与未读计数函数。",
+    "互动通知保留点赞、收藏、评论、提及、关注类型；账号注销时不再涉及私信数据。"
+  ]},
   {version:"v2.2.11", date:"2026-12-30", tags:["品牌","视觉"], items:[
     "品牌视觉：窗口、任务栏、头像、扩展图标与官网 Logo 全套换新为原创六边形玻璃徽章（画布面板 + 笔刷，青→紫渐变）。",
     "官网：能力标签改为无缝滚动横幅并可展开网格；更新日志收拢为单栏手风琴；修复登录后导航按钮文案的语言切换。"
@@ -1974,7 +1931,6 @@ let favGroupOf = {};        // post_id -> group_id
 let favFilterGroup = "";    // 收藏夹当前选中分组（"" 全部）
 let followIds = new Set();  // 当前用户关注的 following_id 集合
 let followCount = { following:0, followers:0 };
-let unreadChat = 0;        // 私信未读条数（并入铃铛红点）
 let viewScope = "";        // "" | "mine" | "favs"
 let tagFilter = "";        // 类型下拉选中的单个标签
 let tagFilters = new Set(); // 卡片标签 chip 多选集合
@@ -1994,7 +1950,7 @@ async function getSb(){
 
 let pollTimer = null;
 let lastPostAt = 0, lastCommentAt = 0;
-let likeBusy = false, favBusy = false, msgBusy = false;
+let likeBusy = false, favBusy = false;
 const POST_INTERVAL = 10000, COMMENT_INTERVAL = 8000;
 const POLL_INTERVAL = 120000;
 function startPolling(){
@@ -2276,7 +2232,6 @@ function notifActionText(n){
     case "comment": k = n.body ? "notif.action.reply" : "notif.action.comment"; break;
     case "mention": k = "notif.action.mention"; break;
     case "follow": k = "notif.action.follow"; break;
-    case "msg": k = "notif.action.msg"; break;
     default: k = "notif.action.fallback";
   }
   return window.__i18n.t(k);
@@ -2343,7 +2298,7 @@ async function renderNotif(){
   updateNotifBadge();
 }
 function updateNotifBadge(){
-  var n = notifRows.filter(function(x){ return !x.read; }).length + unreadChat;
+  var n = notifRows.filter(function(x){ return !x.read; }).length;
   var b = el("notif-badge");
   var bell = el("u-notif");
   if(n > 0){ b.hidden = false; b.textContent = n > 99 ? "99+" : n; if(bell) bell.classList.add("has-unread"); }
@@ -2356,13 +2311,10 @@ async function clearNotifBadge(){
   updateNotifBadge();
 }
 async function refreshNotifBadge(){
-  if(!sbUser){ notifRows = []; unreadChat = 0; updateNotifBadge(); return; }
-  if(!getPrefs().notify){ notifRows = []; unreadChat = 0; updateNotifBadge(); return; }
+  if(!sbUser){ notifRows = []; updateNotifBadge(); return; }
+  if(!getPrefs().notify){ notifRows = []; updateNotifBadge(); return; }
   try{
     notifRows = await sbFetchNotifications();
-    const sb = await getSb();
-    const { data } = await sb.rpc("chat_unread_count");
-    unreadChat = Number(data) || 0;
     updateNotifBadge();
   }catch(e){ /* 拉取失败时保留现有角标，不因一次网络抖动误清 */ }
 }
@@ -2436,15 +2388,14 @@ async function sbSignIn(email, password){
 }
 async function sbSignOut(){
   const sb = await getSb();
-  stopPolling(); stopChatPolling();
-  unreadChat = 0;
+  stopPolling();
   await sb.auth.signOut();
 }
 
 /* 账号自助注销：后端 RPC 删除本人全部公开数据并注销账号（不依赖 service_role） */
 async function sbDeleteAccount(){
   if(!sbUser) return;
-  if(!confirm("确定要注销账号吗？\n你的作品、评论、收藏、关注与私信将被一并删除，且不可恢复。")) return;
+  if(!confirm("确定要注销账号吗？\n你的作品、评论、收藏、关注将被一并删除，且不可恢复。")) return;
   if(!confirm("再次确认：此操作不可撤销，是否继续？")) return;
   try{
     const sb = await getSb();
@@ -2536,130 +2487,6 @@ async function sbMarkNotificationsRead(){
     const sb = await getSb();
     await sb.from("notifications").update({ read: true }).eq("recipient_id", sbUser.id).eq("read", false);
   }catch(e){}
-}
-/* 私信：拉与我相关的会话（按对方聚合最近一条） */
-async function sbFetchConversations(){
-  const sb = await getSb();
-  const me = sbUser.id;
-  const { data } = await sb.from("messages")
-    .select("id,sender_id,recipient_id,body,read,recalled,created_at,profiles!sender_id(username,nickname,avatar),profiles!recipient_id(username,nickname,avatar)")
-    .or("sender_id.eq." + me + ",recipient_id.eq." + me)
-    .order("created_at", { desc: true }).limit(200);
-  var map = {};
-  (data || []).forEach(function(m){
-    var other = String(m.sender_id) === String(me) ? String(m.recipient_id) : String(m.sender_id);
-    if(!map[other]) map[other] = m;
-  });
-  return Object.keys(map).map(function(k){ return map[k]; });
-}
-async function sbFetchMessages(otherId){
-  const sb = await getSb();
-  const me = sbUser.id;
-  const { data } = await sb.from("messages")
-    .select("*, profiles!sender_id(username,nickname,avatar)")
-    .or("sender_id.eq." + me + ",recipient_id.eq." + me)
-    .order("created_at", { asc: true }).limit(200);
-  return (data || []).filter(function(m){
-    return String(m.sender_id) === String(otherId) || String(m.recipient_id) === String(otherId);
-  });
-}
-async function sbSendMessage(otherId, body){
-  const sb = await getSb();
-  const { error } = await sb.from("messages").insert({ sender_id: sbUser.id, recipient_id: otherId, body: body });
-  if(error) throw error;
-  sbNotify(otherId, "msg", null, null, body);
-}
-async function sbMarkChatRead(otherId){
-  if(!sbUser) return;
-  try{
-    const sb = await getSb();
-    await sb.from("messages").update({ read: true }).eq("recipient_id", sbUser.id).eq("sender_id", otherId).eq("read", false);
-  }catch(e){}
-}
-let chatOtherId = null;
-let chatTimer = null;
-function stopChatPolling(){ if(chatTimer){ clearInterval(chatTimer); chatTimer = null; } }
-async function renderConvList(){
-  var list = await sbFetchConversations();
-  var box = el("chat-conv-list");
-  if(!list.length){ box.innerHTML = '<div class="chat-empty">暂无私信，从创作者主页或作品详情发起。</div>'; return; }
-  box.innerHTML = "";
-  list.forEach(function(m){
-    var me = String(m.sender_id) === String(sbUser.id);
-    var other = me ? m["profiles!recipient_id"] : m["profiles!sender_id"];
-    var otherId = me ? String(m.recipient_id) : String(m.sender_id);
-    var name = other ? (other.nickname || other.username || "用户") : "用户";
-    var av = other && other.avatar ? other.avatar : "assets/logo.png?v=3";
-    var last = m.recalled ? "（已撤回）" : (m.body || "");
-    var item = document.createElement("button");
-    item.className = "conv-item";
-    item.innerHTML = '<img class="avatar" src="' + escapeHtml(av) + '" onerror="imgFallback(this)"><div class="conv-who"><div class="conv-name">' + escapeHtml(name) + '</div><div class="conv-last">' + escapeHtml(last) + '</div></div>' + (!m.read && !me ? '<span class="conv-unread"></span>' : "");
-    item.addEventListener("click", function(){ openChat(otherId, name, av); });
-    box.appendChild(item);
-  });
-}
-async function openChatList(){
-  if(!sbUser){ openAuth("signin"); return; }
-  chatOtherId = null;
-  el("chat-mask").classList.add("open");
-  el("chat-pane").hidden = true;
-  el("chat-conv-list").hidden = false;
-  el("chat-empty").hidden = true;
-  await renderConvList();
-  stopChatPolling();
-  chatTimer = setInterval(function(){ if(!el("chat-mask").classList.contains("open")){ stopChatPolling(); return; } renderConvList(); }, 10000);
-}
-async function openChat(otherId, name, avatar){
-  chatOtherId = otherId;
-  el("chat-conv-list").hidden = true;
-  el("chat-pane").hidden = false;
-  el("chat-other-name").textContent = name || "用户";
-  await renderChatMsgs(otherId);
-  await sbMarkChatRead(otherId);
-  refreshNotifBadge();
-  stopChatPolling();
-  chatTimer = setInterval(async function(){
-    if(!el("chat-mask").classList.contains("open")){ stopChatPolling(); return; }
-    await renderChatMsgs(chatOtherId);
-    await sbMarkChatRead(chatOtherId);
-    refreshNotifBadge();
-  }, 10000);
-}
-async function renderChatMsgs(otherId){
-  var msgs = await sbFetchMessages(otherId);
-  var box = el("chat-msgs"); box.innerHTML = "";
-  if(!msgs.length){ box.innerHTML = '<div class="chat-empty">还没有消息，打个招呼吧。</div>'; return; }
-  msgs.forEach(function(m){
-    var mine = String(m.sender_id) === String(sbUser.id);
-    var b = document.createElement("div");
-    b.className = "chat-bubble " + (mine ? "mine" : "theirs");
-    if(m.recalled){
-      b.textContent = "（已撤回）";
-    } else {
-      b.textContent = m.body || "";
-      if(mine){
-        var rb = document.createElement("button");
-        rb.className = "msg-recall"; rb.type = "button"; rb.title = "撤回"; rb.textContent = "撤回";
-        rb.addEventListener("click", function(){ sbRecallMessage(m.id).then(renderChatMsgs.bind(null, otherId)).catch(function(e){ alert(friendlyErr(e)); }); });
-        b.appendChild(rb);
-      }
-    }
-    box.appendChild(b);
-  });
-  box.scrollTop = box.scrollHeight;
-}
-async function sbRecallMessage(messageId){
-  const sb = await getSb();
-  const { error } = await sb.from("messages").update({ recalled: true }).eq("id", messageId).eq("sender_id", sbUser.id);
-  if(error) throw error;
-}
-async function sendChat(){
-  var input = el("chat-input"); var body = input.value.trim();
-  if(!body || !chatOtherId || msgBusy) return;
-  msgBusy = true;
-  try{ await sbSendMessage(chatOtherId, body); input.value = ""; await renderChatMsgs(chatOtherId); }
-  catch(e){ alert(friendlyErr(e)); }
-  finally{ msgBusy = false; }
 }
 async function sbDeleteComment(commentId){
   const sb = await getSb();
@@ -3147,9 +2974,6 @@ function renderProfile(){
       tabsEl.appendChild(b);
     });
   }
-  var msgBtn = el("ph-msg");
-  msgBtn.hidden = me || !profileUserId;
-  if(!me) msgBtn.onclick = function(){ closeUserDrop(); openChat(profileUserId, profileAuthor.name, profileAuthor.avatar); };
   fb.hidden = me;
   if(!me){
     var on = followIds.has(String(profileUserId));
@@ -3380,7 +3204,7 @@ function restoreSiteMeta(){
   setMeta("og-url", metaBackup.ogUrl);
   metaBackup = null;
 }
-function closeMask(id){ var m=el(id); if(!m) return; m.classList.remove("open"); if(id === "detail-mask") restoreSiteMeta(); if(id === "chat-mask") stopChatPolling(); }
+function closeMask(id){ var m=el(id); if(!m) return; m.classList.remove("open"); if(id === "detail-mask") restoreSiteMeta(); }
 document.querySelectorAll("[data-close]").forEach(function(btn){
   btn.addEventListener("click", function(){ closeMask(btn.dataset.close); });
 });
@@ -4182,10 +4006,6 @@ window.refreshAfterLang = function(){
   if(window.__i18n) window.__i18n.apply();
 };
 el("u-notif").addEventListener("click", function(){ openNotif(); });
-el("u-msg").addEventListener("click", function(){ closeUserDrop(); openChatList(); });
-el("chat-back").addEventListener("click", function(){ chatOtherId = null; el("chat-pane").hidden = true; el("chat-conv-list").hidden = false; openChatList(); });
-el("chat-send").addEventListener("click", sendChat);
-el("chat-input").addEventListener("keydown", function(e){ if(e.key === "Enter") sendChat(); });
 el("notif-clear").addEventListener("click", clearNotifBadge);
 el("u-edit").addEventListener("click", function(e){
   e.stopPropagation(); closeUserDrop(); openProfileEdit();
@@ -4633,26 +4453,13 @@ function renderAdminTags(){
   }).join("");
 }
 
-function renderAdminMessages(){
-  const tb = el("admin-messages"); if(!tb) return;
-  const list = adminData.messages || [];
-  el("admin-messages-count").textContent = list.length;
-  if(!list.length){ tb.innerHTML = adminEmptyRow(5); return; }
-  const nm = function(p){ return p ? (p.nickname || p.username || "—") : "—"; };
-  tb.innerHTML = list.map(function(m){
-    const s = nm(m["profiles!sender_id"]), r = nm(m["profiles!recipient_id"]);
-    const body = m.recalled ? "（已撤回）" : escapeHtml(m.body || "");
-    const st = m.recalled ? '<span class="sub">已撤回</span>' : (m.read ? '<span class="status-pill public">已读</span>' : '<span class="status-pill banned">未读</span>');
-    return '<tr><td>' + escapeHtml(s) + '</td><td>' + escapeHtml(r) + '</td><td class="c-body-cell">' + body + '</td><td>' + dmFmtTime(m.created_at) + '</td><td>' + st + '</td></tr>';
-  }).join("");
-}
 function renderAdminNotifs(){
   const tb = el("admin-notifs"); if(!tb) return;
   const list = adminData.notifications || [];
   el("admin-notifs-count").textContent = list.length;
   if(!list.length){ tb.innerHTML = adminEmptyRow(5); return; }
   const nm = function(p){ return p ? (p.nickname || p.username || "—") : "—"; };
-  const typeLabel = { like:"点赞", fav:"收藏", comment:"评论", mention:"提及", follow:"关注", msg:"私信" };
+  const typeLabel = { like:"点赞", fav:"收藏", comment:"评论", mention:"提及", follow:"关注" };
   tb.innerHTML = list.map(function(n){
     const a = nm(n["profiles!actor_id"]), r = nm(n["profiles!recipient_id"]);
     const obj = n.posts && n.posts.title ? '《' + escapeHtml(n.posts.title) + '》' : "";
@@ -4662,7 +4469,7 @@ function renderAdminNotifs(){
 }
 function renderAllAdmin(){
   renderOverview(); renderAdminPosts(); renderAdminComments();
-  renderAdminReports(); renderAdminUsers(); renderAdminMessages(); renderAdminNotifs(); renderAdminTags();
+  renderAdminReports(); renderAdminUsers(); renderAdminNotifs(); renderAdminTags();
 }
 
 async function adminLoad(){
@@ -4672,18 +4479,16 @@ async function adminLoad(){
   if(body) body.hidden = false;
   try{
     const sb = await getSb();
-    const [postsR, commentsR, reportsR, profilesR, messagesR, notifsR] = await Promise.all([
+    const [postsR, commentsR, reportsR, profilesR, notifsR] = await Promise.all([
       sb.from("posts").select("id,author_id,type,title,cover,body,url,tags,status,likes,favs,downloads,views,created_at,profiles!author_id(username,nickname,avatar,level,banned)").order("created_at",{ascending:false}),
       sb.from("comments").select("id,post_id,author_id,body,created_at,profiles!author_id(username,nickname,avatar),posts(title)").order("created_at",{ascending:false}).limit(200),
       sb.from("reports").select("id,post_id,comment_id,reporter_id,reason,detail,resolved,handled_at,created_at,profiles!reporter_id(username,nickname),posts(title),comments(body)").order("created_at",{ascending:false}).limit(200),
       sb.from("profiles").select("id,username,nickname,avatar,level,created_at,is_admin,banned,banned_until").order("created_at",{ascending:false}),
-      sb.from("messages").select("id,sender_id,recipient_id,body,read,recalled,created_at,profiles!sender_id(username,nickname),profiles!recipient_id(username,nickname)").order("created_at",{ascending:false}).limit(200),
       sb.from("notifications").select("id,actor_id,recipient_id,type,body,post_id,read,created_at,profiles!actor_id(username,nickname),profiles!recipient_id(username,nickname),posts(title)").order("created_at",{ascending:false}).limit(200)
     ]);
     adminData = {
       posts: postsR.data || [], comments: commentsR.data || [],
-      reports: reportsR.data || [], profiles: profilesR.data || [],
-      messages: messagesR.data || [], notifications: notifsR.data || []
+      reports: reportsR.data || [], profiles: profilesR.data || [], notifications: notifsR.data || []
     };
     var errBox = el("admin-error"); if(errBox) errBox.hidden = true;
     renderAllAdmin();

@@ -55,7 +55,7 @@ class CommunityListWorker(QThread):
 
 
 class CommunityActionWorker(QThread):
-    """点赞 / 收藏 / 下载 / 发布 / 评论 / 通知 / 私信 通用后台动作。
+    """点赞 / 收藏 / 下载 / 发布 / 评论 / 通知 通用后台动作。
 
     不碰控件，只发结果或错误文案。done 发动作结果（bool / 路径 / id / 列表）。
     """
@@ -87,16 +87,6 @@ class CommunityActionWorker(QThread):
                 result = client.list_notifications()
             elif self.action == "mark_notifs_read":
                 client.mark_notifications_read()
-                result = True
-            elif self.action == "conversations":
-                result = client.list_conversations()
-            elif self.action == "messages":
-                result = client.list_messages(p["other_id"])
-            elif self.action == "send_message":
-                client.send_message(p["other_id"], p["body"])
-                result = True
-            elif self.action == "mark_chat_read":
-                client.mark_chat_read(p["other_id"])
                 result = True
             else:
                 raise RuntimeError("未知社区动作：" + str(self.action))

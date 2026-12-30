@@ -110,18 +110,14 @@ $$;
 grant execute on function public.redeem_admin_code(text) to authenticated;
 
 -- ----------------------------------------------------------------------------
--- 7. 管理员跨主体读取通知 / 私信记录（后台核查用，仅读，不开放写）
---    前端后台"通知 / 消息"类别依赖这两条策略；未执行前后端会按本人策略过滤。
+-- 7. 管理员跨主体读取通知记录（后台核查用，仅读，不开放写）
+--    前端后台"通知"类别依赖这条策略；未执行前后端会按本人策略过滤。
 -- ----------------------------------------------------------------------------
 drop policy if exists "notifications: admin read all" on public.notifications;
 create policy "notifications: admin read all" on public.notifications
   for select using (public.is_admin());
 
-drop policy if exists "messages: admin read all" on public.messages;
-create policy "messages: admin read all" on public.messages
-  for select using (public.is_admin());
-
-grant select on public.notifications, public.messages to authenticated;
+grant select on public.notifications to authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 8. 作品图集字段 + 计数原子自增 RPC + 服务端写限流
@@ -316,12 +312,12 @@ create policy "favorite_groups: delete own" on public.favorite_groups for delete
 grant select, insert, update, delete on public.favorite_groups to authenticated;
 
 -- ----------------------------------------------------------------------------
--- 13. 私信通知类型 / 账号自助注销 / 私信未读计数
+-- 13. 账号自助注销
 -- ----------------------------------------------------------------------------
--- 13.1 notifications 类型补充 msg（站内私信通知）
+-- 13.1 notifications 类型校验（点赞 / 收藏 / 评论 / 提及 / 关注）
 alter table public.notifications drop constraint if exists notifications_type_check;
 alter table public.notifications add constraint notifications_type_check
-  check (type in ('like','fav','comment','mention','follow','msg'));
+  check (type in ('like','fav','comment','mention','follow'));
 
 -- 13.2 账号自助注销：本人删除自身全部公开数据并注销账号（security definer；
 --      函数 owner 拥有跨 schema 权限，前端 anon/authenticated 无需 service_role）
@@ -333,7 +329,6 @@ begin
   if v_uid is null then
     raise exception '未登录，请先登录';
   end if;
-  delete from public.messages      where sender_id = v_uid or recipient_id = v_uid;
   delete from public.notifications where recipient_id = v_uid or actor_id = v_uid;
   delete from public.reports       where reporter_id = v_uid;
   delete from public.follows       where follower_id = v_uid or following_id = v_uid;
@@ -347,17 +342,8 @@ begin
 end $$;
 grant execute on function public.self_delete_account() to authenticated;
 
--- 13.3 私信未读条数（并入通知铃铛红点）
-create or replace function public.chat_unread_count()
-returns bigint
-language sql security definer stable set search_path = public as $$
-  select count(*)::bigint from public.messages
-  where recipient_id = auth.uid() and read = false;
-$$;
-grant execute on function public.chat_unread_count() to authenticated;
-
 -- ----------------------------------------------------------------------------
--- 14. 第三批增量：作品关联游戏 / 评论点赞 / 私信已读回执 / 分组封面 / 私信限流
+-- 14. 第三批增量：作品关联游戏 / 评论点赞 / 分组封面
 -- ----------------------------------------------------------------------------
 
 -- 14.1 作品关联游戏（背景 / 展柜挂 Steam appid 与游戏名，便于按游戏筛选）
@@ -400,29 +386,10 @@ drop trigger if exists comment_likes_sync on public.comment_likes;
 create trigger comment_likes_sync after insert or delete on public.comment_likes
   for each row execute function public.sync_comment_like_count();
 
--- 14.3 私信已读回执时间戳（read 布尔已有；撤回 recalled 已有）
-alter table public.messages add column if not exists read_at timestamptz;
-
--- 14.4 收藏分组封面
+-- 14.3 收藏分组封面
 alter table public.favorite_groups add column if not exists cover text;
 
--- 14.5 私信限流：同一发送方 10 秒内仅一条
-create or replace function public.rate_limit_message()
-returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  if exists (select 1 from public.messages
-             where sender_id = new.sender_id
-               and created_at > now() - interval '10 seconds') then
-    raise exception '私信发送太快，请稍后再试';
-  end if;
-  return new;
-end $$;
-
-drop trigger if exists messages_rate_limit on public.messages;
-create trigger messages_rate_limit before insert on public.messages
-  for each row execute function public.rate_limit_message();
-
--- 14.6 账号自助注销补清评论点赞记录
+-- 14.4 账号自助注销补清评论点赞记录
 create or replace function public.self_delete_account()
 returns void
 language plpgsql security definer set search_path = public as $$
@@ -430,7 +397,6 @@ declare v_uid uuid := auth.uid();
 begin
   if v_uid is null then raise exception '未登录，请先登录'; end if;
   delete from public.comment_likes  where user_id = v_uid;
-  delete from public.messages       where sender_id = v_uid or recipient_id = v_uid;
   delete from public.notifications  where recipient_id = v_uid or actor_id = v_uid;
   delete from public.reports        where reporter_id = v_uid;
   delete from public.follows        where follower_id = v_uid or following_id = v_uid;
@@ -451,7 +417,6 @@ grant execute on function public.self_delete_account() to authenticated;
 --       · 我的粉丝：按 following_id 反查
 --       · 某作者的评论：按 author_id 反查
 --       · 公开广场列表：按 status 过滤再按时间倒序
---       · 私信未读 / 按收件人聚合：按 recipient_id + read 过滤
 --     全部 if not exists，可重复执行。
 -- ----------------------------------------------------------------------------
 create index if not exists likes_user_idx       on public.likes (user_id);
@@ -459,6 +424,5 @@ create index if not exists favorites_user_idx   on public.favorites (user_id);
 create index if not exists follows_following_idx on public.follows (following_id);
 create index if not exists comments_author_idx  on public.comments (author_id, created_at desc);
 create index if not exists posts_status_created_idx on public.posts (status, created_at desc);
-create index if not exists messages_recipient_read_idx on public.messages (recipient_id, read, created_at desc);
 
 

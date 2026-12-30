@@ -130,30 +130,13 @@ create index reports_post_idx    on public.reports (post_id);
 create index reports_comment_idx on public.reports (comment_id);
 
 -- ----------------------------------------------------------------------------
--- 6. 私信表：收发双方成对；read 由接收方标记
--- ----------------------------------------------------------------------------
-create table public.messages (
-  id            uuid primary key default gen_random_uuid(),
-  sender_id     uuid not null references public.profiles(id) on delete cascade,
-  recipient_id  uuid not null references public.profiles(id) on delete cascade,
-  body          text not null,
-  read          boolean not null default false,
-  read_at       timestamptz,                    -- 已读回执时间戳（read=true 时回填）
-  recalled      boolean not null default false,   -- 发送方撤回；接收方看到「消息已撤回」
-  created_at    timestamptz not null default now(),
-  check (sender_id <> recipient_id)
-);
-
-create index messages_thread_idx on public.messages (sender_id, recipient_id, created_at desc);
-
--- ----------------------------------------------------------------------------
 -- 7. 互动通知表：点赞 / 收藏 / 评论 / 关注，推给作品作者或被关注者
 -- ----------------------------------------------------------------------------
 create table public.notifications (
   id          uuid primary key default gen_random_uuid(),
   recipient_id uuid not null references public.profiles(id) on delete cascade,
   actor_id    uuid not null references public.profiles(id) on delete cascade,
-  type        text not null check (type in ('like','fav','comment','mention','follow','msg')),
+  type        text not null check (type in ('like','fav','comment','mention','follow')),
   post_id     uuid references public.posts(id) on delete cascade,
   comment_id  uuid references public.comments(id) on delete cascade,
   body        text,                              -- 评论内容 / 通知摘要
@@ -175,7 +158,6 @@ alter table public.follows  enable row level security;
 alter table public.comments enable row level security;
 alter table public.comment_likes enable row level security;
 alter table public.reports  enable row level security;
-alter table public.messages enable row level security;
 alter table public.notifications enable row level security;
 
 -- 管理员判定（security definer，供下方管理员策略复用）
@@ -274,17 +256,6 @@ create policy "reports: read own"   on public.reports for select using (auth.uid
 create policy "reports: admin read all"  on public.reports for select using (public.is_admin());
 create policy "reports: admin handle"   on public.reports for update using (public.is_admin());
 
--- messages：收发双方可读；发送方可写；接收方可标记已读
-create policy "messages: read participant" on public.messages for select
-  using (auth.uid() = sender_id or auth.uid() = recipient_id);
-create policy "messages: insert own"  on public.messages for insert
-  with check (auth.uid() = sender_id);
-create policy "messages: read mark"    on public.messages for update
-  using (auth.uid() = recipient_id) with check (auth.uid() = recipient_id);
--- 发送方可撤回自己发出的消息
-create policy "messages: recall own" on public.messages for update
-  using (auth.uid() = sender_id) with check (auth.uid() = sender_id);
-
 -- notifications：收件人读自己收到的；触发者写入；收件人标记已读
 create policy "notifications: read own"  on public.notifications for select
   using (auth.uid() = recipient_id);
@@ -293,10 +264,8 @@ create policy "notifications: insert actor" on public.notifications for insert
 create policy "notifications: mark read" on public.notifications for update
   using (auth.uid() = recipient_id) with check (auth.uid() = recipient_id);
 
--- 管理员跨主体读取通知 / 私信记录（后台核查用，仅读，不开放写）
+-- 管理员跨主体读取通知记录（后台核查用，仅读，不开放写）
 create policy "notifications: admin read all" on public.notifications
-  for select using (public.is_admin());
-create policy "messages: admin read all" on public.messages
   for select using (public.is_admin());
 
 -- ----------------------------------------------------------------------------
@@ -304,12 +273,11 @@ create policy "messages: admin read all" on public.messages
 -- （新建表不会自动继承默认 GRANT，需手动授予 anon / authenticated）
 -- ----------------------------------------------------------------------------
 grant usage on schema public to anon, authenticated;
-grant select on public.profiles, posts, likes, favorites, follows, comments, comment_likes, reports, messages to anon, authenticated;
+grant select on public.profiles, posts, likes, favorites, follows, comments, comment_likes, reports to anon, authenticated;
 grant select on public.notifications to authenticated;
 grant insert, update, delete on public.posts to authenticated;
 grant insert, update, delete on public.likes, favorites, follows, comments, comment_likes to authenticated;
 grant insert, update on public.reports to authenticated;
-grant insert, update on public.messages to authenticated;
 grant insert, update on public.notifications to authenticated;
 grant insert, update on public.profiles to authenticated;
 
@@ -431,21 +399,6 @@ end $$;
 create trigger comments_rate_limit before insert on public.comments
   for each row execute function public.rate_limit_comment();
 
--- 私信限流：同一发送方 10 秒内仅一条
-create or replace function public.rate_limit_message()
-returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  if exists (select 1 from public.messages
-             where sender_id = new.sender_id
-               and created_at > now() - interval '10 seconds') then
-    raise exception '私信发送太快，请稍后再试';
-  end if;
-  return new;
-end $$;
-
-create trigger messages_rate_limit before insert on public.messages
-  for each row execute function public.rate_limit_message();
-
 -- 每日注册限额 20：当日注册达上限后，后续注册在 auth.users 插入时回滚
 create or replace function public.enforce_signup_quota()
 returns trigger
@@ -487,7 +440,6 @@ language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := auth.uid();
 begin
   if v_uid is null then raise exception '未登录，请先登录'; end if;
-  delete from public.messages      where sender_id = v_uid or recipient_id = v_uid;
   delete from public.notifications where recipient_id = v_uid or actor_id = v_uid;
   delete from public.reports       where reporter_id = v_uid;
   delete from public.follows       where follower_id = v_uid or following_id = v_uid;
@@ -500,15 +452,6 @@ begin
   delete from auth.users            where id = v_uid;
 end $$;
 grant execute on function public.self_delete_account() to authenticated;
-
--- 私信未读条数（并入通知铃铛红点）
-create or replace function public.chat_unread_count()
-returns bigint
-language sql security definer stable set search_path = public as $$
-  select count(*)::bigint from public.messages
-  where recipient_id = auth.uid() and read = false;
-$$;
-grant execute on function public.chat_unread_count() to authenticated;
 
 -- 审核处置：把违规账号封三天（管理员/RPC 调用），到期自动解封
 create or replace function public.ban_user_until(p_uid uuid, p_days int default 3)

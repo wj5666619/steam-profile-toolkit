@@ -578,8 +578,6 @@ def _notif_action(n):
         return i18n.t("notif.action.mention")
     if t == "follow":
         return i18n.t("notif.action.follow")
-    if t == "msg":
-        return i18n.t("notif.action.msg")
     return i18n.t("notif.action.fallback")
 
 
@@ -628,111 +626,6 @@ def mark_notifications_read():
             "PATCH",
             f"{SUPABASE_URL}/rest/v1/notifications"
             f"?recipient_id=eq.{session.get('user_id')}&read=eq.false",
-            {"read": True},
-        )
-    except Exception:
-        pass
-
-
-def _normalize_message(m, me):
-    sender = _joined_profile(m, "profiles!sender_id")
-    recip = _joined_profile(m, "profiles!recipient_id")
-    mine = str(m.get("sender_id")) == str(me)
-    other_id = m.get("recipient_id") if mine else m.get("sender_id")
-    other_prof = recip if mine else sender
-    return {
-        "id": m.get("id"),
-        "sender_id": m.get("sender_id"),
-        "recipient_id": m.get("recipient_id"),
-        "other_id": other_id,
-        "other": other_prof.get("nickname") or other_prof.get("username") or "guest",
-        "other_avatar": other_prof.get("avatar") or "",
-        "body": m.get("body") or "",
-        "mine": mine,
-        "read": bool(m.get("read")),
-        "recalled": bool(m.get("recalled")),
-        "created_at": m.get("created_at") or "",
-    }
-
-
-def list_conversations():
-    """拉取与我相关的会话，按对方聚合最近一条；需登录。"""
-    session = current_session()
-    if not session:
-        return []
-    me = session.get("user_id")
-    select = ("id,sender_id,recipient_id,body,read,recalled,created_at,"
-              "profiles!sender_id(username,nickname,avatar),"
-              "profiles!recipient_id(username,nickname,avatar)")
-    rows = _authed_request(
-        "GET",
-        f"{SUPABASE_URL}/rest/v1/messages?select={select}"
-        f"&or=(sender_id.eq.{me},recipient_id.eq.{me})"
-        f"&order=created_at.desc&limit=200",
-    )
-    if not isinstance(rows, list):
-        return []
-    latest = {}
-    for m in rows:
-        norm = _normalize_message(m, me)
-        if norm["other_id"] and norm["other_id"] not in latest:
-            latest[norm["other_id"]] = norm
-    return list(latest.values())
-
-
-def list_messages(other_id):
-    """拉取与某用户的对话；需登录，按时间正序。"""
-    session = current_session()
-    if not session or not other_id:
-        return []
-    me = session.get("user_id")
-    select = "*,profiles!sender_id(username,nickname,avatar)"
-    rows = _authed_request(
-        "GET",
-        f"{SUPABASE_URL}/rest/v1/messages?select={select}"
-        f"&or=(sender_id.eq.{me},recipient_id.eq.{me})"
-        f"&order=created_at.asc&limit=200",
-    )
-    if not isinstance(rows, list):
-        return []
-    return [_normalize_message(m, me) for m in rows
-            if str(m.get("sender_id")) == str(other_id)
-            or str(m.get("recipient_id")) == str(other_id)]
-
-
-def send_message(other_id, body):
-    """发送私信并给对方写一条 msg 通知；需登录。"""
-    session = current_session()
-    if not session:
-        raise RuntimeError("未登录社区账号")
-    body = (body or "").strip()
-    if not body:
-        raise RuntimeError("消息内容不能为空")
-    if not other_id:
-        raise RuntimeError("缺少对话对象")
-    _authed_request("POST", f"{SUPABASE_URL}/rest/v1/messages",
-                    {"sender_id": session.get("user_id"),
-                     "recipient_id": other_id, "body": body})
-    # 与官网一致：发私信同时给对方写一条 msg 通知；失败不阻断发送结果。
-    try:
-        _authed_request("POST", f"{SUPABASE_URL}/rest/v1/notifications",
-                        {"recipient_id": other_id, "actor_id": session.get("user_id"),
-                         "type": "msg", "post_id": None, "comment_id": None,
-                         "body": body})
-    except Exception:
-        pass
-
-
-def mark_chat_read(other_id):
-    """把发给我的、来自对方的未读消息标记已读；静默忽略失败。"""
-    session = current_session()
-    if not session or not other_id:
-        return
-    try:
-        _authed_request(
-            "PATCH",
-            f"{SUPABASE_URL}/rest/v1/messages"
-            f"?recipient_id=eq.{session.get('user_id')}&sender_id=eq.{other_id}&read=eq.false",
             {"read": True},
         )
     except Exception:

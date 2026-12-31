@@ -14,7 +14,9 @@ const UI_RE = /\/(public\/shared\/images|responsive|css|skins?)\//i;
 const PRIVATE_HOST = /^(localhost|.*\.local|.*\.localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|192\.0\.0\.|198\.51\.100\.|203\.0\.113\.|::1|fc|fd|fe[89ab]|ff[0-9a-f])/i;
 
 function isPrivateHost(host){
-  return !!host && PRIVATE_HOST.test(host);
+  if(!host) return false;
+  const h = host.replace(/^\[|\]$/g, "").toLowerCase(); // 去掉 IPv6 字面量两侧方括号
+  return PRIVATE_HOST.test(h);
 }
 // 浏览器 UA / 头，降低被反爬误判为爬虫的概率（Cloudflare JS 挑战仍需浏览器环境，服务端无法通过）
 const BROWSER_HEADERS = {

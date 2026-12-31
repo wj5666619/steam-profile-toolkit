@@ -34,7 +34,7 @@
 var I18N_STR = {
   zh: {
     "nav.home": "首页", "nav.templates": "模板商店", "nav.works": "作品商店",
-    "nav.steam": "Steam 背景", "nav.showcase": "成就展柜",
+    "nav.showcase": "成就展柜",
     "nav.changelog": "博客", "nav.publish": "发布创作", "nav.auth": "登录 / 注册",
     "nav.notif": "通知", "brand.sub": "Steam 主页美化社区",
     "hero.eyebrow": "Steam 主页美化社区",
@@ -71,7 +71,7 @@ var I18N_STR = {
   },
   en: {
     "nav.home": "Home", "nav.templates": "Templates", "nav.works": "Works",
-    "nav.steam": "Steam BG", "nav.showcase": "Showcase",
+    "nav.showcase": "Showcase",
     "nav.changelog": "Blog", "nav.publish": "Publish", "nav.auth": "Sign in / Sign up",
     "nav.notif": "Notifications", "brand.sub": "Steam Profile Community",
     "hero.eyebrow": "Steam Profile Community",
@@ -467,7 +467,7 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
   background:var(--panel-bg);backdrop-filter:blur(18px);padding:24px;transition:transform var(--t) var(--ease),box-shadow var(--t),border-color var(--t),background var(--t);overflow:hidden}
 .card::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
-.card:hover{transform:translateY(var(--lift));background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));border-color:var(--line);box-shadow:var(--lift-shadow)}
+.card:hover{background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));border-color:var(--line);box-shadow:var(--lift-shadow)}
 .card .icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;
   background:linear-gradient(135deg,rgba(79,209,230,.18),rgba(167,139,250,.18));border:1px solid var(--line-soft);margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);color:var(--acc-light);font-weight:700}
 .card h3{font-size:17px;margin-bottom:8px}
@@ -521,8 +521,8 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
   .blog-main{order:1}
   .blog-side-right{order:3}
 }
-.blog-post{display:flex;border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--panel-bg);backdrop-filter:blur(18px);overflow:hidden;transition:border-color var(--t-fast),transform var(--t-fast),background var(--t-fast)}
-.blog-post:hover{border-color:var(--line);transform:translateY(-2px)}
+.blog-post{display:flex;border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--panel-bg);backdrop-filter:blur(18px);overflow:hidden;transition:border-color var(--t-fast),background var(--t-fast)}
+.blog-post:hover{border-color:var(--line)}
 .bp-rail{flex:none;width:78px;border-right:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:18px 0;background:var(--glass)}
 .bp-day{font-size:22px;font-weight:800;color:var(--text);line-height:1}
 .bp-month{font-size:11.5px;font-weight:700;color:var(--acc-light);letter-spacing:.06em}
@@ -928,7 +928,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <a href="#home" data-view="home" data-i18n="nav.home">首页</a>
     <a href="#templates" data-view="templates" data-i18n="nav.templates">模板商店</a>
     <a href="#works" data-view="works" data-i18n="nav.works">作品商店</a>
-    <a href="#steam" data-view="steam" data-i18n="nav.steam">Steam 背景</a>
     <a href="#showcase" data-view="showcase" data-i18n="nav.showcase">成就展柜</a>
     <a href="#changelog" data-view="changelog" data-i18n="nav.changelog">博客</a>
   </div>
@@ -1041,39 +1040,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 </section>
 
 <!-- ===================== 视图：Steam 背景 ===================== -->
-<section class="view" id="view-steam">
-  <span class="eyebrow">Backgrounds</span>
-  <h2>Steam 背景</h2>
-  <p class="lead">精选第三方个人资料背景（动态 / 静态），点击卡片预览封面，可前往点数商店获取。</p>
-  <p class="plaza-stat" id="steam-stat"></p>
-  <div class="plaza-bar">
-    <div class="filter-bar" id="filter-steam"></div>
-    <div class="bar-right">
-      <select class="sort-select" id="genre-steam" aria-label="题材"></select>
-      <select class="sort-select" data-plaza="steam"></select>
-    </div>
-  </div>
-  <details class="sc-src">
-    <summary>更多背景资源站（点击在新标签前往浏览）</summary>
-    <a class="sc-src-link" href="https://store.steampowered.com/points/shop/" target="_blank" rel="noopener">
-      <span>Steam 点数商店 <small>官方动态背景与物品奖励</small></span><span class="repo-link">→</span>
-    </a>
-    <a class="sc-src-link" href="https://steamprofile.io/en/backgrounds" target="_blank" rel="noopener">
-      <span>SteamProfile <small>静态 / 动态背景大全</small></span><span class="repo-link">→</span>
-    </a>
-    <a class="sc-src-link" href="https://showcasemaker.com/en/backgrounds/animated" target="_blank" rel="noopener">
-      <span>Showcase Maker <small>点数动态背景精选</small></span><span class="repo-link">→</span>
-    </a>
-    <a class="sc-src-link" href="https://www.steamcardexchange.net/index.php?action=backgrounds" target="_blank" rel="noopener">
-      <span>Steam Card Exchange <small>库存背景与交易市场</small></span><span class="repo-link">→</span>
-    </a>
-    <a class="sc-src-link" href="https://steam.design/" target="_blank" rel="noopener">
-      <span>steam.design <small>个人主页展柜样式预览</small></span><span class="repo-link">→</span>
-    </a>
-  </details>
-  <div class="plaza-grid" id="grid-steam"></div>
-  <div class="load-more" id="more-steam" hidden></div>
-</section>
 
 <!-- ===================== 视图：成就展柜编辑器 ===================== -->
 <section class="view" id="view-showcase">
@@ -1588,8 +1554,6 @@ const PLAZAS = {
   home:      { types: Object.keys(TYPES),                 filters:["artwork","featured","guide","workshop","background"] },
   templates: { types: ["template"],                      filters:["template"] },
   works:     { types: ["artwork","featured","guide","workshop","custom"], filters:["artwork","featured","guide","workshop","custom"] },
-  steam:     { types: ["background"],                     filters:["background"],
-              subfilters:[{id:"animated",label:"点数动态"},{id:"static",label:"静态背景"}] },
   profile:   { types: Object.keys(TYPES),                 filters:[] }
 };
 
@@ -4247,19 +4211,17 @@ el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter")
 ["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
 
 /* ===================== 路由 ===================== */
-var views = ["home","templates","works","steam","showcase","profile","changelog","admin"];
+var views = ["home","templates","works","showcase","profile","changelog","admin"];
 var pendingPostId = null;
 var pendingAdminUnlock = false;
 function showView(name){
   if(views.indexOf(name) < 0) name = "home";
   tagFilter = "";
-  var gSel = el("genre-steam"); if(gSel) gSel.value = "";
   views.forEach(function(v){ el("view-" + v).classList.toggle("active", v === name); });
   document.querySelectorAll(".nav-links a").forEach(function(a){
     a.classList.toggle("active", a.dataset.view === name);
   });
   if(name === "admin") adminLoad();
-  if(name === "steam") loadRemoteBackgrounds();
   if(window.__i18n) window.__i18n.apply();
 }
 /* 从后台/隐藏路径返回主页：同时把地址栏路径归位到根，避免刷新又落回后台 */

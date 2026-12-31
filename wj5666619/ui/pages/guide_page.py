@@ -82,7 +82,9 @@ from wj5666619.media.image.guide import GUIDE_FAST_SIZE
 from wj5666619.media.image.guide import GUIDE_GIF_SIZE
 from wj5666619.media.image.guide import GUIDE_PREVIEW_FRAME_CAP
 from wj5666619.media.image.guide import GUIDE_PREVIEW_SIZE
+from wj5666619.media.image.guide import GUIDE_SIDE_CHOICES
 from wj5666619.media.image.guide import build_guide_frames
+from wj5666619.media.image.guide import guide_side
 from wj5666619.media.image.guide import make_cd_play_frames
 from wj5666619.media.image.guide import make_guide_disc
 from wj5666619.media.image.guide import render_cd_play_still
@@ -484,6 +486,18 @@ class GuidePageMixin:
         tpl_row.addWidget(self.guide_template, 1)
         lv.addLayout(tpl_row)
 
+        # 成品边长：可选 A×A 对称正方形（默认 160，不再锁死 160）
+        size_row = QHBoxLayout()
+        size_row.addWidget(QLabel("成品边长"))
+        self.guide_size = QComboBox()
+        for side in GUIDE_SIDE_CHOICES:
+            self.guide_size.addItem(f"{side}×{side}", side)
+        self.guide_size.setCurrentIndex(
+            GUIDE_SIDE_CHOICES.index(GUIDE_GIF_SIZE))
+        self.guide_size.currentIndexChanged.connect(self._sync_guide_export_label)
+        size_row.addWidget(self.guide_size, 1)
+        lv.addLayout(size_row)
+
         # 背景色：花盘选色（默认黑）+ 透明底开关，两个模板共用
         bg_row = QHBoxLayout()
         bg_row.addWidget(QLabel("背景色"))
@@ -612,9 +626,10 @@ class GuidePageMixin:
         gdir_row.addWidget(btn_open_gdir)
         lv.addLayout(gdir_row)
 
-        self.btn_guide_export = QPushButton("导出 160×160 GIF")
+        self.btn_guide_export = QPushButton()
         self.btn_guide_export.setProperty("role", "primary")
         self.btn_guide_export.clicked.connect(self.export_guide_gif)
+        self._sync_guide_export_label()
         lv.addWidget(self.btn_guide_export)
         self.guide_status = QLabel("")
         self.guide_status.setWordWrap(True)
@@ -765,7 +780,7 @@ class GuidePageMixin:
             self.guide_preview.set_delays([delay] * n)
             msg = (f"{self.guide_template.currentText()}：{n} 帧 · "
                    f"{delay} ms/帧 · {seconds:.1f} 秒/圈")
-            self.guide_status.setText(msg + " · 高清预览 / 导出 160×160")
+            self.guide_status.setText(msg + " · 高清预览 / 导出正方形")
             self.guide_log_append("旋转速度：" + f"{seconds:.1f} 秒/圈")
 
     def refresh_guide_disc(self):
@@ -911,7 +926,7 @@ class GuidePageMixin:
         if self._is_plain_template():
             still = render_plain_guide(self.guide_source, GUIDE_PREVIEW_SIZE, self._guide_bg())
             self.guide_preview.set_frames([still], [100])
-            self.guide_status.setText("静态预览 · 导出 160×160")
+            self.guide_status.setText("静态预览 · 导出正方形")
             return
         token = self._guide_request_token
         seconds = self.guide_speed.value() / 10.0
@@ -948,7 +963,7 @@ class GuidePageMixin:
         self.guide_preview.set_frames(frames, [delay] * len(frames))
         msg = (f"{self.guide_template.currentText()}：{len(frames)} 帧 · "
                f"{delay} ms/帧 · {seconds:.1f} 秒/圈")
-        self.guide_status.setText(msg + " · 高清预览 / 导出 160×160")
+        self.guide_status.setText(msg + " · 高清预览 / 导出正方形")
         self.guide_log_append(msg)
 
     @Slot()
@@ -958,19 +973,25 @@ class GuidePageMixin:
             self._guide_workers.remove(worker)
             worker.deleteLater()
 
+    def _sync_guide_export_label(self):
+        """按所选边长刷新导出按钮文案。"""
+        side = guide_side(self.guide_size.currentData())
+        self.btn_guide_export.setText(f"导出 {side}×{side} GIF")
+
     def export_guide_gif(self):
-        """导出：按当前模板渲染 160×160，尺寸是官方要求、清晰度靠超采样。"""
+        """导出：按当前模板渲染所选 A×A 正方形，清晰度靠超采样。"""
         if self.guide_source is None:
             QMessageBox.warning(self, "还没有图片", "请先上传一张图片，再导出 GIF。")
             return
+        side = guide_side(self.guide_size.currentData())
         seconds = self.guide_speed.value() / 10.0
         bg = self._guide_bg()
         if self._is_plain_template():
-            frames = [render_plain_guide(self.guide_source, GUIDE_GIF_SIZE, bg)]
+            frames = [render_plain_guide(self.guide_source, side, bg)]
             delays = [100]
         elif self._is_cd_template():
             frames, delays = make_cd_play_frames(
-                self.guide_source, self.guide_cd_label, seconds, size=GUIDE_GIF_SIZE,
+                self.guide_source, self.guide_cd_label, seconds, size=side,
                 cover_view=self.guide_cover_view, disc_view=self.guide_disc_view, bg=bg,
                 transparent=self.guide_bg_transparent)
         else:
@@ -981,7 +1002,7 @@ class GuidePageMixin:
             if self.guide_view_dirty:
                 self.refresh_guide_disc()
             frames, delays = build_guide_frames(
-                self.guide_disc, seconds, size=GUIDE_GIF_SIZE, bg=bg)
+                self.guide_disc, seconds, size=side, bg=bg)
         if not frames:
             QMessageBox.warning(self, "导出失败", "没有可导出的帧。")
             return
@@ -989,7 +1010,7 @@ class GuidePageMixin:
         os.makedirs(out_dir, exist_ok=True)
         title = re.sub(r'[<>:"/\\|?*]', "", self.guide_title.text().strip())
         stem = os.path.splitext(os.path.basename(self.guide_source_path))[0] or "guide"
-        base = (title or stem) + "_160"
+        base = (title or stem) + f"_{side}"
         path = unique_path(os.path.join(out_dir, base + ".gif"))
         try:
             save_guide_gif(frames, delays, path,
@@ -1002,12 +1023,12 @@ class GuidePageMixin:
         from wj5666619.common import export_history
         export_history.record("GIF", base, path)
         if os.path.getsize(path) < 2 * 1024 * 1024:
-            self._set_guide_upload_gif(path, (GUIDE_GIF_SIZE, GUIDE_GIF_SIZE), len(frames))
+            self._set_guide_upload_gif(path, (side, side), len(frames))
         tail = " · 透明底" if self.guide_bg_transparent else ""
         if self.guide_bg_transparent and not self._is_plain_template():
             tail += " / 末字节 21"
-        self.guide_log_append(f"已导出 160×160 GIF：{path}（{len(frames)} 帧）{tail}")
-        QMessageBox.information(self, "导出完成", f"已导出 160×160 GIF：\n{path}{tail}")
+        self.guide_log_append(f"已导出 {side}×{side} GIF：{path}（{len(frames)} 帧）{tail}")
+        QMessageBox.information(self, "导出完成", f"已导出 {side}×{side} GIF：\n{path}{tail}")
 
     def choose_guide_gif(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -1027,11 +1048,11 @@ class GuidePageMixin:
         except Exception as e:
             QMessageBox.critical(self, "打不开 GIF", describe(e))
             return
-        if size != (GUIDE_GIF_SIZE, GUIDE_GIF_SIZE):
+        if size[0] != size[1] or not (64 <= size[0] <= 1024):
             QMessageBox.warning(
                 self, "尺寸不对",
-                f"指南需要 160×160 的 GIF，当前是 {size[0]}×{size[1]}。\n"
-                "可到【作图坊】导出 160×160 GIF 后再选择。")
+                f"指南需要正方形 A×A 的 GIF，当前是 {size[0]}×{size[1]}。\n"
+                "可到【作图坊】导出正方形 GIF 后再选择。")
             return
         self._set_guide_upload_gif(path, size, frames)
         return True
@@ -1047,7 +1068,7 @@ class GuidePageMixin:
         if self.guide_upload_worker is not None and self.guide_upload_worker.isRunning():
             return
         if not self.guide_gif_path or not os.path.exists(self.guide_gif_path):
-            QMessageBox.warning(self, "还没选 GIF", "请先点【选择图片】，选中处理好的 160×160 GIF。")
+            QMessageBox.warning(self, "还没选 GIF", "请先点【选择图片】，选中处理好的正方形 GIF。")
             return
         if os.path.getsize(self.guide_gif_path) >= 2 * 1024 * 1024:
             QMessageBox.warning(

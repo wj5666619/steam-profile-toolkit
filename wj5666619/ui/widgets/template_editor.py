@@ -1654,7 +1654,12 @@ class TemplateEditor(AuthorTools, QWidget):
             self.replace()
 
     def prune(self):
-        self.assets = {k: self.assets[k] for k in refs(self.doc)}
+        keep = refs(self.doc)
+        self.assets = {k: self.assets[k] for k in keep}
+        # 同步清理裁剪前原图副本中已无图层引用的孤儿条目，避免原图副本随裁剪/删除持续累积
+        for k in list(self._crop_originals):
+            if k not in keep:
+                self._crop_originals.pop(k, None)
 
     def store(self, im, prefix=""):
         key = "assets/" + prefix + uuid.uuid4().hex + ".png"

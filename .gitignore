@@ -41,5 +41,8 @@ data/resource/drivers/
 # 运行期下载的社区头像缓存，不随仓库分发
 data/resource/community-avatar.*
 
+# 真机探针运行时产物（temp/*.json / *.html，含本机账号与调试快照）
+temp/
+
 # wrangler 本地部署缓存（含 account_id / 账户名，不进仓库）
 .wrangler/

@@ -27,6 +27,9 @@ from wj5666619.services.workshop.constants import UPLOAD_EXTS
 from wj5666619.services.workshop.uploaders import UploadWorker
 from wj5666619.jobs.workshop_manager import WorkshopManagerJob
 from wj5666619.jobs.profile_capture import ProfileCaptureJob
+from wj5666619.jobs.profile_preset_job import ProfilePresetJob
+from wj5666619.jobs.profile_preset_restore import ProfilePresetRestoreJob
+from wj5666619.services.workshop import profile_preset
 from wj5666619.media.ffmpeg.profile_recording import Recording
 from wj5666619.ui.paths import (saved_output_dir,
                                  remember_output_dir, resolve_output_dir)
@@ -104,6 +107,12 @@ class UploadPageMixin:
             w.cancel()
             self.capture_log_append("正在取消...")
             self.btn_capture_cancel.setEnabled(False)
+        p = getattr(self, "preset_job", None)
+        if p is not None and p.isRunning():
+            p.cancel()
+        r = getattr(self, "restore_job", None)
+        if r is not None and r.isRunning():
+            r.cancel()
 
     def _on_capture_progress(self, pct, msg):
         self.capture_progress.setValue(max(0, min(100, pct)))
@@ -127,6 +136,88 @@ class UploadPageMixin:
         self.btn_capture_cancel.setEnabled(False)
         self.btn_capture_start.setEnabled(True)
         self.capture_worker = None
+
+    # ------------------------------------------------------------ 主页快照 ----
+    def do_preset_snapshot(self):
+        if self.preset_job is not None and self.preset_job.isRunning():
+            return
+        self.preset_job = ProfilePresetJob(self.upload_browser.currentText())
+        self.preset_job.progress_sig.connect(self._on_capture_progress)
+        self.preset_job.done_sig.connect(self._on_preset_done)
+        self.preset_job.finished.connect(self._on_preset_finished)
+        self.capture_progress.setValue(0)
+        self.capture_log_append("正在读取当前主页展柜并保存快照…")
+        self.preset_job.start()
+
+    def _on_preset_done(self, err):
+        if err:
+            self.capture_log_append("快照失败：" + err)
+            self.capture_status.setText("失败")
+            QMessageBox.warning(self, "快照失败", err)
+            return
+        snap = getattr(self.preset_job, "snapshot", None)
+        count = len(snap["slots"]) if snap else 0
+        self.capture_log_append(f"快照已保存：{snap['name']}（{count} 个展柜槽位）")
+        self.capture_status.setText("快照已保存")
+        self._refresh_preset_list()
+        QMessageBox.information(
+            self, "主页快照", f"已保存当前主页展柜快照（{count} 个槽位）。")
+
+    def _on_preset_finished(self):
+        self.preset_job = None
+
+    def _refresh_preset_list(self):
+        self.preset_combo.clear()
+        items = profile_preset.load_presets()
+        for snap in items:
+            label = f"{snap['name']}（{len(snap['slots'])} 槽位）"
+            self.preset_combo.addItem(label, snap["id"])
+        has = bool(items)
+        self.btn_preset_restore.setEnabled(has)
+        self.btn_preset_delete.setEnabled(has)
+
+    def _selected_preset(self):
+        idx = self.preset_combo.currentIndex()
+        if idx < 0:
+            return None
+        return profile_preset.get_preset(self.preset_combo.itemData(idx))
+
+    def do_preset_restore(self):
+        if self.restore_job is not None and self.restore_job.isRunning():
+            return
+        preset = self._selected_preset()
+        if preset is None:
+            QMessageBox.information(self, "主页快照", "还没有可切回的快照。")
+            return
+        self.restore_job = ProfilePresetRestoreJob(
+            self.upload_browser.currentText(), preset)
+        self.restore_job.progress_sig.connect(self._on_capture_progress)
+        self.restore_job.done_sig.connect(self._on_restore_done)
+        self.restore_job.finished.connect(self._on_restore_finished)
+        self.capture_progress.setValue(0)
+        self.capture_log_append(f"正在把快照「{preset['name']}」回挂到主页…")
+        self.restore_job.start()
+
+    def _on_restore_done(self, err):
+        if err:
+            self.capture_log_append("切回失败：" + err)
+            self.capture_status.setText("切回失败")
+            QMessageBox.warning(self, "切回失败", err)
+            return
+        self.capture_log_append("已按快照切回主页排版。")
+        self.capture_status.setText("切回完成")
+        QMessageBox.information(self, "主页快照", "已把保存的展柜排版切回主页。")
+
+    def _on_restore_finished(self):
+        self.restore_job = None
+
+    def do_preset_delete(self):
+        preset = self._selected_preset()
+        if preset is None:
+            return
+        profile_preset.remove_preset(preset["id"])
+        self.capture_log_append(f"已删除快照：{preset['name']}")
+        self._refresh_preset_list()
 
     def _build_upload_page(self):
         """模块五：上传页 —— 先选「上传艺术作品 / 上传创意工坊」，再进对应界面。"""
@@ -324,7 +415,7 @@ class UploadPageMixin:
         tpl_box.addWidget(self.btn_text_templates)
         pick_row.addLayout(tpl_box)
         rv.addLayout(pick_row)
-        self.guide_gif_label = QLabel("未选择 GIF（需 160×160）")
+        self.guide_gif_label = QLabel("未选择 GIF（需正方形 A×A）")
         self.guide_gif_label.setWordWrap(True)
         self.guide_gif_label.setStyleSheet("color:#8fa8bd; font-size:9pt;")
         rv.addWidget(self.guide_gif_label)
@@ -420,6 +511,22 @@ class UploadPageMixin:
         capture_btn_row.addWidget(self.btn_capture_cancel)
         cv.addLayout(capture_btn_row)
 
+        self.btn_preset_save = QPushButton("保存主页快照（记录当前展柜排版）")
+        self.btn_preset_save.clicked.connect(self.do_preset_snapshot)
+        cv.addWidget(self.btn_preset_save)
+
+        preset_row = QHBoxLayout()
+        self.preset_combo = QComboBox()
+        self.btn_preset_restore = QPushButton("切回这条快照")
+        self.btn_preset_restore.setProperty("role", "primary")
+        self.btn_preset_restore.clicked.connect(self.do_preset_restore)
+        self.btn_preset_delete = QPushButton("删除")
+        self.btn_preset_delete.clicked.connect(self.do_preset_delete)
+        preset_row.addWidget(self.preset_combo, 1)
+        preset_row.addWidget(self.btn_preset_restore)
+        preset_row.addWidget(self.btn_preset_delete)
+        cv.addLayout(preset_row)
+
         cv.addWidget(QLabel("运行日志"))
         self.capture_log = QTextEdit()
         self.capture_log.setReadOnly(True)
@@ -430,6 +537,9 @@ class UploadPageMixin:
         cl.addWidget(cright, 1)
         self.upload_substack.addWidget(capture)
         self.capture_worker = None
+        self.preset_job = None
+        self.restore_job = None
+        self._refresh_preset_list()
         return page
 
     # ------------------------------------------------------------ 上传类型 ----
@@ -522,7 +632,7 @@ class UploadPageMixin:
         self.guide_title.setText(title)
         self.guide_desc.setPlainText(desc)
 
-        # 封面走统一的加载校验（160×160、≤2MB、动图帧数）
+        # 封面走统一的加载校验（正方形 A×A、≤2MB、动图帧数）
         loaded = False
         for path in paths:
             if self.load_guide_upload_gif(path):
@@ -536,7 +646,7 @@ class UploadPageMixin:
         )
         self.upload_log_append(
             "标题与简介已填入右侧输入框，"
-            + ("封面 GIF 已加载。" if loaded else "封面未能自动加载，请手动选择 160×160 GIF。")
+            + ("封面 GIF 已加载。" if loaded else "封面未能自动加载，请手动选择正方形 GIF。")
         )
         return 1 if (title or desc or loaded) else 0
 

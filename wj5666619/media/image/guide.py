@@ -13,7 +13,23 @@ from wj5666619.media.image.gif import quint_apply_steam_suffix
 
 
 # ---------------------------------------------------------------- 上传指南 ----
-GUIDE_GIF_SIZE = 160          # 指南 GIF 的官方输出尺寸（正方形）
+GUIDE_GIF_SIZE = 160          # 指南 GIF 默认输出尺寸（正方形边长）
+
+# 指南展柜可选的正方形边长档位（A×A 对称尺寸，不再锁死 160）。
+GUIDE_SIDE_CHOICES = (160, 184, 256, 320)
+
+
+def guide_side(value, default=GUIDE_GIF_SIZE):
+    """把边长归一化到候选正方形档位；非法/越界值就近选档，都失败回退默认 160。"""
+    try:
+        v = int(round(float(value)))
+    except (TypeError, ValueError):
+        return default
+    if not GUIDE_SIDE_CHOICES:
+        return default
+    if v in GUIDE_SIDE_CHOICES:
+        return v
+    return min(GUIDE_SIDE_CHOICES, key=lambda s: abs(s - v))
 
 
 GUIDE_PREVIEW_SIZE = 480      # 预览帧尺寸：预览窗 320 的 1.5 倍，直接从原图渲染保清晰

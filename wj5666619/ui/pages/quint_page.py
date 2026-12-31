@@ -40,9 +40,12 @@ from wj5666619.media.geometry import QUINT_W
 from wj5666619.media.geometry import quint_normalize_view
 from wj5666619.media.image.gif import gif_duration_seconds
 from wj5666619.media.image.gif import is_dynamic_file
+from wj5666619.media.ffmpeg.region_capture import Region
+from wj5666619.jobs.region_record import RegionRecordWorker
 from wj5666619.ui.widgets.fps import add_fps_controls
 from wj5666619.ui.paths import default_output_dir, saved_output_dir, remember_output_dir, resolve_output_dir
 from wj5666619.ui.widgets.quint_preview import QuintPreviewWidget
+from wj5666619.ui.widgets.region_picker import RegionPicker
 from wj5666619.ui.widgets.timeline import TimelineWidget
 
 
@@ -71,6 +74,9 @@ class QuintPageMixin:
         self.btn_quint_open = QPushButton("选择视频 / GIF / 图片...")
         self.btn_quint_open.clicked.connect(self.choose_quint_file)
         lv.addWidget(self.btn_quint_open)
+        self.btn_quint_record = QPushButton("区域录屏（≤30 秒无声视频）")
+        self.btn_quint_record.clicked.connect(self.choose_region_record)
+        lv.addWidget(self.btn_quint_record)
         self.quint_info = QLabel("未选择文件（视频 / GIF 限 30 秒内）")
         self.quint_info.setWordWrap(True)
         self.quint_info.setStyleSheet("color:#666;")
@@ -225,6 +231,50 @@ class QuintPageMixin:
             self.quint_out.setText(d)
             remember_output_dir(d)
 
+    # ---------------------------------------------------------- 区域录屏 ------
+    def choose_region_record(self):
+        """框选一块桌面区域，录一段 ≤30 秒无声视频，直接进入五等分链路。"""
+        if getattr(self, "region_recorder", None) and self.region_recorder.isRunning():
+            QMessageBox.warning(self, "正在录制", "上一段区域录屏还在进行，请稍候。")
+            return
+        self._region_picker = RegionPicker(self)
+        self._region_picker.regionPicked.connect(self._on_region_picked)
+        self._region_picker.cancelled.connect(
+            lambda: self.quint_log_append("已取消区域框选。"))
+        self._region_picker.show()
+        self._region_picker.raise_()
+        self._region_picker.activateWindow()
+
+    def _on_region_picked(self, x, y, w, h):
+        region = Region(x, y, w, h)
+        outdir = self.quint_out.text().strip() or default_output_dir()
+        os.makedirs(outdir, exist_ok=True)
+        output = unique_path(os.path.join(outdir, "region_record.mp4"))
+        self.quint_log_append(f"开始区域录屏：{w}×{h} @ ({x},{y})，最长 30 秒。")
+        self.quint_progress_label.setText("录制中...")
+        self.btn_quint_record.setEnabled(False)
+        self.region_recorder = RegionRecordWorker(region, output, seconds=30.0, fps=15)
+        self.region_recorder.progress_sig.connect(self.on_quint_progress)
+        self.region_recorder.done_sig.connect(self._on_region_recorded)
+        self.region_recorder.start()
+
+    def _on_region_recorded(self, path, err):
+        self.btn_quint_record.setEnabled(True)
+        if err:
+            self.quint_log_append("区域录屏失败：" + err)
+            QMessageBox.critical(self, "录屏失败", err)
+            return
+        self.quint_log_append(f"录屏完成：{os.path.basename(path)}，正在载入...")
+        # 遮罩已关闭，ffmpeg 抓到的是目标区域；载入后走与选文件相同的校验/预览
+        self.load_quint_source(path)
+
+    def _stop_region_recorder(self):
+        rec = getattr(self, "region_recorder", None)
+        if rec is not None and rec.isRunning():
+            rec.cancel()
+            rec.wait(400)
+        self.region_recorder = None
+
     def open_quint_outdir(self):
         d = resolve_output_dir(self.quint_out.text())
         if not d:
@@ -283,6 +333,7 @@ class QuintPageMixin:
                 except Exception:
                     pass
                 setattr(self, key, None)
+        self._stop_region_recorder()
         self.quint_is_static = quint_is_static
         self.quint_src = path
         self.quint_duration = duration

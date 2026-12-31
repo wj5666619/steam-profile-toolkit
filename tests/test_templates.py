@@ -201,6 +201,16 @@ class Templates(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(d2)
 
+    def test_guide_square_relaxed(self):
+        # 指南展柜放开为 A×A 对称正方形：256×256 通过，非正方形被拒
+        d = preset(GUIDE, "无")
+        d["w"] = d["h"] = 256
+        validate(d)
+        bad = preset(GUIDE, "无")
+        bad["w"], bad["h"] = 256, 160
+        with self.assertRaises(ValueError):
+            validate(bad)
+
     def test_v6_fields(self):
         # v6：duration_mode 校验 + slot 默认 False + 旧 v5 模板升级兼容
         from wj5666619.media.image.template import layer

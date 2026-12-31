@@ -947,3 +947,39 @@ class Studio(unittest.TestCase):
             e.import_set()
         self.assertEqual(len(list(store.glob("*.neko"))), 2)
 
+    def test_prune_releases_orphan_crop_originals(self):
+        """prune 同步清理裁剪前原图副本的孤儿条目；图层删光后不再驻留整张原图。"""
+        from unittest.mock import patch
+        from PIL import Image
+        e = self.e
+        e.create()
+        im = Image.new("RGBA", (100, 80), (255, 0, 0, 255))
+        e.add_picture(im, [], "测试图")
+        e.select(e.layers.currentRow())
+
+        class FakeDlg:
+            is_gif = False
+            selection = (50, 40, 100, 80)
+
+            def __init__(self, *a, **k):
+                pass
+
+            def exec(self):
+                return True
+
+            def apply(self):
+                return Image.new("RGBA", (50, 40), (0, 0, 255, 255))
+
+            def deleteLater(self):
+                pass
+
+        with patch("wj5666619.ui.widgets.template_editor.CropDialog", FakeDlg):
+            e.crop_layer()
+
+        # 裁剪后：原图副本条目必须都指向当前仍被引用的素材，无孤儿副本
+        self.assertTrue(set(e._crop_originals) <= set(e.assets))
+        # 逐图层删除后：裁剪原图副本应被清空，不再持有整张原图
+        while e.layers.count():
+            e.remove()
+        self.assertEqual(e._crop_originals, {})
+

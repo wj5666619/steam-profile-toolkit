@@ -101,7 +101,7 @@ def layer(name, w, h, x, y, **changes):
 
 def preset(kind, name, height=720, width=630):
     w = width if kind == FREE else WIDTHS[KINDS.index(kind)]
-    h = 160 if kind == GUIDE else height
+    h = w if kind == GUIDE else height
     x, y = w // 2, h // 2
     layers = [layer("替换图片", w, h, x, y, slot=True)]
     if name == "唱片旋转":
@@ -247,8 +247,9 @@ def validate(d):
         and 5 <= d["fps"] <= 60
     )
     check(d["duration_mode"] in ("auto", "manual"))
-    check(d["kind"] == FREE or d["w"] == WIDTHS[KINDS.index(d["kind"])])
-    check(d["kind"] != GUIDE or d["h"] == 160)
+    check(d["kind"] == FREE or d["w"] == WIDTHS[KINDS.index(d["kind"])]
+          or (d["kind"] == GUIDE and d["w"] == d["h"]))
+    check(d["kind"] != GUIDE or d["h"] == d["w"])
     check(len(d["layers"]) <= 32 and re.fullmatch("#[0-9a-fA-F]{6}", d["bg"]))
     for l in d["layers"]:
         fields(l, layer("", 1, 1, 0, 0))

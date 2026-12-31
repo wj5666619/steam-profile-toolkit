@@ -146,3 +146,48 @@
 - **验证**：联网下大包，主源失败能自动回退次源并通过校验；最后 PyInstaller 打包 + Inno 安装包 + Release，双端回归。
 - **增量事务/验签未启用前置**：`release_spec`（Ed25519 验签）、`delta`（差分重建）、`guard`（守护）、`transaction`（事务编排）离线模块与单测已落地，但当前主链路仍是裸 exe 顶替/Inno 分流。验签接入需服务端发版清单带 `signed`/`signature` 并用私钥签名（本地只有公钥、无私钥）；差分增量需服务端 delta 生成器产出补丁，并确认自研差分格式与上游 `.pyc` 兼容。二者均待真机双源下载/回滚/`ready.tmp` 握手环境验证。
 
+### E. 主页快照 / 一键切回（上游 v2.4，本地 C 批）实测准备
+
+> 上游 v2.4 第四条：主页预设——一键导入当前主页预设并保存、可一键切回。本地离线已落地模型/存盘/捕获/回挂/界面，真机字段与登录态待可见桌面 + 已登录 Steam 环境验证。
+
+#### 本地落点
+
+| 环节 | 本地文件 | 状态 |
+|---|---|---|
+| 快照模型 + JSON 存盘（增/查/删/规整/构造，兼容旧版「槽位→ID」） | `services/workshop/profile_preset.py` | 离线单测覆盖；字段名待真机核对 |
+| 捕获：打开 `/my/edit/showcases` 读槽位落盘，不改线上主页 | `jobs/profile_preset_job.py` | 选择器待按块核对（见下） |
+| 切回：按快照逐槽 POST `ajaxsetshowcaseconfig`，`result==1` 判成功，可取消 | `jobs/profile_preset_restore.py` | 契约对齐 manager.js；回挂结果待真机验证 |
+| 界面：保存快照 / 下拉切回 / 删除，保存后刷新列表，取消链路同时停两个任务 | `ui/pages/upload_page.py` | 已接线；待 GUI 点验 |
+| 只读真机探针（不 POST、不改主页） | `scripts/probe_preset_snapshot.py` | 本轮新增 |
+
+#### 契约基准（对照内置扩展 manager.js `showcaseSlots` / `placeOnShowcase`）
+
+- 选择器：编辑页按块遍历 `select[name="profile_showcase[]"]`；块级选中值 = 展柜类型 `customization_type`，`dataset.purchaseid` = 购买 ID；预览根节点 `showcase_<idx>_previews`（空槽为 `showcase_<idx>_previews_none`），槽位在其下 `[data-slotjson]`。
+- 端点：`<g_rgProfileData.url 去掉尾斜杠>/ajaxsetshowcaseconfig`；`url` 缺失时兜底 `/profiles/<g_steamID>/`。
+- 表单字段：`customization_type / purchaseid / slot / sessionid / appid / publishedfileid`；`sessionid` 取 `window.g_sessionID`，身份须 `g_rgProfileData.steamid === g_steamID`。
+- 成功判据：`JSON.parse(body).result === 1`；响应非 JSON / 限流 429 / 跳登录均按失败处理。
+- 既有真机记录：账号当前并存 **type17 成就展柜**（14 槽，appid 781810/562220）与 **type12 我的工坊展柜**（15 槽 slot 0–14，appid 480）。类型是**块级**属性，不一定写在每条 slotjson 里。
+
+#### 探针待真机回答的问题（先跑只读探针，再动模型/选择器）
+
+1. slotjson 里实际有哪些字段？`customization_type / appid / purchaseid` 是否真实存在、键名是否与代码假设一致。
+2. 类型是块级还是槽位级：若 slotjson 不含 `customization_type`，回挂类型必须从块级 select 取值，不能兜底成 type12。
+3. 跨块槽位号是否重复：type17 与 type12 都可能从 0 编号；若重复，快照以 `{槽位号: 记录}` 为键会互相覆盖，需改成「块类型 + 槽位号」复合键。
+4. 主页 `/my/` 上 `g_sessionID` / `g_rgProfileData.url` 是否可读；同步 XHR POST 同源是否被拦（manager.js 用异步 fetch，本地用同步 XHR）。
+
+#### 实测步骤（环境就绪后按序）
+
+1. **前置**：持久 profile 已登录（账号 `76561199528671569` / EN54188）；浏览器 + 本地驱动在位；代理经 `common.net.browser_proxy_server()` 透传；先在日常浏览器确认主页展柜当前排版（可截图留底）。
+2. **只读探针**：`python scripts/probe_preset_snapshot.py`，把终端输出与 `temp/preset_probe.json` 贴回。核对上面 4 个问题；确认块级类型/购买 ID/槽位原始 JSON 与端点拼接。
+3. **捕获核对**：界面点「保存主页快照」，对照探针结果核对落盘 `data/profile_presets.json` 的槽位、类型、appid、作品 ID；快照不应包含空槽/非法 JSON。
+4. **备份对照下回挂**：先在主页留一份当前排版截图（探针输出即只读备份）；选一条快照点「切回这条快照」，逐槽观察进度与成功/失败槽位。
+5. **回读校验**：切回后刷新编辑页/主页，确认快照槽位与线上一致；失败槽位要能在日志里列出槽位号，不静默成功。
+6. **回退**：若回挂结果与预期不符，用探针读出的原槽位重新回挂（或在主页手工恢复）；快照删除不影响线上主页。
+
+#### 风险与边界
+
+- 切回只提交快照里记录的槽位；快照未覆盖的现有槽位不会被清空。摘除/清空槽位本功能不做。
+- 成就展柜（type17）槽位若被快照，回挂必须带正确块级类型；类型未核对前不要把成就作品纳入快照。
+- 连续回挂多槽注意限流 429；失败按槽位报错，不继续掩盖后续提交。
+- 离线只校验参数构造与存盘；登录态、DOM 选择器、字段名、同步 XHR 与真实回挂结果均以真机为准，未实测不合并发布。
+

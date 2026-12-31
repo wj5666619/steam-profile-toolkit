@@ -713,6 +713,9 @@ class ShellMixin:
                 self.gif_progress_label.setText("正在取消...")
             else:
                 self.progress_label.setText("正在取消...")
+        rec = getattr(self, "region_recorder", None)
+        if rec is not None and rec.isRunning():
+            rec.cancel()
 
 
 class MainWindow(ShellMixin, CropPageMixin, QuintPageMixin, GifPageMixin, FetchPageMixin, UploadPageMixin, CommunityPageMixin, GuidePageMixin, QMainWindow):

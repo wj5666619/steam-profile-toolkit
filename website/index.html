@@ -48,8 +48,7 @@ var I18N_STR = {
     "blog.count": "{n} 项更新",
     "blog.dateNav": "更新日期",
     "contact.title": "联系与反馈", "contact.gh": "GitHub 仓库", "contact.issue": "GitHub 反馈",
-    "oss.eyebrow": "Open Source", "oss.title": "开源项目",
-    "oss.lead": "个人独立开发的 Windows / 跨端桌面工具与效率软件，全部开源；点击卡片进入仓库查看源码、发布与文档。",
+    "oss.title": "开源项目",
     "search.placeholder": "搜索作品、模板、背景或作者",
     "menu.following": "关注", "menu.followers": "粉丝", "menu.posts": "动态",
     "menu.edit": "编辑资料", "menu.feed": "关注动态",
@@ -85,8 +84,7 @@ var I18N_STR = {
     "blog.count": "{n} updates",
     "blog.dateNav": "Release dates",
     "contact.title": "Contact & Feedback", "contact.gh": "GitHub Repository", "contact.issue": "GitHub Issues",
-    "oss.eyebrow": "Open Source", "oss.title": "Open Source Projects",
-    "oss.lead": "Independent Windows and cross-platform desktop tools and productivity apps, all open source. Click a card to see source, releases and docs.",
+    "oss.title": "Open Source Projects",
     "search.placeholder": "Search works, templates, backgrounds or authors",
     "menu.following": "Following", "menu.followers": "Followers", "menu.posts": "Posts",
     "menu.edit": "Edit Profile", "menu.feed": "Feed",
@@ -330,12 +328,13 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .notif-channels a{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--acc-light)}
 .notif-channels a:hover{text-decoration:underline}
 .notif-qq{display:inline-flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
-.notif-qq img{width:120px;height:117px;border-radius:12px;border:1px solid var(--line);object-fit:cover;background:#fff}
+.notif-qq img{width:120px;height:117px;border-radius:12px;border:1px solid var(--line);object-fit:cover;background:#fff;cursor:pointer}
+.notif-qq img:hover{border-color:var(--acc)}
 
 /* ===================== 布局与板块 ===================== */
 section{padding:clamp(48px,8vw,96px) clamp(18px,5vw,56px);max-width:1180px;margin:0 auto}
-.view{display:none;animation:fade .38s cubic-bezier(.22,.61,.36,1)}
-.view.active{display:block}
+.view{display:none}
+.view.active{display:block;opacity:1}
 @keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 /* 滚动进场：初始隐藏，进入视口时由 IntersectionObserver 加 .in */
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .5s cubic-bezier(.22,.61,.36,1),transform .5s cubic-bezier(.22,.61,.36,1)}
@@ -356,7 +355,7 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 
 /* ===================== 首页 Hero ===================== */
 .hero-topbar{display:flex;align-items:center;justify-content:space-between;gap:24px 32px;flex-wrap:wrap;margin-bottom:clamp(28px,4vw,44px)}
-.hero-text{max-width:640px}
+.hero-text{max-width:640px;min-width:0}
 .hero-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;
   background:var(--glass);border:1px solid var(--line-soft);color:var(--acc-light);
   font-size:12.5px;font-weight:700;letter-spacing:.08em;margin-bottom:18px}
@@ -412,8 +411,7 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 /* ===================== 作品卡片网格 ===================== */
 .plaza-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:20px}
 .p-item{border:1px solid var(--line-soft);border-radius:var(--r-lg);overflow:hidden;background:var(--panel-bg);
-  backdrop-filter:blur(18px);transition:transform var(--t) var(--ease),box-shadow var(--t),border-color var(--t),background var(--t);cursor:pointer;display:flex;flex-direction:column;
-  animation:itemIn .45s var(--ease) calc(var(--i,0)*45ms) both}
+  backdrop-filter:blur(18px);transition:transform var(--t) var(--ease),box-shadow var(--t),border-color var(--t),background var(--t);cursor:pointer;display:flex;flex-direction:column}
 .p-item:hover{transform:translateY(var(--lift));border-color:var(--line);background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));box-shadow:var(--lift-shadow)}
 @keyframes itemIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .p-item .frame{aspect-ratio:16/10;overflow:hidden;background:var(--bg-1);position:relative;display:grid;place-items:center}
@@ -508,7 +506,9 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 .side-channels a{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--acc-light)}
 .side-channels a:hover{text-decoration:underline}
 .side-ch-qq{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text)}
-.side-ch-qq img{width:30px;height:30px;border-radius:8px;object-fit:cover}
+.side-ch-qq img{width:40px;height:40px;border-radius:9px;object-fit:cover;background:#fff}
+.zoom-qq{cursor:pointer;transition:transform .2s ease,border-color .2s ease}
+.zoom-qq:hover{border-color:var(--acc);transform:scale(1.06)}
 @media(max-width:1100px){
   .blog-layout{grid-template-columns:190px minmax(0,1fr)}
   .blog-side-right{grid-column:1 / -1;position:static;flex-direction:row;flex-wrap:wrap}
@@ -527,14 +527,14 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 .bp-day{font-size:22px;font-weight:800;color:var(--text);line-height:1}
 .bp-month{font-size:11.5px;font-weight:700;color:var(--acc-light);letter-spacing:.06em}
 .bp-year{font-size:11.5px;color:var(--muted)}
-.bp-body{flex:1;padding:18px 22px 20px;min-width:0}
+.bp-body{flex:1;padding:16px 20px 18px;min-width:0}
 .bp-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .bp-title{font-size:17px;font-weight:700;color:var(--text)}
 .bp-date{color:var(--muted);font-size:12.5px}
 .bp-head .tag-row{margin-top:6px;width:100%}
 .bp-count{margin-left:auto;color:var(--muted);font-size:12.5px}
-.bp-items{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.7}
-.bp-items li{margin-bottom:7px}
+.bp-items{margin:8px 0 0;padding-left:17px;color:var(--muted);font-size:12.5px;line-height:1.55}
+.bp-items li{margin-bottom:4px}
 @media(max-width:640px){
   .blog-post{flex-direction:column}
   .bp-rail{flex-direction:row;width:100%;border-right:none;border-bottom:1px solid var(--line-soft);padding:10px 14px;gap:10px}
@@ -693,6 +693,7 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .lightbox{position:fixed;inset:0;z-index:110;background:rgba(6,12,20,.88);display:none;align-items:center;justify-content:center;padding:28px}
 .lightbox.open{display:flex}
 .lightbox img{max-width:min(90vw,900px);max-height:86vh;border-radius:16px;box-shadow:var(--shadow)}
+.lightbox img.lb-qr{width:min(70vw,320px);max-height:80vh;background:#fff;padding:10px;border-radius:12px}
 .lightbox video{max-width:min(90vw,900px);max-height:86vh;border-radius:16px;box-shadow:var(--shadow)}
 .lb-close{position:absolute;top:22px;right:26px;background:var(--glass);border:1px solid var(--line);color:#fff;width:38px;height:38px;border-radius:12px;font-size:18px}
 .lb-source{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:12px;font-size:13.5px;font-weight:600;text-decoration:none;box-shadow:var(--shadow)}
@@ -717,7 +718,9 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 }
 @media (max-width:680px){
   section{padding:34px 18px}
-  .nav-tools{margin-left:0}
+  .nav-tools{margin-left:0;gap:8px}
+  .nav-icon{padding:8px 9px}
+  .btn.sm{padding:8px 10px}
   .search-box{display:none}
   .plaza-bar{gap:10px}
   .plaza-grid{gap:14px}
@@ -1039,8 +1042,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <div class="load-more" id="more-works" hidden></div>
 </section>
 
-<!-- ===================== 视图：Steam 背景 ===================== -->
-
 <!-- ===================== 视图：成就展柜编辑器 ===================== -->
 <section class="view" id="view-showcase">
   <span class="eyebrow">Showcase</span>
@@ -1156,20 +1157,20 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div id="changelog-grid"></div>
     </div>
     <aside class="blog-side blog-side-right">
-      <div class="side-card">
-        <div class="side-title" data-i18n="oss.title">开源项目</div>
-        <div class="grid" id="project-grid"></div>
-      </div>
       <div class="side-card contact-card">
         <div class="side-title" data-i18n="contact.title">联系与反馈</div>
         <a class="gh-link" href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">
           <span class="gh-ic" aria-hidden="true">⌥</span><span data-i18n="contact.gh">GitHub 仓库</span><span class="repo-link">→</span>
         </a>
         <div class="side-channels">
-          <span class="side-ch-qq" title="QQ 群二维码"><img src="assets/qq-group.png" alt="QQ 群二维码"><span data-i18n="notif.channel.qq">QQ 群</span></span>
+          <span class="side-ch-qq" title="QQ 群二维码，点击或双击放大"><img class="zoom-qq" src="assets/qq-group.png" alt="QQ 群二维码"><span data-i18n="notif.channel.qq">QQ 群</span></span>
           <a href="https://t.me/wj5666619" target="_blank" rel="noopener" data-i18n="notif.channel.telegram">电报群</a>
           <a href="https://github.com/wj5666619/steam-profile-toolkit/issues" target="_blank" rel="noopener" data-i18n="contact.issue">GitHub 反馈</a>
         </div>
+      </div>
+      <div class="side-card">
+        <div class="side-title" data-i18n="oss.title">开源项目</div>
+        <div class="grid" id="project-grid"></div>
       </div>
     </aside>
   </div>
@@ -1367,7 +1368,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="announce-title" data-i18n="notif.announce.title">反馈渠道</div>
       <div class="announce-text" data-i18n="notif.announce.text">如果网站或软件出现 bug、无反应，可通过下面渠道反馈：</div>
       <div class="notif-channels">
-        <span class="notif-qq" title="QQ 群二维码"><img src="assets/qq-group.png" alt="QQ 群二维码"><span data-i18n="notif.channel.qq">QQ 群</span></span>
+        <span class="notif-qq" title="QQ 群二维码，点击或双击放大"><img class="zoom-qq" src="assets/qq-group.png" alt="QQ 群二维码"><span data-i18n="notif.channel.qq">QQ 群</span></span>
         <a href="https://t.me/wj5666619" target="_blank" rel="noopener" data-i18n="notif.channel.telegram">电报群</a>
         <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">GitHub</a>
       </div>
@@ -1560,16 +1561,14 @@ const PLAZAS = {
 /* ===================== 静态开源项目数据 ===================== */
 const PROJECTS = [
   {name:"SteamCanvas", repo:"steam-profile-toolkit", lang:"Python", stars:1,
-   desc:"本站当前工具：Steam 个人主页美化工具箱，背景切割、GIF 压缩转换、五等分展柜、AI 抠图、批量获取背景与一键上传，PySide6 + Pillow + ffmpeg，Windows 桌面端。",
+   desc:"Steam 个人主页美化工具箱：背景切割、GIF 压缩与转换、五等分展柜、AI 抠图、批量获取背景与一键上传；PySide6 + Pillow + ffmpeg，Windows 桌面端，MIT。",
    featured:true},
   {name:"栖岚匣 PerchMist", repo:"MiniToolbox", lang:"C#", stars:4,
-   desc:"Windows 10/11 单文件工具箱：38 项原生工具（清盘、大文件、定时关机、录屏截图、OCR、视频下载、Steam 成就、局域网互传）+ 88 个按需加载的网页工具，装进一个 5.1 MB 的 exe；墨海/霜白/云母三套材质，不写注册表、不留后台服务、不采集遥测。"},
+   desc:"栖岚匣 PerchMist · Windows 10/11 单文件工具箱：38 项原生工具（清盘、大文件、定时关机、录屏截图、OCR、视频下载、Steam 成就、局域网互传）+ 88 个按需加载的网页工具，装进一个 5.1 MB 的 exe；墨海/霜白/云母三套材质，不写注册表、不留后台服务、不采集遥测。只做功能迭代与 Bug 修复，不再新增独立工具品类。"},
   {name:"SAM-Modern", repo:"steam-achievement-manager-modern", lang:"C#", stars:1,
    desc:"Steam Achievement Manager 现代翻新版：.NET 10 单文件（30.4 MB，空闲约 11 MB）深色界面，整个游戏库一键解锁，受保护或无成就自动跳过、继续下一款，撤销本次、快照对比、全库成就搜索、托盘挂时长、命令行无人值守，简中/英/法/俄/西五语。"},
   {name:"琉音 Lucent", repo:"liuli-music", lang:"JavaScript", stars:2,
-   desc:"全平台、本地优先的液态玻璃音乐播放器：Windows / macOS / Linux / Android / iOS 同一份代码；MusicFree 音源插件、歌词舞台、桌面歌词、10 段均衡器、游戏与听歌模式；无账号、无云、无遥测，曲库与记录都在本机。"},
-  {name:"纳言 PhrasePerch", repo:"phraseperch", lang:"Rust", stars:1,
-   desc:"纯本地 Windows 剪贴板管理器：文字 / 图片 / 文件列表 / HTML 快照全量留存，全局搜索与彩色标签，本地 AES-256-GCM 加密，局域网与手机网页直传，贴图钉桌面；Tauri 2 + React 19 + Rust，安装包约 2.9 MiB。"}
+   desc:"琉音 Lucent · 全平台、本地优先的液态玻璃音乐播放器：Windows / macOS / Linux / Android / iOS 同一份代码；MusicFree 音源插件、歌词舞台、桌面歌词、10 段均衡器、游戏模式与听歌模式；无账号、无云、无遥测，曲库与听歌记录都在本机，MIT 开源。"}
 ];
 
 const CHANGELOGS = [
@@ -1746,10 +1745,6 @@ let searchResults = null; // 服务端检索结果（关键词非空时填充）
 const PLAZA_PAGE_SIZE = 12;
 const plazaState = {};
 Object.keys(PLAZAS).forEach(function(p){ plazaState[p] = { filter:"all", sort:"recommend", q:"", page:1 }; });
-/* 第三方背景库远程条目（仅展示，不进社区 posts / 收藏 / 详情 / 计数） */
-let remoteBackgrounds = [];
-let remoteBgLoaded = false;
-let remoteBgLoading = false;
 let profileUserId = null;       // 作者主页正在查看的 author_id
 let profileAuthor = { name:"", avatar:"", level:0 };
 let minePosts = [];            // 当前用户自己的全部作品（含私密/草稿），仅本人可见
@@ -1914,30 +1909,6 @@ async function loadPosts(attempt){
   postsLoading = false; renderAll();
 }
 
-/* 第三方背景库：拉取并映射为卡片模型；失败静默降级为空列表，不影响社区背景 */
-function remoteToItem(rb, i){
-  return {
-    source: "remote", id: "rb-" + i, title: rb.name || "背景",
-    cover: rb.cover || "", url: rb.url || "",
-    desc: rb.game || "", game: rb.game || "",
-    points: rb.points || 0, pointsText: rb.pointsText || "",
-    likes: 0, favs: 0, downloads: 0, views: 0,
-    author: "", level: 0, type: "background", animated: !!rb.animated,
-    video: rb.video || "", category: rb.category || "points"
-  };
-}
-async function loadRemoteBackgrounds(){
-  if(remoteBgLoaded || remoteBgLoading) return;
-  remoteBgLoading = true;
-  try{
-    const r = await fetch("/api/backgrounds");
-    if(!r.ok) throw new Error("http " + r.status);
-    const j = await r.json();
-    remoteBackgrounds = (j.items || []).map(remoteToItem);
-  }catch(_){ remoteBackgrounds = []; }
-  finally{ remoteBgLoading = false; remoteBgLoaded = true; renderPlaza("steam"); renderSteamStat(); }
-}
-
 /* 创作者等级：按作品数 / 累计下载聚合（0 新人 1 青铜 2 白银 3 黄金） */
 function levelOf(count, dl){
   count = count || 0; dl = dl || 0;
@@ -1969,6 +1940,7 @@ function computeLevels(){
 
 /* ===================== Supabase 适配层（key 留空时整段不执行） ===================== */
 let sbClient = null;
+let sbPromise = null;   // 初始化进行中的 Promise，并发调用复用，避免重复创建 GoTrue 实例
 let sbUser = null;
 let sbProfile = null;      // 当前用户在 profiles 表的记录（username/nickname/avatar/level）
 let favPostIds = new Set(); // 当前用户收藏的作品 post_id 集合
@@ -1980,20 +1952,25 @@ let favFilterGroup = "";    // 收藏夹当前选中分组（"" 全部）
 let followIds = new Set();  // 当前用户关注的 following_id 集合
 let followCount = { following:0, followers:0 };
 let viewScope = "";        // "" | "mine" | "favs"
-let tagFilter = "";        // 类型下拉选中的单个标签
 let tagFilters = new Set(); // 卡片标签 chip 多选集合
 
-async function getSb(){
-  if(sbClient) return sbClient;
-  const { createClient } = await importSb();
-  sbClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    persistSession: true, autoRefreshToken: true, detectSessionInUrl: true
-  });
-  sbClient.auth.onAuthStateChange(function(_evt, session){
-    sbUser = session ? session.user : null;
-    sbEnsureProfile();
-  });
-  return sbClient;
+function getSb(){
+  if(sbClient) return Promise.resolve(sbClient);
+  if(sbPromise) return sbPromise;
+  sbPromise = (async function(){
+    const { createClient } = await importSb();
+    const c = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      persistSession: true, autoRefreshToken: true, detectSessionInUrl: true
+    });
+    c.auth.onAuthStateChange(function(_evt, session){
+      sbUser = session ? session.user : null;
+      sbEnsureProfile();
+    });
+    sbClient = c;
+    return c;
+  })();
+  sbPromise.catch(function(){ sbPromise = null; });  // 失败后允许下次重试
+  return sbPromise;
 }
 
 let pollTimer = null;
@@ -2740,12 +2717,6 @@ function plazaPosts(plaza){
       list = list.filter(function(p){ return p.type === st.filter; });
     }
   }
-  if(plaza === "steam" && !personal){
-    list = list.concat(remoteBackgrounds);
-  }
-  if(tagFilter) list = list.filter(function(p){
-    return (p.tags || []).indexOf(tagFilter) >= 0 || p.game === tagFilter;
-  });
   if(tagFilters.size) list = list.filter(function(p){
     return (p.tags || []).some(function(t){ return tagFilters.has(t); });
   });
@@ -2821,7 +2792,6 @@ function cardHtml(p){
 function buildItem(p, idx){
   var item = document.createElement("div");
   item.className = "p-item";
-  item.style.setProperty("--i", idx % PLAZA_PAGE_SIZE);
   item.innerHTML = cardHtml(p);
   item.addEventListener("click", function(e){
     var gc = e.target.closest(".fav-group-btn");
@@ -2843,11 +2813,10 @@ function buildItem(p, idx){
 
 function renderPlaza(plaza){
   var grid = el("grid-" + plaza);
-  if(plaza === "steam") refreshGenres();
   var st = plazaState[plaza];
   var moreBox = el("more-" + plaza);
   var list = plazaPosts(plaza);
-  if(posts.length === 0 && plaza !== "steam"){
+  if(posts.length === 0){
     var err = window.__dataError;
     if(err){
       grid.innerHTML = '<div class="c-empty error"><div>作品加载失败（' + escapeHtml(err.message) + "）。</div>" +
@@ -2872,8 +2841,6 @@ function renderPlaza(plaza){
     else if(viewScope === "likes"){ emptyText = "还没有点赞过的作品。"; emptyBtn = ["去逛逛", function(){ showView("works"); }]; }
     else if(viewScope === "history"){ emptyText = "还没有浏览记录，去商店逛逛吧。"; emptyBtn = ["去逛逛", function(){ showView("works"); }]; }
     else if(plaza === "author") emptyText = "该作者暂无作品。";
-    if(plaza === "steam" && remoteBgLoading){ grid.innerHTML = skelHtml(6); if(moreBox) moreBox.hidden = true; return; }
-    if(plaza === "steam") emptyText = "背景库暂时加载失败，稍后再来；社区分享的背景也会收录在这里。";
     var btnHtml = emptyBtn ? '<div class="retry"><button class="filter-btn" data-empty-act>' + escapeHtml(emptyBtn[0]) + "</button></div>" : "";
     grid.innerHTML = '<div class="c-empty"><div>' + emptyText + "</div>" + btnHtml + "</div>";
     var eb = grid.querySelector("[data-empty-act]"); if(eb) eb.addEventListener("click", emptyBtn[1]);
@@ -2895,17 +2862,7 @@ function renderPlaza(plaza){
     }
   }
 }
-function renderSteamStat(){
-  var el = document.getElementById("steam-stat");
-  if(!el) return;
-  var remote = remoteBackgrounds;
-  var total = remote.length;
-  if(!total){ el.textContent = "背景库收录后会在这里展示"; return; }
-  var animated = remote.filter(function(r){ return r.animated; }).length;
-  var staticBg = total - animated;
-  el.innerHTML = "收录 <b>" + total + "</b> 款背景 · 动态 <b>" + animated + "</b> · 静态 <b>" + staticBg + "</b>";
-}
-function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); renderSteamStat(); syncFollowStats(); renderHomeTagCloud(); if(window.__i18n) window.__i18n.apply(); }
+function renderAll(){ Object.keys(PLAZAS).forEach(renderPlaza); syncFollowStats(); renderHomeTagCloud(); if(window.__i18n) window.__i18n.apply(); }
 
 /* ===================== 作者公开主页 ===================== */
 function openProfile(authorId, name, avatar, level){
@@ -3059,35 +3016,7 @@ function buildSorts(plaza){
   sel.value = plazaState[plaza].sort;
   sel.addEventListener("change", function(){ plazaState[plaza].sort = sel.value; plazaState[plaza].page = 1; renderPlaza(plaza); });
 }
-function genreTags(){
-  var tags = {};
-  posts.forEach(function(p){
-    if(p.type !== "background") return;
-    (p.tags || []).forEach(function(t){ tags[t] = true; });
-  });
-  remoteBackgrounds.forEach(function(p){ if(p.game) tags[p.game] = true; });
-  return Object.keys(tags).sort();
-}
-function bindGenres(){
-  var sel = el("genre-steam");
-  if(!sel) return;
-  sel.addEventListener("change", function(){
-    tagFilter = sel.value;
-    viewScope = "";
-    plazaState["steam"].page = 1;
-    renderPlaza("steam");
-  });
-}
-function refreshGenres(){
-  var sel = el("genre-steam");
-  if(!sel) return;
-  var current = sel.value;
-  var opts = genreTags();
-  sel.innerHTML = '<option value="">全部题材</option>' + opts.map(function(g){ return '<option value="' + escapeHtml(g) + '">' + escapeHtml(g) + "</option>"; }).join("");
-  sel.value = opts.indexOf(current) >= 0 ? current : "";
-}
 Object.keys(PLAZAS).forEach(function(p){ buildFilters(p); buildSorts(p); });
-bindGenres();
 
 var searchInput = el("global-search");
 var searchClear = el("global-search-clear");
@@ -3164,6 +3093,7 @@ if(projectGrid){
       '<div class="repo-meta"><span class="tag">' + escapeHtml(p.lang) + "</span>" +
       '<span class="repo-star">★ ' + p.stars + '</span><span class="repo-link">仓库 →</span></div>';
     projectGrid.appendChild(c);
+    c.classList.add("in");
   });
 }
 
@@ -3201,7 +3131,10 @@ function renderBlog(){
     grid.appendChild(c);
   });
   var io = window.__revealIo;
-  Array.prototype.forEach.call(grid.children, function(card){ if(io){ io.observe(card); } });
+  Array.prototype.forEach.call(grid.children, function(card){
+    card.classList.add("in");
+    if(io){ io.observe(card); }
+  });
   renderDateNav();
 }
 function renderDateNav(){
@@ -3226,7 +3159,7 @@ function renderDateNav(){
 renderBlog();
 
 var lightbox = el("lightbox");
-function openLightbox(src, cap, url){
+function openLightbox(src, cap, url, qr){
   const im = el("lb-img");
   const v = el("lb-video");
   if(isVideoUrl(src)){
@@ -3234,6 +3167,7 @@ function openLightbox(src, cap, url){
     im.hidden = true;
   } else {
     im.src = src; im.hidden = false;
+    im.classList.toggle("lb-qr", !!qr);
     v.hidden = true; v.removeAttribute("src"); v.load();
   }
   const srcLink = el("lb-source");
@@ -3248,6 +3182,11 @@ function closeLightbox(){
 }
 el("lb-close").addEventListener("click", closeLightbox);
 lightbox.addEventListener("click", function(e){ if(e.target === lightbox) closeLightbox(); });
+document.querySelectorAll(".zoom-qq").forEach(function(im){
+  var openQr = function(){ openLightbox(im.src, null, null, true); };
+  im.addEventListener("click", openQr);
+  im.addEventListener("dblclick", openQr);
+});
 document.addEventListener("keydown", function(e){
   if(e.key === "Escape"){
     closeLightbox();
@@ -4216,10 +4155,17 @@ var pendingPostId = null;
 var pendingAdminUnlock = false;
 function showView(name){
   if(views.indexOf(name) < 0) name = "home";
-  tagFilter = "";
   views.forEach(function(v){ el("view-" + v).classList.toggle("active", v === name); });
   document.querySelectorAll(".nav-links a").forEach(function(a){
     a.classList.toggle("active", a.dataset.view === name);
+  });
+  var sec = el("view-" + name);
+  // 切换到视图后直接激活其内进场卡片，避免隐藏视图渲染的卡片在 IO 回调延迟下首屏不显现；双帧 + 定时器兜底布局刷新
+  requestAnimationFrame(function(){
+    sec.querySelectorAll(".reveal:not(.in)").forEach(function(el){ el.classList.add("in"); });
+    setTimeout(function(){
+      sec.querySelectorAll(".reveal:not(.in)").forEach(function(el){ el.classList.add("in"); });
+    }, 60);
   });
   if(name === "admin") adminLoad();
   if(window.__i18n) window.__i18n.apply();

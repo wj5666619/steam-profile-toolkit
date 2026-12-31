@@ -335,7 +335,6 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 section{padding:clamp(48px,8vw,96px) clamp(18px,5vw,56px);max-width:1180px;margin:0 auto}
 .view{display:none}
 .view.active{display:block;opacity:1}
-@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 /* 滚动进场：初始隐藏，进入视口时由 IntersectionObserver 加 .in */
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .5s cubic-bezier(.22,.61,.36,1),transform .5s cubic-bezier(.22,.61,.36,1)}
 .reveal.in{opacity:1;transform:none}
@@ -413,7 +412,6 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .p-item{border:1px solid var(--line-soft);border-radius:var(--r-lg);overflow:hidden;background:var(--panel-bg);
   backdrop-filter:blur(18px);transition:transform var(--t) var(--ease),box-shadow var(--t),border-color var(--t),background var(--t);cursor:pointer;display:flex;flex-direction:column}
 .p-item:hover{transform:translateY(var(--lift));border-color:var(--line);background:linear-gradient(160deg, rgba(36,55,78,.78), rgba(24,37,55,.86));box-shadow:var(--lift-shadow)}
-@keyframes itemIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .p-item .frame{aspect-ratio:16/10;overflow:hidden;background:var(--bg-1);position:relative;display:grid;place-items:center}
 .p-item .frame img{width:100%;height:100%;object-fit:cover;transform:scale(1);transition:transform var(--t) var(--ease)}
 .p-item:hover .frame img{transform:scale(1.05)}
@@ -580,7 +578,7 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 .modal-mask.open{display:flex}
 .modal{width:min(560px,100%);max-height:82vh;overflow:auto;border-radius:22px;
   background:linear-gradient(160deg,var(--bg-2),var(--bg-1));border:1px solid var(--line);
-  box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.08);padding:28px;animation:fade .25s ease}
+  box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.08);padding:28px}
 .modal h3{font-size:20px;margin-bottom:12px}
 .modal p{color:var(--muted);font-size:14.5px;margin-bottom:10px}
 .modal .tag{margin-top:6px;margin-right:6px}
@@ -773,7 +771,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .admin-tab.active .tab-badge{background:rgba(6,32,42,.18);color:#06202a}
 .tab-badge.warn{background:rgba(251,191,36,.18);color:#fcd34d}
 .admin-tab.active .tab-badge.warn{background:rgba(6,32,42,.18);color:#06202a}
-.admin-pane{animation:fade .2s ease}
 .admin-error{border:1px solid rgba(248,113,113,.28);background:rgba(248,113,113,.10);color:#fca5a5;border-radius:var(--r-lg);padding:12px 16px;margin:0 0 16px;font-size:13.5px}
 .admin-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
 .admin-toolbar input{flex:1;min-width:180px;background:var(--glass);border:1px solid var(--line-soft);

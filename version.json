@@ -1,13 +1,13 @@
 {
-  "version": "2.2.13",
-  "date": "2026-12-30",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.13/SteamCanvas-2.2.13.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.13/SteamCanvas-2.2.13.exe",
-  "sha256": "6865e8054eb35cf559712fefb32ee8b4b533ce3a4b067d0c46aa2755c01ed449",
-  "size": 66186320,
+  "version": "2.2.14",
+  "date": "2026-12-31",
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.14/SteamCanvas-2.2.14.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.14/SteamCanvas-2.2.14.exe",
+  "sha256": "cc9b51ac4a5feb4e03917d056103f0a0d122739d8befab70ef0e2e0713c0760d",
+  "size": 66208181,
   "kind": "exe",
   "changelog": [
-    "作图坊工具菜单改为可滚动双列卡片网格；修复长菜单压缩成空边框"
+    "修复作图坊裁剪/删除图层后，裁剪前保存的原图副本缓存未随图层释放，反复裁剪删图层持续累积内存的问题"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

@@ -35,7 +35,7 @@ var I18N_STR = {
   zh: {
     "nav.home": "首页", "nav.templates": "模板商店", "nav.works": "作品商店",
     "nav.steam": "Steam 背景", "nav.showcase": "成就展柜", "nav.projects": "开源",
-    "nav.changelog": "更新日志", "nav.publish": "发布创作", "nav.auth": "登录 / 注册",
+    "nav.changelog": "博客", "nav.publish": "发布创作", "nav.auth": "登录 / 注册",
     "nav.notif": "通知", "brand.sub": "Steam 主页美化社区",
     "hero.eyebrow": "Steam 主页美化社区",
     "hero.title-a": "你的 ", "hero.title-b": "Steam 主页", "hero.title-c": "，自己动手改",
@@ -43,6 +43,9 @@ var I18N_STR = {
     "hero.cta.download": "下载客户端", "hero.cta.browse": "逛逛作品",
     "hero.chips.expand": "展开全部", "hero.chips.collapse": "收起",
     "cl.items": "{n} 项",
+    "blog.eyebrow": "Blog", "blog.title": "博客",
+    "blog.lead": "产品版本更新与改动记录，随每次发布持续更新。",
+    "blog.count": "{n} 项更新",
     "search.placeholder": "搜索作品、模板、背景或作者",
     "menu.following": "关注", "menu.followers": "粉丝", "menu.posts": "动态",
     "menu.edit": "编辑资料", "menu.feed": "关注动态",
@@ -65,7 +68,7 @@ var I18N_STR = {
   en: {
     "nav.home": "Home", "nav.templates": "Templates", "nav.works": "Works",
     "nav.steam": "Steam BG", "nav.showcase": "Showcase", "nav.projects": "Open Source",
-    "nav.changelog": "Changelog", "nav.publish": "Publish", "nav.auth": "Sign in / Sign up",
+    "nav.changelog": "Blog", "nav.publish": "Publish", "nav.auth": "Sign in / Sign up",
     "nav.notif": "Notifications", "brand.sub": "Steam Profile Community",
     "hero.eyebrow": "Steam Profile Community",
     "hero.title-a": "Your ", "hero.title-b": "Steam profile", "hero.title-c": ", DIY it",
@@ -73,6 +76,9 @@ var I18N_STR = {
     "hero.cta.download": "Download Client", "hero.cta.browse": "Browse Works",
     "hero.chips.expand": "Show all", "hero.chips.collapse": "Collapse",
     "cl.items": "{n} items",
+    "blog.eyebrow": "Blog", "blog.title": "Blog",
+    "blog.lead": "Release notes and changes, kept up to date with every version.",
+    "blog.count": "{n} updates",
     "search.placeholder": "Search works, templates, backgrounds or authors",
     "menu.following": "Following", "menu.followers": "Followers", "menu.posts": "Posts",
     "menu.edit": "Edit Profile", "menu.feed": "Feed",
@@ -464,21 +470,27 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .repo-star{color:var(--muted);font-size:13px}
 .repo-link{margin-left:auto;color:var(--acc);font-size:13px;font-weight:600}
 .repo-feat{color:#06202a;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;font-weight:700}
-.cl-date{color:var(--muted);font-size:12px;font-weight:400;margin-left:6px}
 code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7px;padding:1px 6px;font-size:12.5px;color:var(--acc-light);font-family:ui-monospace,Consolas,monospace}
-.cl-items{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.7}
-.cl-items li{margin-bottom:6px}
-/* 更新日志手风琴：默认仅展开最新版本，其余折叠成行 */
-#changelog-grid{display:flex;flex-direction:column;gap:14px;margin-top:28px}
-.cl-entry{border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--panel-bg);backdrop-filter:blur(18px);overflow:hidden}
-.cl-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;background:none;border:none;padding:16px 20px;cursor:pointer;color:var(--text);font-family:inherit}
-.cl-title{font-size:16px;font-weight:700}
-.cl-head .tag-row{margin-top:0}
-.cl-count{margin-left:auto;color:var(--muted);font-size:12.5px}
-.cl-chevron{color:var(--muted);font-size:13px;transition:transform var(--t-fast)}
-.cl-entry.open .cl-chevron{transform:rotate(180deg)}
-.cl-body{display:none;padding:0 20px 16px}
-.cl-entry.open .cl-body{display:block}
+/* 博客文章流：左侧时间轴 + 文章卡片 */
+#changelog-grid{display:flex;flex-direction:column;gap:22px;margin-top:28px;max-width:880px}
+.blog-post{display:flex;border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--panel-bg);backdrop-filter:blur(18px);overflow:hidden;transition:border-color var(--t-fast),transform var(--t-fast),background var(--t-fast)}
+.blog-post:hover{border-color:var(--line);transform:translateY(-2px)}
+.bp-rail{flex:none;width:78px;border-right:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:18px 0;background:var(--glass)}
+.bp-day{font-size:22px;font-weight:800;color:var(--text);line-height:1}
+.bp-month{font-size:11.5px;font-weight:700;color:var(--acc-light);letter-spacing:.06em}
+.bp-year{font-size:11.5px;color:var(--muted)}
+.bp-body{flex:1;padding:18px 22px 20px;min-width:0}
+.bp-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bp-title{font-size:17px;font-weight:700;color:var(--text)}
+.bp-date{color:var(--muted);font-size:12.5px}
+.bp-head .tag-row{margin-top:6px;width:100%}
+.bp-count{margin-left:auto;color:var(--muted);font-size:12.5px}
+.bp-items{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.7}
+.bp-items li{margin-bottom:7px}
+@media(max-width:640px){
+  .blog-post{flex-direction:column}
+  .bp-rail{flex-direction:row;width:100%;border-right:none;border-bottom:1px solid var(--line-soft);padding:10px 14px;gap:10px}
+}
 
 /* ===================== 空态 / 加载 / 失败 ===================== */
 .c-empty{grid-column:1/-1;text-align:center;padding:54px 20px;color:var(--muted);border:1px dashed var(--line-soft);border-radius:var(--r-lg);background:var(--glass)}
@@ -871,7 +883,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <a href="#steam" data-view="steam" data-i18n="nav.steam">Steam 背景</a>
     <a href="#showcase" data-view="showcase" data-i18n="nav.showcase">成就展柜</a>
     <a href="#projects" data-view="projects" data-i18n="nav.projects">开源</a>
-    <a href="#changelog" data-view="changelog" data-i18n="nav.changelog">更新日志</a>
+    <a href="#changelog" data-view="changelog" data-i18n="nav.changelog">博客</a>
   </div>
   <button class="nav-menu-btn" id="nav-menu-btn" aria-label="菜单">☰</button>
   <div class="nav-tools">
@@ -1121,12 +1133,12 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <div class="grid" id="project-grid"></div>
 </section>
 
-<!-- ===================== 视图：更新日志 ===================== -->
+<!-- ===================== 视图：博客 ===================== -->
 <section class="view" id="view-changelog">
-  <span class="eyebrow">Changelog</span>
-  <h2>更新日志</h2>
-  <p class="lead">最近版本的功能与修复记录；完整演进历史见源码仓库 CHANGELOG。</p>
-  <div id="changelog-grid" style="margin-top:28px"></div>
+  <span class="eyebrow" data-i18n="blog.eyebrow">Blog</span>
+  <h2 data-i18n="blog.title">博客</h2>
+  <p class="lead" data-i18n="blog.lead">产品版本更新与改动记录，随每次发布持续更新。</p>
+  <div id="changelog-grid"></div>
 </section>
 
 <!-- ===================== 视图：管理后台（仅 is_admin） ===================== -->
@@ -3123,32 +3135,42 @@ if(projectGrid){
   });
 }
 
-/* 更新日志卡片 */
-var changelogGrid = el("changelog-grid");
-CHANGELOGS.slice(0, 5).forEach(function(v, idx){
-  var c = document.createElement("div");
-  c.className = "cl-entry reveal" + (idx === 0 ? " open" : "");
-  var tags = v.tags.map(function(t){ return '<span class="tag">' + escapeHtml(t) + "</span>"; }).join("");
-  var date = v.date ? '<span class="cl-date">' + escapeHtml(v.date) + "</span>" : "";
-  var items = v.items.map(function(it){ return "<li>" + escapeHtml(it) + "</li>"; }).join("");
-  var count = window.__i18n ? window.__i18n.t("cl.items", {n: v.items.length}) : (v.items.length + " 项");
-  c.innerHTML =
-    '<button class="cl-head" type="button" aria-expanded="' + (idx === 0) + '">' +
-      '<span class="cl-title">' + escapeHtml(v.version) + " " + date + "</span>" +
-      '<span class="tag-row">' + tags + "</span>" +
-      '<span class="cl-count">' + escapeHtml(count) + "</span>" +
-      '<span class="cl-chevron" aria-hidden="true">▾</span>' +
-    "</button>" +
-    '<div class="cl-body"><ul class="cl-items">' + items + "</ul></div>";
-  changelogGrid.appendChild(c);
-});
-changelogGrid.addEventListener("click", function(e){
-  var head = e.target.closest ? e.target.closest(".cl-head") : null;
-  if(!head) return;
-  var entry = head.closest(".cl-entry");
-  var open = entry.classList.toggle("open");
-  head.setAttribute("aria-expanded", String(open));
-});
+/* 博客文章流 */
+function bpDateParts(date){
+  if(!date){ return { day:"--", month:"", year:"" }; }
+  var p = String(date).split("-");
+  return { day: p[2] || "--", month: p[1] || "", year: p[0] || "" };
+}
+function renderBlog(){
+  var grid = el("changelog-grid");
+  grid.innerHTML = "";
+  CHANGELOGS.forEach(function(v){
+    var c = document.createElement("article");
+    c.className = "blog-post reveal";
+    var tags = v.tags.map(function(t){ return '<span class="tag">' + escapeHtml(t) + "</span>"; }).join("");
+    var items = v.items.map(function(it){ return "<li>" + escapeHtml(it) + "</li>"; }).join("");
+    var d = bpDateParts(v.date);
+    var count = window.__i18n ? window.__i18n.t("blog.count", {n: v.items.length}) : (v.items.length + " 项更新");
+    var rail = v.date
+      ? '<aside class="bp-rail"><div class="bp-day">' + d.day + '</div><div class="bp-month">' + escapeHtml(d.month) + '</div><div class="bp-year">' + escapeHtml(d.year) + "</div></aside>"
+      : '<aside class="bp-rail"><div class="bp-day">--</div></aside>';
+    c.innerHTML =
+      rail +
+      '<div class="bp-body">' +
+        '<div class="bp-head">' +
+          '<span class="bp-title">' + escapeHtml(v.version) + "</span>" +
+          (v.date ? '<span class="bp-date">' + escapeHtml(v.date) + "</span>" : "") +
+          '<span class="bp-count">' + escapeHtml(count) + "</span>" +
+        "</div>" +
+        '<div class="tag-row">' + tags + "</div>" +
+        '<ul class="bp-items">' + items + "</ul>" +
+      "</div>";
+    grid.appendChild(c);
+  });
+  var io = window.__revealIo;
+  Array.prototype.forEach.call(grid.children, function(card){ if(io){ io.observe(card); } });
+}
+renderBlog();
 
 var lightbox = el("lightbox");
 function openLightbox(src, cap, url){
@@ -4007,6 +4029,7 @@ el("u-history").addEventListener("click", function(){
 el("lang-toggle").addEventListener("click", function(){ window.__i18n.toggle(); });
 window.refreshAfterLang = function(){
   renderAll();
+  renderBlog();
   if(window.__i18n) window.__i18n.apply();
 };
 el("u-notif").addEventListener("click", function(){ openNotif(); });

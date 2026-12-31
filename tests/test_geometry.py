@@ -11,7 +11,7 @@ sys.path.insert(0, ROOT)
 
 from wj5666619.media.geometry import (
     QUINT_COUNT, QUINT_DEFAULT_VIEW, QUINT_GAP, QUINT_W,
-    calc_specs, crop_box, grid_cells, is_repeating, quint_normalize_view,
+    calc_specs, crop_box, grid_cells, is_repeating, mockup_layout, quint_normalize_view,
     quint_segments, reverse_indices, source_size, speed_indices, subsample_indices,
     cover_rect, SHOWCASE_PRESETS,
 )
@@ -138,6 +138,52 @@ def test_cover_rect_centered():
 def test_showcase_presets_shape():
     for key, spec in SHOWCASE_PRESETS.items():
         assert spec["w"] > 0 and spec["h"] > 0 and spec["cols"] >= 1
+
+
+def _slots_inside(slots, cw, ch):
+    for x, y, w, h in slots:
+        assert x >= 0 and y >= 0
+        assert x + w <= cw and y + h <= ch
+
+
+def _slots_no_overlap(slots):
+    for a, b in zip(slots, slots[1:]):
+        assert a[0] + a[2] <= b[0]
+
+
+def test_mockup_quint_layout():
+    layout = mockup_layout("quint", 770, 420, gap=8, header_h=56)
+    slots = layout["slots"]
+    assert len(slots) == QUINT_COUNT
+    assert layout["label"]
+    _slots_inside(slots, 770, 420)
+    _slots_no_overlap(slots)
+    # 竖卡：宽明显小于高
+    w, h = slots[0][2], slots[0][3]
+    assert w < h
+
+
+def test_mockup_featured_layout():
+    layout = mockup_layout("featured", 630, 354, gap=8, header_h=40)
+    slots = layout["slots"]
+    assert len(slots) == 1
+    _slots_inside(slots, 630, 354)
+    w, h = slots[0][2], slots[0][3]
+    # 横幅：宽明显大于高
+    assert w > h
+
+
+def test_mockup_unknown_kind_falls_back():
+    layout = mockup_layout("nope", 400, 300)
+    assert len(layout["slots"]) == 1
+    _slots_inside(layout["slots"], 400, 300)
+
+
+def test_mockup_small_container_no_crash():
+    for kind in ("quint", "featured"):
+        layout = mockup_layout(kind, 1, 1)
+        for x, y, w, h in layout["slots"]:
+            assert w >= 1 and h >= 1
 
 
 

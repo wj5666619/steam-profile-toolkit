@@ -44,6 +44,7 @@ from wj5666619.media.ffmpeg.region_capture import Region
 from wj5666619.jobs.region_record import RegionRecordWorker
 from wj5666619.ui.widgets.fps import add_fps_controls
 from wj5666619.ui.paths import default_output_dir, saved_output_dir, remember_output_dir, resolve_output_dir
+from wj5666619.ui.widgets.mockup import ProfileMockupWidget
 from wj5666619.ui.widgets.quint_preview import QuintPreviewWidget
 from wj5666619.ui.widgets.region_picker import RegionPicker
 from wj5666619.ui.widgets.timeline import TimelineWidget
@@ -70,6 +71,15 @@ class QuintPageMixin:
         # 上下 stretch 让它在预览区垂直居中，不再顶天立地撑满整栏。
         lv.addStretch()
         lv.addWidget(self.quint_preview, 0, Qt.AlignCenter)
+        # 主页槽位示意：成品在资料页五格展柜里的位置与比例（仅示意，不随播放帧刷新）
+        self.quint_mockup = ProfileMockupWidget("quint")
+        self.quint_mockup.setFixedHeight(150)
+        self.quint_mockup.setMaximumWidth(520)
+        mockup_box = QGroupBox("主页槽位示意")
+        mb = QVBoxLayout(mockup_box)
+        mb.setContentsMargins(6, 6, 6, 6)
+        mb.addWidget(self.quint_mockup)
+        lv.addWidget(mockup_box, 0, Qt.AlignCenter)
         lv.addStretch()
         self.btn_quint_open = QPushButton("选择视频 / GIF / 图片...")
         self.btn_quint_open.clicked.connect(self.choose_quint_file)
@@ -341,6 +351,7 @@ class QuintPageMixin:
         # 换素材后取景回到默认（居中铺满），避免沿用上一份素材的偏移
         self.reset_quint_view()
         self.quint_player.play(path, frame, (src_w, src_h))
+        self.quint_mockup.set_image(frame)
         self.quint_info.setText(
             f"{os.path.basename(path)}\n{typ} · {src_w}×{src_h} · 将切成 5 段 150×449")
 
@@ -545,6 +556,7 @@ class QuintPageMixin:
     def _on_seek_frame(self, img):
         # 只改显示，不动播放帧序列（播放时 _tick 会继续覆盖）
         self.quint_preview.set_image(img, keep_cache=True)
+        self.quint_mockup.set_image(img)
 
     def play_selection(self):
         if not self._seg_active():

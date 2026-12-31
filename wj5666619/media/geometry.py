@@ -240,3 +240,67 @@ def cover_rect(src_w, src_h, target_w, target_h):
     x = (src_w - w) // 2
     y = (src_h - h) // 2
     return x, y, w, h
+
+
+# -------------------------------------------------- 主页槽位示意 mockup ----
+# 只描述「成品在 Steam 资料页里的相对位置与比例」，不做像素仿真；供 UI 侧画缩略上下文。
+# header = 顶部头像/昵称条；slots = 成品槽位卡片（已缩放到容器内、水平居中）。
+MOCKUP_KINDS = {
+    "quint": {"label": "创意工坊五格", "aspects": [(QUINT_SEG_W, QUINT_H)] * QUINT_COUNT},
+    "featured": {"label": "单幅横幅", "aspects": [(630, 354)]},
+}
+
+
+def mockup_layout(kind, container_w, container_h, gap=8, header_h=56):
+    """把指定类型的槽位排进主页示意容器，返回 header / content / slots 矩形。
+
+    kind: ``"quint"``（五格竖卡）或 ``"featured"``（单幅横幅）。
+    槽位按各自真实画幅比例等高排一行，装不下时整体按内容区宽度等比缩小；
+    所有矩形均为整数像素且落在容器内、彼此不重叠。
+    返回 {"header": (x,y,w,h), "content": (x,y,w,h), "slots": [(x,y,w,h), ...],
+          "label": str}。
+    """
+    container_w, container_h = max(1, int(container_w)), max(1, int(container_h))
+    gap = max(0, int(gap))
+    header_h = max(0, min(header_h, int(container_h * 0.3)))
+
+    spec = MOCKUP_KINDS.get(kind)
+    if spec is None:
+        kind = "featured"
+        spec = MOCKUP_KINDS["featured"]
+    aspects = spec["aspects"]
+
+    header = (0, 0, container_w, header_h)
+    content_y = header_h + gap if header_h > 0 else 0
+    content_h = max(1, container_h - content_y - gap)
+    content = (0, content_y, container_w, content_h)
+
+    n = len(aspects)
+    if n == 0:
+        return {"header": header, "content": content, "slots": [], "label": spec["label"]}
+
+    # 先按内容区高度算出每卡尺寸，再看总宽是否超限，超限则按宽度反推缩小
+    max_aspect = max(w / h for w, h in aspects if h > 0)
+    card_h = content_h
+    card_w = round(card_h * max_aspect)
+    total_w = n * card_w + gap * (n - 1)
+    if total_w > container_w:
+        card_w = max(1, (container_w - gap * (n - 1)) // n)
+        card_h = max(1, round(card_w / max_aspect))
+    total_w = n * card_w + gap * (n - 1)
+    start_x = (container_w - total_w) // 2
+    start_y = content_y + (content_h - card_h) // 2
+
+    slots = []
+    x = start_x
+    for i, (aw, ah) in enumerate(aspects):
+        aspect = aw / ah if ah > 0 else 1.0
+        w = card_w
+        h = max(1, round(w / aspect))
+        if h > card_h:
+            h = card_h
+            w = max(1, round(h * aspect))
+        slots.append((x, start_y + (card_h - h) // 2, w, h))
+        x += w + gap
+
+    return {"header": header, "content": content, "slots": slots, "label": spec["label"]}

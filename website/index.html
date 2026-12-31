@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SteamCanvas · Steam 主页美化社区</title>
+<title>SteamCanvas · 主页美化与作品社区</title>
 <meta name="description" content="SteamCanvas 是 Steam 个人主页美化工具箱与互动社区：背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，分享展柜模板与成品作品。">
 <meta name="theme-color" content="#0e1622">
 <link rel="icon" type="image/png" href="assets/logo.png?v=3">
 <link rel="apple-touch-icon" href="assets/logo.png?v=3">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SteamCanvas">
-<meta property="og:title" id="og-title" content="SteamCanvas · Steam 主页美化社区">
+<meta property="og:title" id="og-title" content="SteamCanvas · 主页美化与作品社区">
 <meta property="og:description" id="og-description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，社区分享模板与成品作品。">
 <link rel="canonical" id="canonical" href="https://steamcanvas.kz.ci/">
 <meta property="og:url" id="og-url" content="https://steamcanvas.kz.ci/">
 <meta property="og:image" id="og-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=3">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" id="tw-title" content="SteamCanvas · Steam 主页美化社区">
+<meta name="twitter:title" id="tw-title" content="SteamCanvas · 主页美化与作品社区">
 <meta name="twitter:description" id="tw-description" content="Steam 个人主页美化工具箱与互动社区。">
 <meta name="twitter:image" id="tw-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=3">
 <link rel="preload" as="image" href="assets/logo.png?v=3">
@@ -46,6 +46,8 @@ var I18N_STR = {
     "blog.eyebrow": "Blog", "blog.title": "博客",
     "blog.lead": "产品版本更新与改动记录，随每次发布持续更新。",
     "blog.count": "{n} 项更新",
+    "blog.dateNav": "更新日期",
+    "contact.title": "联系与反馈", "contact.gh": "GitHub 仓库", "contact.issue": "GitHub 反馈",
     "oss.eyebrow": "Open Source", "oss.title": "开源项目",
     "oss.lead": "个人独立开发的 Windows / 跨端桌面工具与效率软件，全部开源；点击卡片进入仓库查看源码、发布与文档。",
     "search.placeholder": "搜索作品、模板、背景或作者",
@@ -81,6 +83,8 @@ var I18N_STR = {
     "blog.eyebrow": "Blog", "blog.title": "Blog",
     "blog.lead": "Release notes and changes, kept up to date with every version.",
     "blog.count": "{n} updates",
+    "blog.dateNav": "Release dates",
+    "contact.title": "Contact & Feedback", "contact.gh": "GitHub Repository", "contact.issue": "GitHub Issues",
     "oss.eyebrow": "Open Source", "oss.title": "Open Source Projects",
     "oss.lead": "Independent Windows and cross-platform desktop tools and productivity apps, all open source. Click a card to see source, releases and docs.",
     "search.placeholder": "Search works, templates, backgrounds or authors",
@@ -475,12 +479,48 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 .repo-link{margin-left:auto;color:var(--acc);font-size:13px;font-weight:600}
 .repo-feat{color:#06202a;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;font-weight:700}
 code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7px;padding:1px 6px;font-size:12.5px;color:var(--acc-light);font-family:ui-monospace,Consolas,monospace}
-/* 博客文章流：左侧时间轴 + 文章卡片 */
-#changelog-grid{display:flex;flex-direction:column;gap:22px;margin-top:28px;max-width:880px}
-.blog-oss{margin-top:56px}
-.blog-oss h3{font-size:clamp(20px,2.6vw,26px);font-weight:800;margin:10px 0 10px;line-height:1.2}
-.blog-oss .lead{margin-top:0}
-.blog-oss .grid{margin-top:22px}
+/* 博客三栏布局 */
+.blog-head{margin-bottom:8px}
+.blog-layout{display:grid;grid-template-columns:210px minmax(0,1fr) 290px;gap:26px;align-items:start;margin-top:24px}
+.blog-side{position:sticky;top:24px;display:flex;flex-direction:column;gap:20px}
+.side-card{border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--panel-bg);backdrop-filter:blur(18px);padding:18px}
+.side-title{font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px}
+#changelog-grid{display:flex;flex-direction:column;gap:22px}
+/* 日期快捷导航 */
+.date-nav{display:flex;flex-direction:column;gap:4px;max-height:560px;overflow-y:auto}
+.date-nav button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;background:none;border:1px solid transparent;border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--text);font-family:inherit;font-size:13px;text-align:left}
+.date-nav button .dn-ver{font-weight:600}
+.date-nav button .dn-date{color:var(--muted);font-size:12px;white-space:nowrap}
+.date-nav button:hover{background:var(--glass)}
+.date-nav button.active{border-color:var(--line-soft);background:var(--glass-2)}
+/* 右栏开源项目紧凑卡片 */
+.blog-side-right .grid{grid-template-columns:1fr;gap:14px}
+.blog-side-right .repo-card{padding:16px}
+.blog-side-right .repo-card .icon{width:38px;height:38px;font-size:17px;border-radius:11px;margin-bottom:10px}
+.blog-side-right .repo-card p{font-size:12.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.blog-side-right .repo-meta{margin-top:10px}
+/* 联系反馈 */
+.gh-link{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--line-soft);border-radius:12px;background:var(--glass);color:var(--text);font-weight:600;font-size:14px;margin-bottom:14px}
+.gh-link:hover{border-color:var(--line);background:var(--glass-2)}
+.gh-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(79,209,230,.18),rgba(167,139,250,.18));color:var(--acc-light);font-weight:800}
+.gh-link .repo-link{margin-left:auto}
+.side-channels{display:flex;flex-direction:column;gap:10px}
+.side-channels a{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--acc-light)}
+.side-channels a:hover{text-decoration:underline}
+.side-ch-qq{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text)}
+.side-ch-qq img{width:30px;height:30px;border-radius:8px;object-fit:cover}
+@media(max-width:1100px){
+  .blog-layout{grid-template-columns:190px minmax(0,1fr)}
+  .blog-side-right{grid-column:1 / -1;position:static;flex-direction:row;flex-wrap:wrap}
+  .blog-side-right .side-card{flex:1 1 280px}
+}
+@media(max-width:760px){
+  .blog-layout{grid-template-columns:1fr}
+  .blog-side{position:static}
+  .blog-side-left{order:2}
+  .blog-main{order:1}
+  .blog-side-right{order:3}
+}
 .blog-post{display:flex;border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--panel-bg);backdrop-filter:blur(18px);overflow:hidden;transition:border-color var(--t-fast),transform var(--t-fast),background var(--t-fast)}
 .blog-post:hover{border-color:var(--line);transform:translateY(-2px)}
 .bp-rail{flex:none;width:78px;border-right:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:18px 0;background:var(--glass)}
@@ -1134,16 +1174,38 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 
 <!-- ===================== 视图：博客 ===================== -->
 <section class="view" id="view-changelog">
-  <span class="eyebrow" data-i18n="blog.eyebrow">Blog</span>
-  <h2 data-i18n="blog.title">博客</h2>
-  <p class="lead" data-i18n="blog.lead">产品版本更新与改动记录，随每次发布持续更新。</p>
-  <div id="changelog-grid"></div>
-
-  <div class="blog-oss">
-    <span class="eyebrow" data-i18n="oss.eyebrow">Open Source</span>
-    <h3 data-i18n="oss.title">开源项目</h3>
-    <p class="lead" data-i18n="oss.lead">个人独立开发的 Windows / 跨端桌面工具与效率软件，全部开源；点击卡片进入仓库查看源码、发布与文档。</p>
-    <div class="grid" id="project-grid"></div>
+  <header class="blog-head">
+    <span class="eyebrow" data-i18n="blog.eyebrow">Blog</span>
+    <h2 data-i18n="blog.title">博客</h2>
+    <p class="lead" data-i18n="blog.lead">产品版本更新与改动记录，随每次发布持续更新。</p>
+  </header>
+  <div class="blog-layout">
+    <aside class="blog-side blog-side-left">
+      <div class="side-card">
+        <div class="side-title" data-i18n="blog.dateNav">更新日期</div>
+        <nav id="date-nav" class="date-nav"></nav>
+      </div>
+    </aside>
+    <div class="blog-main">
+      <div id="changelog-grid"></div>
+    </div>
+    <aside class="blog-side blog-side-right">
+      <div class="side-card">
+        <div class="side-title" data-i18n="oss.title">开源项目</div>
+        <div class="grid" id="project-grid"></div>
+      </div>
+      <div class="side-card contact-card">
+        <div class="side-title" data-i18n="contact.title">联系与反馈</div>
+        <a class="gh-link" href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">
+          <span class="gh-ic" aria-hidden="true">⌥</span><span data-i18n="contact.gh">GitHub 仓库</span><span class="repo-link">→</span>
+        </a>
+        <div class="side-channels">
+          <span class="side-ch-qq" title="QQ 群二维码"><img src="assets/qq-group.png" alt="QQ 群二维码"><span data-i18n="notif.channel.qq">QQ 群</span></span>
+          <a href="https://t.me/wj5666619" target="_blank" rel="noopener" data-i18n="notif.channel.telegram">电报群</a>
+          <a href="https://github.com/wj5666619/steam-profile-toolkit/issues" target="_blank" rel="noopener" data-i18n="contact.issue">GitHub 反馈</a>
+        </div>
+      </div>
+    </aside>
   </div>
 </section>
 
@@ -3150,9 +3212,10 @@ function bpDateParts(date){
 function renderBlog(){
   var grid = el("changelog-grid");
   grid.innerHTML = "";
-  CHANGELOGS.forEach(function(v){
+  CHANGELOGS.forEach(function(v, idx){
     var c = document.createElement("article");
     c.className = "blog-post reveal";
+    c.id = "bp-" + idx;
     var tags = v.tags.map(function(t){ return '<span class="tag">' + escapeHtml(t) + "</span>"; }).join("");
     var items = v.items.map(function(it){ return "<li>" + escapeHtml(it) + "</li>"; }).join("");
     var d = bpDateParts(v.date);
@@ -3175,6 +3238,26 @@ function renderBlog(){
   });
   var io = window.__revealIo;
   Array.prototype.forEach.call(grid.children, function(card){ if(io){ io.observe(card); } });
+  renderDateNav();
+}
+function renderDateNav(){
+  var nav = el("date-nav");
+  if(!nav) return;
+  nav.innerHTML = "";
+  CHANGELOGS.forEach(function(v, idx){
+    var short = v.date ? v.date.slice(5) : "--";
+    var b = document.createElement("button");
+    b.type = "button";
+    b.dataset.target = "bp-" + idx;
+    b.innerHTML = '<span class="dn-ver">' + escapeHtml(v.version) + '</span><span class="dn-date">' + escapeHtml(short) + "</span>";
+    b.addEventListener("click", function(){
+      var target = document.getElementById(b.dataset.target);
+      if(target){ target.scrollIntoView({ behavior:"smooth", block:"start" }); }
+      nav.querySelectorAll("button").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+    });
+    nav.appendChild(b);
+  });
 }
 renderBlog();
 
@@ -4951,6 +5034,13 @@ scRefresh();
   revealEls.forEach(function(el){ io.observe(el); });
   window.__revealIo = io;
 })();
+
+/* 离开 / 关闭页面确认 */
+window.addEventListener("beforeunload", function(e){
+  e.preventDefault();
+  e.returnValue = "就这么走了吗？";
+  return "就这么走了吗？";
+});
 
 /* ===================== 启动 ===================== */
 if(SB_ENABLED){

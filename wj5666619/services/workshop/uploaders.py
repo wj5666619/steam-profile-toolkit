@@ -119,9 +119,9 @@ class UploadWorker(QThread):
                     return r
             except RuntimeError:
                 raise
-            except WebDriverException:
+            except WebDriverException as e:
                 # session 失效 / 连接断开（浏览器被关的典型表现）
-                raise RuntimeError("浏览器已被关闭或连接断开，上传已中止。")
+                raise RuntimeError("浏览器已被关闭或连接断开，上传已中止。") from e
             if _time.monotonic() >= deadline:
                 raise RuntimeError(timeout_msg)
             _time.sleep(0.05)
@@ -144,8 +144,8 @@ class UploadWorker(QThread):
                     return True
             except RuntimeError:
                 raise
-            except WebDriverException:
-                raise RuntimeError("浏览器已被关闭或连接断开，上传已中止。")
+            except WebDriverException as e:
+                raise RuntimeError("浏览器已被关闭或连接断开，上传已中止。") from e
             if _time.monotonic() >= deadline:
                 return False
             _time.sleep(0.05)

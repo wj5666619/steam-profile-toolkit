@@ -162,7 +162,7 @@ class FetchWorker(QThread):
                             self.progress_sig.emit(
                                 int((i + pct / 100.0) * 100 / total),
                                 f"{dest_name} {pct}%")
-                if not got or length and got != length:
+                if not got or (length and got != length):
                     raise ValueError("下载不完整")
                 check_background(market_url, tmp)
                 os.replace(tmp, dest)

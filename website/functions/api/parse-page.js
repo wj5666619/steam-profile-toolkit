@@ -10,7 +10,12 @@ const IMG_EXT = /\.(png|jpe?g|webp|gif)(\?|#|$)/i;
 const ACH_RE = /(steamcommunity|steamstatic|akamaihd|fastly)\.(com|net|com\.cn)\/[^"' ]*(achievements|items|economy)\/[^"' ]+/i;
 // 站点框架装饰资源（logo / 菜单 / 按钮 / 样式图标），不作为素材
 const UI_RE = /\/(public\/shared\/images|responsive|css|skins?)\//i;
-const PRIVATE_HOST = /^(localhost|.*\.local|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|::1|fc|fd)/i;
+// 内网 / 本地 / 链路本地 / 保留网段：代理时一律禁止访问，防 SSRF
+const PRIVATE_HOST = /^(localhost|.*\.local|.*\.localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|192\.0\.0\.|198\.51\.100\.|203\.0\.113\.|::1|fc|fd|fe[89ab]|ff[0-9a-f])/i;
+
+function isPrivateHost(host){
+  return !!host && PRIVATE_HOST.test(host);
+}
 // 浏览器 UA / 头，降低被反爬误判为爬虫的概率（Cloudflare JS 挑战仍需浏览器环境，服务端无法通过）
 const BROWSER_HEADERS = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -61,7 +66,7 @@ export async function onRequestGet(context){
 
   if(!/^https?:$/.test(target.protocol)) return json({ error: "仅支持 http/https 链接" }, 400);
   const host = (target.hostname || "").toLowerCase();
-  if(PRIVATE_HOST.test(host)) return json({ error: "不支持内网或本地地址" }, 400);
+  if(isPrivateHost(host)) return json({ error: "不支持内网或本地地址" }, 400);
 
   // 目标本身就是图片直链：直接返回单条
   if(IMG_EXT.test(target.pathname)){
@@ -71,21 +76,42 @@ export async function onRequestGet(context){
   let html = "";
   try {
   let r;
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT);
-    r = await fetch(target.toString(), {
-      headers: BROWSER_HEADERS,
-      redirect: "follow",
-      signal: ctrl.signal,
-      cf: { cacheTtl: 300 }
-    });
-    clearTimeout(timer);
-  } catch(e){
-    const msg = (e && e.name === "AbortError")
-      ? "站点响应超时，请稍后重试或改用图片直链"
-      : "站点无法连接，可改用图片直链";
-    return json({ error: msg }, 502);
+  let hopUrl = target.toString();
+  let finalUrl = hopUrl;
+  let hops = 0;
+  while(true){
+    let resp;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT);
+      resp = await fetch(hopUrl, {
+        headers: BROWSER_HEADERS,
+        redirect: "manual",
+        signal: ctrl.signal,
+        cf: { cacheTtl: 300 }
+      });
+      clearTimeout(timer);
+    } catch(e){
+      const msg = (e && e.name === "AbortError")
+        ? "站点响应超时，请稍后重试或改用图片直链"
+        : "站点无法连接，可改用图片直链";
+      return json({ error: msg }, 502);
+    }
+    // 手动跟随重定向：每一跳都复查协议与目标主机，防止公网站点 302 跳到内网/元数据地址
+    if(resp.status >= 300 && resp.status < 400 && resp.headers.get("location")){
+      let next;
+      try { next = new URL(resp.headers.get("location"), new URL(hopUrl)); }
+      catch(_){ return json({ error: "跳转地址无效" }, 502); }
+      if(!/^https?:$/.test(next.protocol)) return json({ error: "跳转目标仅支持 http/https" }, 400);
+      if(isPrivateHost((next.hostname || "").toLowerCase())) return json({ error: "目标指向内网或本地地址，已拦截" }, 400);
+      hops += 1;
+      if(hops >= 4) return json({ error: "跳转次数过多" }, 502);
+      hopUrl = next.toString();
+      finalUrl = hopUrl;
+      continue;
+    }
+    r = resp;
+    break;
   }
 
   if(!r.ok){
@@ -112,7 +138,7 @@ export async function onRequestGet(context){
     u = String(u).trim().replace(/^['"]|['"]$/g, "");
     if(!u || u.startsWith("data:") || u.startsWith("javascript:")) return;
     let abs;
-    try { abs = new URL(u, target).toString(); } catch(_){ return; }
+    try { abs = new URL(u, finalUrl).toString(); } catch(_){ return; }
     if(!IMG_EXT.test(abs)) return;
     if(UI_RE.test(abs)) return;
     if(!cands.has(abs)){

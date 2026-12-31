@@ -11,7 +11,7 @@ import re
 import tempfile
 
 from wj5666619.common.net import describe
-from wj5666619.media.ffmpeg.profile_recording import Recording, gif_encode_args
+from wj5666619.media.ffmpeg.profile_recording import gif_encode_args
 from wj5666619.media.ffmpeg.run import run_ffmpeg
 from wj5666619.services.workshop.uploaders import UploadWorker
 

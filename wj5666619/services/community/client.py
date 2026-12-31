@@ -170,9 +170,9 @@ def login(email, password):
         detail = _supabase_msg(e)
         low = (detail or "").lower()
         if e.code == 400 and ("not confirmed" in low or "unconfirmed" in low or "not verified" in low):
-            raise RuntimeError("登录失败：邮箱尚未确认，请先在官网点击邮件内的确认链接")
+            raise RuntimeError("登录失败：邮箱尚未确认，请先在官网点击邮件内的确认链接") from e
         if e.code == 400 and "credential" in low:
-            raise RuntimeError("登录失败：邮箱或密码不正确")
+            raise RuntimeError("登录失败：邮箱或密码不正确") from e
         raise RuntimeError("登录失败：" + (detail or describe(e))) from e
     except Exception as e:
         raise RuntimeError("登录失败：" + describe(e)) from e
@@ -229,6 +229,7 @@ def _renew_token(session):
             return None
         session["token"] = token
         session["refresh"] = (auth or {}).get("refresh_token", rt)
+        preference.set_pref(SESSION_KEY, session)
         return token
     except Exception:
         return None

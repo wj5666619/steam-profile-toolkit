@@ -3,7 +3,7 @@
 from PySide6.QtCore import Qt, QSize, QRectF, QPointF
 from PySide6.QtGui import QPen, QImage, QColor, QPainter, QPainterPath
 from PySide6.QtWidgets import QListWidget, QStyledItemDelegate, QStyle, QMenu
-from PIL import Image, ImageOps
+from PIL import ImageOps
 from wj5666619.jobs.template_job import render_text
 
 

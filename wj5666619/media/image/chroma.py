@@ -4,7 +4,6 @@
 """
 import math
 
-from PIL import Image
 
 
 def _parse_color(text):

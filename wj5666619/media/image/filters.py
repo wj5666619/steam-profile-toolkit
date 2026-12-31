@@ -4,7 +4,6 @@
 每套预设是一组命名参数，apply_preset 按固定顺序叠加；未知键回退原图。
 """
 
-from PIL import Image
 
 from wj5666619.media.image.adjust import adjust
 from wj5666619.media.image.duotone import duotone

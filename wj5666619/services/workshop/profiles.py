@@ -96,8 +96,8 @@ def exclusive(browser):
         lock.seek(0)
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        except OSError:
-            raise RuntimeError("此浏览器的 Steam 登录正在使用，请先结束其他任务。")
+        except OSError as e:
+            raise RuntimeError("此浏览器的 Steam 登录正在使用，请先结束其他任务。") from e
         yield folder
     finally:
         lock.close()

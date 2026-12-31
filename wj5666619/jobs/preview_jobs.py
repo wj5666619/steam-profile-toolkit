@@ -34,9 +34,16 @@ class PreviewFramesWorker(QThread):
         self.t_start = start or 0.0   # 注意：不能叫 start，会覆盖 QThread.start()
         self.t_end = end
         self._abort = False
+        self._proc = None
 
     def stop(self):
         self._abort = True
+        p = self._proc
+        if p is not None and p.poll() is None:
+            try:
+                p.kill()
+            except Exception:
+                pass
 
     def run(self):
         try:
@@ -92,6 +99,7 @@ class PreviewFramesWorker(QThread):
                         "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"])
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE, **NW)
+                self._proc = proc
                 frame_bytes = tw * th * 3
                 frames = []
                 try:
@@ -112,6 +120,7 @@ class PreviewFramesWorker(QThread):
                     except Exception:
                         pass
                     proc.wait()
+                    self._proc = None
                 delay = 100  # fps=10
             if frames and not self._abort:
                 self.frames_ready.emit(frames, delay, times)

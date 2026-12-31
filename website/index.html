@@ -2598,9 +2598,14 @@ async function submitReport(){
 
 
 /* 发布：封面先上传到 post-images 桶，再写 posts 表 */
+const IMG_WHITELIST = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+const IMG_MAX_BYTES = 5 * 1024 * 1024;
 async function uploadPostImage(file){
   const sb = await getSb();
-  const ext = file.name.split(".").pop() || "png";
+  if(!file || IMG_WHITELIST.indexOf(file.type || "") < 0) throw new Error("仅支持 PNG / JPG / WebP / GIF 图片");
+  if(file.size > IMG_MAX_BYTES) throw new Error("图片需小于 5MB");
+  const rawExt = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5);
+  const ext = ["png", "jpg", "jpeg", "webp", "gif"].indexOf(rawExt) >= 0 ? rawExt : "png";
   const path = sbUser.id + "/" + Date.now() + "." + ext;
   const up = await sb.storage.from("post-images").upload(path, file, { upsert: false });
   if(up.error) throw up.error;
@@ -4131,11 +4136,7 @@ async function saveProfile(){
     if(!mod.pass){ errEl.textContent = mod.reason || "资料不符合社区规范"; btn.disabled = false; btn.textContent = "保存"; return; }
     let avatar = sbProfile.avatar || "";
     if(peAvatarFile){
-      const ext = peAvatarFile.name.split(".").pop() || "png";
-      const path = sbUser.id + "/avatar-" + Date.now() + "." + ext;
-      const up = await sb.storage.from("post-images").upload(path, peAvatarFile, { upsert: false });
-      if(up.error) throw up.error;
-      avatar = sb.storage.from("post-images").getPublicUrl(path).data.publicUrl;
+      avatar = await uploadPostImage(peAvatarFile);
     }
     const { error } = await sb.from("profiles")
       .update({ nickname: nickname, avatar: avatar, status: status, bio: bio }).eq("id", sbUser.id);

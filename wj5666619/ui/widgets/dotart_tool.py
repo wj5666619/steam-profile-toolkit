@@ -6,11 +6,11 @@
 
 import os
 
-from PIL import Image
 from PySide6.QtCore import Qt, QPoint
-from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QColorDialog,
+    QFileDialog,
     QGroupBox,
     QHBoxLayout,
     QLabel,

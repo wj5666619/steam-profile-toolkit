@@ -43,13 +43,17 @@ export async function onRequestGet(context){
     encodeURIComponent(KEY) + "&appid=" + encodeURIComponent(appid) + "&l=schinese";
 
   try{
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
     const r = await fetch(target, {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
         "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8"
       },
+      signal: ctrl.signal,
       cf: { cacheTtl: 600, cacheEverything: true }
     });
+    clearTimeout(timer);
     if(!r.ok) return json({ error: "Steam 成就接口失败 (" + r.status + ")" }, 502);
     const data = await r.json();
     const game = data.game || {};

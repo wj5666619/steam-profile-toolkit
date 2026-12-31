@@ -18,6 +18,11 @@ class AdjustTests(unittest.TestCase):
         out = adjust(im, brightness=1.2, saturation=1.5, blur=1.0)
         self.assertEqual(out.getpixel((16, 16))[3], 128)
 
+    def test_hue_keeps_alpha(self):
+        im = Image.new("RGBA", (32, 32), (20, 30, 40, 128))
+        out = adjust(im, hue=90.0)
+        self.assertEqual(out.getpixel((16, 16))[3], 128)
+
     def test_blur_keeps_size(self):
         im = Image.new("RGBA", (32, 24), (20, 30, 40, 255))
         out = adjust(im, blur=2.0)

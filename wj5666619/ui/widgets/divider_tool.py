@@ -3,7 +3,7 @@
 纯 UI 接线；文本生成在 common.decor_text。
 调用方：ui.pages.guide_page（作图坊菜单入口）。
 """
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,

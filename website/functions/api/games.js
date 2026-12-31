@@ -32,10 +32,14 @@ export async function onRequestGet(context){
     encodeURIComponent(term) + "&l=schinese&cc=cn&count=8";
 
   try{
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
     const r = await fetch(target, {
       headers: { "Accept-Language": "zh-CN", "User-Agent": "SteamCanvas/1.0" },
+      signal: ctrl.signal,
       cf: { cacheTtl: 3600, cacheEverything: true }
     });
+    clearTimeout(timer);
     if(!r.ok) return json({ error: "Steam 搜索失败 (" + r.status + ")" }, 502);
     const data = await r.json();
     const items = (data.items || []).map(function(it){

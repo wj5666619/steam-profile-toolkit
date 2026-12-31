@@ -58,9 +58,14 @@ def test_updater_script_tags_and_crlf():
 
     raw = _read_bat(bat)
     text = raw.decode("utf-8")
-    for tag in (":wait_loop", ":do_replace", ":restore_backup", ":cleanup_new", ":extra_0_done"):
+    for tag in (":wait_loop", ":wait_image_loop", ":settle", ":do_replace",
+                ":restore_backup", ":cleanup_new", ":extra_0_done"):
         assert tag in text
     assert "EXTRA_SRC_0" in text and "EXTRA_DST_0" in text
+    # 三重等待：等 PID、等同名镜像、再空等；新/旧名都要认
+    assert "tasklist /FI \"PID eq" in text
+    assert "IMAGENAME eq %NEW_IMG%" in text and "IMAGENAME eq %OLD_IMG%" in text
+    assert script.CURRENT_EXE_NAME in text and script.LEGACY_EXE_NAME in text
     # 改名迁移：新名落盘，成功后清理旧名并启动新名
     assert 'set "TARGET_EXE=' + os.path.join(tmp, script.CURRENT_EXE_NAME) in text
     assert 'del "%OLD_EXE%"' in text

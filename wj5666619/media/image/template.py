@@ -9,8 +9,8 @@ import zipfile
 from pathlib import Path
 
 # Keep the original import path available to template readers and editors.
-from .animation import (effect_seconds, loop_cycles, effect_finish_seconds,
-                        effective_seconds, effective_fps, timing_layer)
+from .animation import (effect_seconds, loop_cycles, effect_finish_seconds,  # noqa: F401
+                        effective_seconds, effective_fps, timing_layer)  # noqa: F401
 
 from PIL import Image, ImageOps, PngImagePlugin
 

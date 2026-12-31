@@ -185,7 +185,7 @@ class TemplateJob(QThread):
             if preview:
                 self.result.emit(preview_frames)
                 return
-            for path, f, _, _ in outputs:
+            for _path, f, _, _ in outputs:
                 if not still:
                     writers[f].finish()
                 f.close()

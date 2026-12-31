@@ -169,7 +169,7 @@ def download(url, kind, path, report, cancelled):
                     raise ValueError("文件过大")
                 out.write(chunk)
                 report(size, total)
-        if not size or total and size != total:
+        if not size or (total and size != total):
             raise ValueError("下载不完整")
         if background:
             check_background(url, target)
@@ -198,8 +198,8 @@ def unpack_workshop(path, folder):
             raise ValueError("作品包缺少 manifest.json")
         try:
             manifest = json.loads(z.read("manifest.json").decode("utf-8"))
-        except Exception:
-            raise ValueError("作品包清单损坏")
+        except Exception as e:
+            raise ValueError("作品包清单损坏") from e
         spec = FORMATS.get(manifest.get("format"))
         if not spec:
             raise ValueError("不是 SteamCanvas 作品包")
@@ -227,7 +227,7 @@ def unpack_workshop(path, folder):
             try:
                 with Image.open(target) as image:
                     image.verify()
-            except Exception:
-                raise ValueError("作品包内有图片打不开：" + rel.name)
+            except Exception as e:
+                raise ValueError("作品包内有图片打不开：" + rel.name) from e
             paths.append(str(target))
         return paths, manifest

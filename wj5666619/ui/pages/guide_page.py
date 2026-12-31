@@ -27,7 +27,7 @@ from PySide6.QtWidgets import QMessageBox
 from wj5666619.common.net import describe
 from wj5666619.common.paths import unique_path
 from wj5666619.ui.widgets.template_editor import TemplateEditor
-from wj5666619.media.image.template import FREE, GUIDE, KINDS, load_bundle
+from wj5666619.media.image.template import GUIDE, KINDS, load_bundle
 from wj5666619.ui.widgets.choice_menu import ChoiceMenu
 from wj5666619.ui.widgets.checkbox import OutlinedCheckBox
 from wj5666619.ui.widgets.text_tools import FontsToolWidget, ShowcaseToolWidget

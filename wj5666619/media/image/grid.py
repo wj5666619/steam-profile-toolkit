@@ -2,7 +2,7 @@
 
 不碰 Qt、不调 ffmpeg；调用方：作图坊网格线工具 widget。
 """
-from PIL import Image, ImageDraw
+from PIL import ImageDraw
 
 
 def _parse_color(text, alpha=80):

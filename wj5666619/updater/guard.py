@@ -72,8 +72,8 @@ def exclusive_lock(path):
         lock.seek(0)
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        except OSError:
-            raise RuntimeError("更新程序已在运行，请稍候。")
+        except OSError as e:
+            raise RuntimeError("更新程序已在运行，请稍候。") from e
         yield
     finally:
         try:

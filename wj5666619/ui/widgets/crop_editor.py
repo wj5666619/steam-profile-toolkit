@@ -3,7 +3,7 @@
 不负责：写入图层素材（由 TemplateEditor.crop_apply 完成）。
 调用方：ui.widgets.template_editor"""
 from PIL import Image
-from PySide6.QtCore import Qt, QRectF, QPointF
+from PySide6.QtCore import Qt, QRectF
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QDialog,
@@ -164,7 +164,6 @@ class CropDialog(QDialog):
         self.frame = max(0, min(len(self.gif_frames) - 1, idx))
         if self.is_gif:
             x0 = self.frame * self.frame_w
-            box = self.selection
             # 只显示当前帧（沿用同一裁剪框）
             base = Image.new("RGBA", (self.frame_w, self.im.height), (0, 0, 0, 0))
             base.paste(self.im.crop((x0, 0, self._end_frame(self.frame), self.im.height)), (0, 0))

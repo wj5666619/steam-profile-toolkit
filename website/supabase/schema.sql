@@ -190,6 +190,31 @@ $$;
 
 grant execute on function public.redeem_admin_code(text) to authenticated;
 
+-- 特权列守卫：普通用户不能通过直接 REST PATCH 自我提权（is_admin / banned /
+-- banned_until / level / username / id）。仅管理员可改这些列；昵称/头像/简介/
+-- 签名不受限。触发器在 update 前拦截，是 RLS 之外的后端兜底。
+create or replace function public.guard_profile_privileged_cols()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.is_admin() then
+    return new;
+  end if;
+  if new.id           is distinct from old.id
+     or new.username  is distinct from old.username
+     or new.level     is distinct from old.level
+     or new.is_admin  is distinct from old.is_admin
+     or new.banned    is distinct from old.banned
+     or new.banned_until is distinct from old.banned_until then
+    raise exception '无权修改身份、等级或封禁等特权字段';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists profiles_guard_privileged on public.profiles;
+create trigger profiles_guard_privileged before update on public.profiles
+  for each row execute function public.guard_profile_privileged_cols();
+
 -- profiles：所有人可读，本人可改
 create policy "profiles: read public"   on public.profiles for select using (true);
 create policy "profiles: write own"     on public.profiles for update using (auth.uid() = id);
@@ -440,15 +465,16 @@ language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := auth.uid();
 begin
   if v_uid is null then raise exception '未登录，请先登录'; end if;
-  delete from public.notifications where recipient_id = v_uid or actor_id = v_uid;
-  delete from public.reports       where reporter_id = v_uid;
+  delete from public.comment_likes  where user_id = v_uid;
+  delete from public.notifications  where recipient_id = v_uid or actor_id = v_uid;
+  delete from public.reports        where reporter_id = v_uid;
   delete from public.follows       where follower_id = v_uid or following_id = v_uid;
-  delete from public.favorites     where user_id = v_uid;
-  delete from public.likes         where user_id = v_uid;
-  delete from public.comments       where author_id = v_uid;
-  delete from public.posts          where author_id = v_uid;
+  delete from public.favorites       where user_id = v_uid;
+  delete from public.likes          where user_id = v_uid;
+  delete from public.comments        where author_id = v_uid;
+  delete from public.posts           where author_id = v_uid;
   delete from public.favorite_groups where owner_id = v_uid;
-  delete from public.profiles      where id = v_uid;
+  delete from public.profiles       where id = v_uid;
   delete from auth.users            where id = v_uid;
 end $$;
 grant execute on function public.self_delete_account() to authenticated;
@@ -466,6 +492,19 @@ begin
         banned_until = now() + make_interval(days => p_days)
     where id = p_uid;
 end $$;
+
+grant execute on function public.is_banned_now(uuid) to authenticated;
+grant execute on function public.ban_user_until(uuid, int) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 反查索引：我的点赞/收藏按 user_id、我的粉丝按 following_id、作者评论按
+-- author_id、广场列表按 status+时间倒序，避免缺索引时全表扫描
+-- ----------------------------------------------------------------------------
+create index likes_user_idx          on public.likes (user_id);
+create index favorites_user_idx      on public.favorites (user_id);
+create index follows_following_idx   on public.follows (following_id);
+create index comments_author_idx     on public.comments (author_id, created_at desc);
+create index posts_status_created_idx on public.posts (status, created_at desc);
 
 -- ============================================================================
 -- 存储桶：post-images 公共可读，登录用户可上传；仅本人可改/删自己的文件

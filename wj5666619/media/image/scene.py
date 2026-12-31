@@ -1,7 +1,7 @@
 """Deterministic preview/export compositor. Time is normalized to one loop."""
 
 from functools import lru_cache
-from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageChops, ImageFont, ImageOps
 from wj5666619.common.paths import resource_path
 from wj5666619.media.geometry import calc_specs, is_repeating, source_size
 from .guide import make_guide_disc

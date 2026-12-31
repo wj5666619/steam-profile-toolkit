@@ -9,12 +9,14 @@ def _hue_rotate(im, hue_deg):
     """把 RGB 色相环旋转 hue_deg（-180~180）度，保留 alpha。"""
     if not hue_deg:
         return im
+    alpha = im.getchannel("A")
     hsv = im.convert("HSV")
     h, s, v = hsv.split()
     shift = int(round((hue_deg % 360) / 360.0 * 255))
     if shift:
         h = h.point(lambda p: (p + shift) % 256)
     rotated = Image.merge("HSV", (h, s, v)).convert("RGBA")
+    rotated.putalpha(alpha)
     return rotated
 
 

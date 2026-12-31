@@ -10,7 +10,6 @@ from PySide6.QtCore import QThread
 from PySide6.QtCore import Signal
 
 from wj5666619.common.net import describe
-from wj5666619.media.ffmpeg.region_capture import Region
 from wj5666619.media.ffmpeg.region_capture import region_record_args
 from wj5666619.media.ffmpeg.run import run_ffmpeg
 

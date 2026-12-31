@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QSpinBox,
     QDoubleSpinBox,
-    QCheckBox,
     QMessageBox,
     QFileDialog,
     QColorDialog,
@@ -52,7 +51,6 @@ from wj5666619.media.image.template import (
     FEATURE,
     FREE,
     KINDS,
-    MOTIONS,
     MASKS,
     layer,
     preset,
@@ -88,7 +86,7 @@ from wj5666619.media.ffmpeg.probe import extract_frame
 from wj5666619.jobs.template_job import TemplateJob, render_text
 from wj5666619.common.paths import unique_batch
 from wj5666619.common.paths import unique_path
-from wj5666619.ui.paths import default_output_dir, template_export_dir, template_store_dir, template_draft_path
+from wj5666619.ui.paths import template_export_dir, template_store_dir, template_draft_path
 from .checkbox import OutlinedCheckBox
 
 IMAGES = "素材 (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.webm *.mp4)"
@@ -1943,7 +1941,6 @@ class TemplateEditor(AuthorTools, QWidget):
                 # 裁剪后的尺寸同步到图层显示尺寸（保持原比例缩放不变）
                 x0, y0, x1, y1 = dlg.selection
                 new_fw = max(1, x1 - x0)
-                new_h = max(1, y1 - y0)
                 if frame_w:
                     ratio = new_fw / frame_w
                     l["w"] = max(1, round(l["w"] * ratio))

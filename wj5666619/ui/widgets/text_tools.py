@@ -34,7 +34,7 @@ from wj5666619.common import fonts_text
 from wj5666619.common.net import describe
 from wj5666619.common.paths import unique_path
 from wj5666619.media.image import text_showcase
-from wj5666619.ui.paths import default_output_dir, saved_output_dir, remember_output_dir
+from wj5666619.ui.paths import saved_output_dir, remember_output_dir
 
 
 def _to_pixmap(im: Image, view: int = 360) -> QPixmap:

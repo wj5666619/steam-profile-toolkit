@@ -62,7 +62,7 @@ class CropWorker(QThread):
         results = []
         try:
             total = len(self.specs)
-            for idx, (key, name, x, y, w, h) in enumerate(self.specs):
+            for idx, (_key, name, x, y, w, h) in enumerate(self.specs):
                 if self._cancelled:
                     break
                 out_name = slice_filename(name, self.fmt, self.name_suffix)

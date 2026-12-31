@@ -37,6 +37,12 @@ def write_updater_script(old_exe, new_exe, pid, bat_path, extra_copies=None):
     Windows 不允许覆盖正在运行的 exe，必须用独立进程在主程序退出后动手。
     用 .bat 而不是再编一个 updater.exe，零额外体积、PyInstaller 单文件也能用。
     参数用单引号包裹路径里的空格/中文；PID 让脚本只等本程序，不误伤其他实例。
+
+    等待分三步（与安装包模式一致，缺一不可）：
+      1. 等主 PID 消失 —— Python 进程退出；
+      2. 等新/旧名 exe 镜像全部消失 —— 单文件引导进程比 Python 进程晚退，
+         攥着旧 exe 句柄的正是它；只查 PID 会让备份 / 覆盖 copy 失败；
+      3. 再空等 2 秒 —— 让文件句柄和 _MEI 解包目录彻底释放。
     extra_copies: [(源路径, 目标路径), ...]，替换 exe 后额外复制的文件。
                   用于外置 ffmpeg —— 老用户升级时把新版 ffmpeg 放进 data/bin/。
     """
@@ -51,6 +57,8 @@ def write_updater_script(old_exe, new_exe, pid, bat_path, extra_copies=None):
         f'set "NEW_EXE={new_exe}"',
         f'set "TARGET_EXE={target_exe}"',
         f'set "OLD_PID={pid}"',
+        f'set "NEW_IMG={CURRENT_EXE_NAME}"',
+        f'set "OLD_IMG={LEGACY_EXE_NAME}"',
     ]
     # 额外文件用编号环境变量传递，路径里的空格/中文靠 set "X=..." 保护
     for i, (src, dst) in enumerate(extra_copies):
@@ -60,12 +68,28 @@ def write_updater_script(old_exe, new_exe, pid, bat_path, extra_copies=None):
         ":wait_loop",
         # 用 tasklist 按 PID 查进程是否还活着；退出后这行查不到，errorlevel=1 就往下走
         'tasklist /FI "PID eq %OLD_PID%" 2>nul | findstr /I /C:"%OLD_PID%" >nul',
-        "if errorlevel 1 goto do_replace",
+        "if errorlevel 1 goto wait_image",
         "ping -n 2 127.0.0.1 >nul",
         "set /a WAIT_N+=1",
         "if %WAIT_N% LSS 60 goto wait_loop",
         # 等了 60 秒还没退出，放弃替换，避免一直挂着
         "goto cleanup_new",
+        ":wait_image",
+        # 第二步：等新/旧名 exe 镜像全部消失。单文件引导进程比 Python 进程晚退，
+        # 攥着旧 exe 句柄的正是它；只查 PID 会让后面的备份 / 覆盖 copy 失败。
+        "set /a WAIT_M=0",
+        ":wait_image_loop",
+        'tasklist /FI "IMAGENAME eq %NEW_IMG%" 2>nul | findstr /I /C:"%NEW_IMG%" >nul',
+        "if not errorlevel 1 goto wait_image_next",
+        'tasklist /FI "IMAGENAME eq %OLD_IMG%" 2>nul | findstr /I /C:"%OLD_IMG%" >nul',
+        "if errorlevel 1 goto settle",
+        ":wait_image_next",
+        "ping -n 2 127.0.0.1 >nul",
+        "set /a WAIT_M+=1",
+        "if %WAIT_M% LSS 15 goto wait_image_loop",
+        ":settle",
+        # 第三步：空等 2 秒，让文件句柄与 _MEI 解包目录彻底释放
+        "ping -n 3 127.0.0.1 >nul",
         ":do_replace",
         # 新版没下载完整就不动旧版，绝不把用户弄成打不开
         'if not exist "%NEW_EXE%" goto cleanup_new',

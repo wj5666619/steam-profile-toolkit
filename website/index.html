@@ -34,7 +34,7 @@
 var I18N_STR = {
   zh: {
     "nav.home": "首页", "nav.templates": "模板商店", "nav.works": "作品商店",
-    "nav.steam": "Steam 背景", "nav.showcase": "成就展柜", "nav.projects": "开源",
+    "nav.steam": "Steam 背景", "nav.showcase": "成就展柜",
     "nav.changelog": "博客", "nav.publish": "发布创作", "nav.auth": "登录 / 注册",
     "nav.notif": "通知", "brand.sub": "Steam 主页美化社区",
     "hero.eyebrow": "Steam 主页美化社区",
@@ -46,6 +46,8 @@ var I18N_STR = {
     "blog.eyebrow": "Blog", "blog.title": "博客",
     "blog.lead": "产品版本更新与改动记录，随每次发布持续更新。",
     "blog.count": "{n} 项更新",
+    "oss.eyebrow": "Open Source", "oss.title": "开源项目",
+    "oss.lead": "个人独立开发的 Windows / 跨端桌面工具与效率软件，全部开源；点击卡片进入仓库查看源码、发布与文档。",
     "search.placeholder": "搜索作品、模板、背景或作者",
     "menu.following": "关注", "menu.followers": "粉丝", "menu.posts": "动态",
     "menu.edit": "编辑资料", "menu.feed": "关注动态",
@@ -67,7 +69,7 @@ var I18N_STR = {
   },
   en: {
     "nav.home": "Home", "nav.templates": "Templates", "nav.works": "Works",
-    "nav.steam": "Steam BG", "nav.showcase": "Showcase", "nav.projects": "Open Source",
+    "nav.steam": "Steam BG", "nav.showcase": "Showcase",
     "nav.changelog": "Blog", "nav.publish": "Publish", "nav.auth": "Sign in / Sign up",
     "nav.notif": "Notifications", "brand.sub": "Steam Profile Community",
     "hero.eyebrow": "Steam Profile Community",
@@ -79,6 +81,8 @@ var I18N_STR = {
     "blog.eyebrow": "Blog", "blog.title": "Blog",
     "blog.lead": "Release notes and changes, kept up to date with every version.",
     "blog.count": "{n} updates",
+    "oss.eyebrow": "Open Source", "oss.title": "Open Source Projects",
+    "oss.lead": "Independent Windows and cross-platform desktop tools and productivity apps, all open source. Click a card to see source, releases and docs.",
     "search.placeholder": "Search works, templates, backgrounds or authors",
     "menu.following": "Following", "menu.followers": "Followers", "menu.posts": "Posts",
     "menu.edit": "Edit Profile", "menu.feed": "Feed",
@@ -473,6 +477,10 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin:10px 0 14px;line-height
 code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7px;padding:1px 6px;font-size:12.5px;color:var(--acc-light);font-family:ui-monospace,Consolas,monospace}
 /* 博客文章流：左侧时间轴 + 文章卡片 */
 #changelog-grid{display:flex;flex-direction:column;gap:22px;margin-top:28px;max-width:880px}
+.blog-oss{margin-top:56px}
+.blog-oss h3{font-size:clamp(20px,2.6vw,26px);font-weight:800;margin:10px 0 10px;line-height:1.2}
+.blog-oss .lead{margin-top:0}
+.blog-oss .grid{margin-top:22px}
 .blog-post{display:flex;border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--panel-bg);backdrop-filter:blur(18px);overflow:hidden;transition:border-color var(--t-fast),transform var(--t-fast),background var(--t-fast)}
 .blog-post:hover{border-color:var(--line);transform:translateY(-2px)}
 .bp-rail{flex:none;width:78px;border-right:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:18px 0;background:var(--glass)}
@@ -882,7 +890,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <a href="#works" data-view="works" data-i18n="nav.works">作品商店</a>
     <a href="#steam" data-view="steam" data-i18n="nav.steam">Steam 背景</a>
     <a href="#showcase" data-view="showcase" data-i18n="nav.showcase">成就展柜</a>
-    <a href="#projects" data-view="projects" data-i18n="nav.projects">开源</a>
     <a href="#changelog" data-view="changelog" data-i18n="nav.changelog">博客</a>
   </div>
   <button class="nav-menu-btn" id="nav-menu-btn" aria-label="菜单">☰</button>
@@ -1125,20 +1132,19 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <div class="load-more" id="more-profile" hidden></div>
 </section>
 
-<!-- ===================== 视图：开源项目 ===================== -->
-<section class="view" id="view-projects">
-  <span class="eyebrow">Open Source</span>
-  <h2>我的开源项目</h2>
-  <p class="lead">个人独立开发的 Windows / 跨端桌面工具与效率软件，全部开源；点击卡片进入仓库查看源码、发布与文档。</p>
-  <div class="grid" id="project-grid"></div>
-</section>
-
 <!-- ===================== 视图：博客 ===================== -->
 <section class="view" id="view-changelog">
   <span class="eyebrow" data-i18n="blog.eyebrow">Blog</span>
   <h2 data-i18n="blog.title">博客</h2>
   <p class="lead" data-i18n="blog.lead">产品版本更新与改动记录，随每次发布持续更新。</p>
   <div id="changelog-grid"></div>
+
+  <div class="blog-oss">
+    <span class="eyebrow" data-i18n="oss.eyebrow">Open Source</span>
+    <h3 data-i18n="oss.title">开源项目</h3>
+    <p class="lead" data-i18n="oss.lead">个人独立开发的 Windows / 跨端桌面工具与效率软件，全部开源；点击卡片进入仓库查看源码、发布与文档。</p>
+    <div class="grid" id="project-grid"></div>
+  </div>
 </section>
 
 <!-- ===================== 视图：管理后台（仅 is_admin） ===================== -->
@@ -4158,7 +4164,7 @@ el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter")
 ["pe-password", "pe-password2"].forEach(function(id){ el(id).addEventListener("keydown", function(e){ if(e.key === "Enter") saveProfile(); }); });
 
 /* ===================== 路由 ===================== */
-var views = ["home","templates","works","steam","showcase","profile","projects","changelog","admin"];
+var views = ["home","templates","works","steam","showcase","profile","changelog","admin"];
 var pendingPostId = null;
 var pendingAdminUnlock = false;
 function showView(name){

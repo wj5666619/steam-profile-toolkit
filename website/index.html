@@ -150,6 +150,7 @@ var I18N_STR = {
 :root{
   --bg-0:#0e1622; --bg-1:#152233; --bg-2:#1b2c40;
   --text:#e8f1f8; --muted:#a9c4d8;
+  --danger:#f87171;
   --acc:#4fd1e6; --acc-2:#a78bfa; --acc-light:#9beaff;
   --line:rgba(150,200,224,.16); --line-soft:rgba(150,200,224,.09);
   --glass:rgba(255,255,255,.06); --glass-2:rgba(255,255,255,.10);
@@ -170,6 +171,7 @@ var I18N_STR = {
 :root[data-theme="light"]{
   --bg-0:#f3f7fb; --bg-1:#e8f0f7; --bg-2:#dbe7f1;
   --text:#172634; --muted:#526b7f;
+  --danger:#dc2626;
   --acc:#0e94b0; --acc-2:#7c5ce0; --acc-light:#0a7d99;
   --line:rgba(28,60,88,.18); --line-soft:rgba(28,60,88,.10);
   --glass:rgba(20,42,62,.05); --glass-2:rgba(20,42,62,.09);
@@ -312,7 +314,7 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .u-item{display:flex;width:100%;align-items:center;gap:9px;padding:10px;border-radius:11px;
   background:transparent;border:none;color:var(--text);font-size:13.5px;transition:background var(--t-fast),color var(--t-fast);text-align:left}
 .u-item:hover{background:var(--glass-2)}
-.u-item.danger{color:#f87171}
+.u-item.danger{color:var(--danger)}
 .msg-badge{margin-left:auto;min-width:19px;height:19px;padding:0 6px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 .msg-badge[hidden]{display:none}
 
@@ -617,7 +619,7 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 select option{background:var(--bg-1);color:var(--text)}
 select option:checked,select option:hover{background:var(--bg-2);color:var(--acc-light)}
 .form-row input::placeholder,.form-row textarea::placeholder{color:var(--muted);opacity:.75}
-.form-err{color:#f87171;font-size:13px;margin:8px 0;min-height:18px}
+.form-err{color:var(--danger);font-size:13px;margin:8px 0;min-height:18px}
 .admin-code-box{display:flex;gap:10px;justify-content:center;max-width:420px;margin:16px auto 0}
 .admin-code-box input{flex:1}
 .admin-code-box .btn{white-space:nowrap}
@@ -689,17 +691,17 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .comment .c-head{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
 .comment .c-text{font-size:14px;margin-top:3px;word-break:break-word}
 .comment .report-link{margin-left:auto;background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;padding:2px 6px;border-radius:8px}
-.comment .report-link:hover{color:#f87171;background:var(--glass)}
+.comment .report-link:hover{color:var(--danger);background:var(--glass)}
 .comment.replied{padding-left:18px;border-bottom:none}
 .comment .c-kids{display:flex;flex-direction:column}
 .comment .c-time{color:var(--line);font-size:11.5px}
 .comment .c-act{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;padding:2px 6px;border-radius:8px}
 .comment .c-act:hover{color:var(--acc-light);background:var(--glass)}
-.comment .c-act.danger:hover{color:#f87171;background:var(--glass)}
+.comment .c-act.danger:hover{color:var(--danger);background:var(--glass)}
 .comment .c-like{display:inline-flex;gap:3px;align-items:center}
 .comment .c-like.on{color:var(--acc-light);font-weight:600}
 .comment .c-like.on .c-like-ic{filter:none}
-.act-btn.danger{color:#f87171;border-color:rgba(248,113,113,.35)}
+.act-btn.danger{color:var(--danger);border-color:rgba(248,113,113,.35)}
 .act-btn.danger:hover{background:rgba(248,113,113,.12)}
 .comment-box-wrap{position:relative;margin-top:14px}
 .comment-box{display:flex;gap:10px}
@@ -767,17 +769,17 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   min-height:36px;transition:background var(--t-fast),border-color var(--t-fast),color var(--t-fast),transform var(--t-fast)}
 .mini-btn:hover{background:var(--glass-2);border-color:var(--line)}
 .mini-btn:active{transform:scale(.96)}
-.mini-btn.danger{color:#f87171}
+.mini-btn.danger{color:var(--danger)}
 .mini-btn.danger:hover{background:rgba(248,113,113,.12)}
 .admin-table .mini-btn{background:var(--glass);border:1px solid var(--line-soft);color:var(--text);border-radius:9px;padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:background var(--t-fast),border-color var(--t-fast),color var(--t-fast),transform var(--t-fast)}
 .admin-table .mini-btn:hover{background:var(--glass-2);border-color:var(--line)}
 .admin-table .mini-btn:active{transform:scale(.96)}
-.admin-table .mini-btn.danger{color:#f87171}
+.admin-table .mini-btn.danger{color:var(--danger)}
 .admin-table .mini-btn.danger:hover{background:rgba(248,113,113,.12)}
 .status-pill{display:inline-flex;padding:3px 10px;border-radius:9px;font-size:12px}
 .status-pill.public{background:rgba(52,211,153,.16);color:#34d399}
 .status-pill.private{background:rgba(148,163,184,.18);color:#cbd5e1}
-.status-pill.banned{background:rgba(248,113,113,.16);color:#f87171}
+.status-pill.banned{background:rgba(248,113,113,.16);color:var(--danger)}
 .status-pill.done{background:rgba(52,211,153,.16);color:#34d399}
 .status-pill.open{background:rgba(251,191,36,.16);color:#fcd34d}
 
@@ -3799,7 +3801,7 @@ function highlightMentions(text){
 }
 function commentsBox(){
   if(!(SB_ENABLED && sbUser)) return '<div class="form-hint">登录后可发表评论。</div>';
-  if(isBanned()) return '<div class="form-hint" style="color:#f87171">' + escapeHtml(bannedHint()) + "</div>";
+  if(isBanned()) return '<div class="form-hint" style="color:var(--danger)">' + escapeHtml(bannedHint()) + "</div>";
   var ph = replyingTo ? "回复 @" + replyingTo.name + "：" : "写下你的评论…（@ 可提及作者）";
   return '<div class="comment-box-wrap">' +
     '<div class="mention-pop" id="mention-pop" hidden></div>' +
@@ -3915,7 +3917,7 @@ async function submitComment(){
     replyingTo = null; inp.value = ""; loadDetailComments();
   }catch(e){
     el("d-comments").insertAdjacentHTML("afterbegin",
-      '<div class="comments-empty" style="color:#f87171">' + escapeHtml(friendlyErr(e)) + "</div>");
+      '<div class="comments-empty" style="color:var(--danger)">' + escapeHtml(friendlyErr(e)) + "</div>");
   }finally{
     if(send) send.disabled = false;
   }

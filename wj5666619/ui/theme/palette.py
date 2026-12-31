@@ -52,6 +52,7 @@ THEMES = {
         "accent": "#2563eb", "accent_light": "#60a5fa", "border": "#cbd5e1",
         "button": "#e2e8f0", "button_hover": "#d5dde8",
         "button_active": "#2563eb", "on_accent": "#ffffff",
+        "danger": "#dc2626",
     },
     "glaze": {
         # 液体琉璃：深琉璃底 + 极光青/紫强调，半透明叠层叠出通透折射感。
@@ -85,4 +86,9 @@ THEME_REMAP = {
     "#e6edf3": "text", "#edf6ff": "text", "#d1eafa": "text",
     "#8cd8ff": "accent_light", "#79ccff": "accent_light",
     "#96d8ff": "accent_light", "#a4e2ff": "accent_light",
+    # 其余散落的中性底/边/次要文字：归到对应语义，避免浅色主题下留深色块。
+    "#6b8299": "border", "#2a3f52": "border", "#30445c": "border",
+    "#142638": "border", "#111820": "input", "#12151a": "input",
+    "#101722": "input", "#101924": "input", "#2b3038": "button",
+    "#142131": "panel", "#555": "muted",
 }

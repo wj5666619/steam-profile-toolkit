@@ -135,6 +135,7 @@ def build_global_qss(t):
         "acc_mid": alpha(t["accent"], 0.45),
         "acc_edge": alpha(t["accent"], 0.55),
         "on_accent": t["on_accent"],
+        "danger": t.get("danger", "#ff6b6b"),
         "input_soft": alpha(t["input"], 0.92),
         "scroll": alpha(t["text"], 0.13),
         "scroll_hover": alpha(t["text"], 0.22),
@@ -146,6 +147,7 @@ QMainWindow, QDialog {
                                 stop:0 %(window)s, stop:1 %(panel)s);
 }
 QLabel { background: transparent; color: %(text)s; }
+QLabel[danger="true"] { color: %(danger)s; }
 QFrame { border: none; }
 
 /* ---- 卡片：圆角 + 毛玻璃填充 + 顶部高光 + 药丸标题 ---- */

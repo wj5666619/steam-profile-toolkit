@@ -3,7 +3,7 @@
 wj5666619：Windows 桌面工具（PySide6 + Pillow + ffmpeg），把 Steam 个人资料背景做成可上传的素材。
 发布形态：**单文件 exe + 同级 `data/` 目录**，支持用户自更新。
 
-只读这一份就能定位到该改哪里。细节见 `ARCHITECTURE.md`，迁移步骤见 `MIGRATION_PLAN.md`。
+只读这一份就能定位到该改哪里。
 
 ---
 
@@ -132,4 +132,4 @@ app → ui (theme) → jobs → services → updater / media (geometry → image
 
 - 主程序固定使用 PyInstaller onefile。运行 `python -m PyInstaller wj5666619.spec --noconfirm --clean`，产物为 dist/SteamCanvas.exe。
 - 安装包使用 installer/wj5666619.iss，从 dist/SteamCanvas.exe 取主程序。
-- 本地构建和生成清单可运行 `python scripts/publish.py 1.4 --dry-run`。复用现有安装包时加 --no-build。
+- 本地构建：PyInstaller 出主程序后跑 `python scripts/build_release.py` 组装发布目录，便携包走 `build_portable.py`，上传 Release 用 `scripts/release_upload.ps1`。

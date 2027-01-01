@@ -2,7 +2,7 @@
 
 可离线可靠验证的部分已落地：gifsicle 调用、帧采样误差、颜色数/有损档网格
 择优。手写帧块差分编码器复用 `.template_gif.GifWriter`；有损画质是否可接受
-仍需真实动图素材对标体积/帧数/时长/画面，见 docs/UPSTREAM_ALIGNMENT.md。
+仍需真实动图素材对标体积/帧数/时长/画面。
 
 不负责：帧调色板编排（见 template_gif.fit_files）；视频转码；不碰 ffmpeg。
 调用方：jobs（待接线）

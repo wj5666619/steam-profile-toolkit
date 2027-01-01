@@ -82,6 +82,7 @@ class ChoiceMenu(QWidget):
     def add_choice(self, title, description, action):
         card = QWidget()
         card.setObjectName("choiceCard")
+        card.setParent(self.grid.parentWidget())
         card.setStyleSheet(
             "QWidget#choiceCard { background:#1b2838; border:1px solid #365264; "
             "border-radius:12px; }"

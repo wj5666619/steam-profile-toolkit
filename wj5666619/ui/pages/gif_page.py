@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QProgressBar
 from PySide6.QtWidgets import QPushButton
 from PySide6.QtWidgets import QSpinBox
 from PySide6.QtWidgets import QSplitter
+from PySide6.QtWidgets import QSplitter
 from PySide6.QtWidgets import QTextEdit
 from PySide6.QtWidgets import QVBoxLayout
 
@@ -41,7 +42,8 @@ class GifPageMixin:
         lay = QVBoxLayout(page)
         lay.setContentsMargins(0, 8, 0, 0)
 
-        row = QHBoxLayout()
+        row = QSplitter(Qt.Horizontal)
+        row.setChildrenCollapsible(False)
         left = QGroupBox("GIF 压缩 / 转换")
         ll = QVBoxLayout(left)
 
@@ -55,11 +57,14 @@ class GifPageMixin:
         self.gif_paths = []
         self.gif_drop = DropZone("拖入多个文件，按顺序处理 · 保持原尺寸\n图片压缩  /  GIF 压缩  /  视频转 GIF")
         self.gif_drop.setAlignment(Qt.AlignCenter)
-        self.gif_drop.setMinimumHeight(74)
+        self.gif_drop.setMinimumHeight(84)
+        self.gif_drop.setProperty("role", "dropzone")
         ll.addWidget(self.gif_drop)
         self.gif_list = QListWidget()
         self.gif_list.setSelectionMode(QListWidget.ExtendedSelection)
-        ll.addWidget(self.gif_list,1)
+        self.gif_list.setAlternatingRowColors(True)
+        self.gif_list.setObjectName("gifQueue")
+        ll.addWidget(self.gif_list, 1)
         buttons = QHBoxLayout()
         self.btn_gif_open = QPushButton("添加文件（可多选）")
         self.btn_gif_open.clicked.connect(self.choose_gif_file)
@@ -71,6 +76,8 @@ class GifPageMixin:
             buttons.addWidget(btn)
         ll.addLayout(buttons)
         self.gif_info = QLabel("未选择文件")
+        self.gif_info.setProperty("role", "status")
+        self.gif_info.setWordWrap(True)
         ll.addWidget(self.gif_info)
 
         self.gif_progress = QProgressBar()
@@ -91,11 +98,12 @@ class GifPageMixin:
         self.btn_gif_cancel.clicked.connect(self.cancel_worker)
         btn_row.addWidget(self.btn_gif_cancel)
         ll.addLayout(btn_row)
-        row.addWidget(left, 1)
+        row.addWidget(left)
 
         right = QGroupBox("参数")
         self.gif_params = right
-        right.setFixedWidth(290)
+        right.setMinimumWidth(260)
+        right.setMaximumWidth(420)
         rl = QVBoxLayout(right)
 
         rl.addWidget(QLabel("单个文件目标"))
@@ -208,8 +216,11 @@ class GifPageMixin:
         self.merge_worker = None
         rl.addWidget(anim_group)
         rl.addStretch()
-        row.addWidget(right, 0)
-        lay.addLayout(row, 1)
+        row.addWidget(right)
+        row.setStretchFactor(0, 7)
+        row.setStretchFactor(1, 3)
+        row.setSizes([680, 300])
+        lay.addWidget(row, 1)
 
         self.gif_log = QTextEdit()
         self.gif_log.setReadOnly(True)
@@ -219,6 +230,7 @@ class GifPageMixin:
         log_g = QGroupBox("运行日志")
         log_l = QVBoxLayout(log_g)
         log_l.addWidget(self.gif_log)
+        log_g.setMaximumHeight(170)
         lay.addWidget(log_g)
         return page
 

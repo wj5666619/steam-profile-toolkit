@@ -53,7 +53,7 @@ def stage_portable(version: str) -> Path:
 
     src_exe = RELEASE_DIR / f"{APP_EXE_NAME}.exe"
     if not src_exe.is_file():
-        sys.exit(f"!! 找不到 {src_exe}，先跑 PyInstaller 与 build_release.py")
+        sys.exit(f"!! 找不到 {src_exe}，先完成主程序编译与 build_release.py")
     shutil.copy2(src_exe, inner / f"{APP_EXE_NAME}.exe")
 
     src_data = RELEASE_DIR / "data"
@@ -118,7 +118,7 @@ def main():
     version = args.version.strip().lstrip("vV")
 
     if not RELEASE_DIR.is_dir():
-        sys.exit(f"!! 组装目录不存在：{RELEASE_DIR}，先跑 PyInstaller + build_release.py")
+        sys.exit(f"!! 组装目录不存在：{RELEASE_DIR}，先完成主程序编译 + build_release.py")
 
     stage = stage_portable(version)
     zip_path = make_zip(stage, version)

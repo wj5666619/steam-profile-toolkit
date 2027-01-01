@@ -396,6 +396,8 @@ class ShellMixin:
         self.btn_community_tab.clicked.connect(
             lambda: self.switch_mode(self.stack.indexOf(self.community_page)))
 
+        self._nav_group_labels = []
+
         def _nav_group(caption_key, buttons):
             group = QWidget()
             group_layout = QVBoxLayout(group)
@@ -403,6 +405,7 @@ class ShellMixin:
             group_layout.setSpacing(2)
             caption = QLabel(i18n.t(caption_key))
             caption.setProperty("role", "navcaption")
+            self._nav_group_labels.append((caption, caption_key))
             group_layout.addWidget(caption)
             button_row = QHBoxLayout()
             button_row.setContentsMargins(0, 0, 0, 0)
@@ -436,7 +439,7 @@ class ShellMixin:
         nav_layout.addStretch(1)
         root.addWidget(nav_shell)
 
-                self.stack = QStackedWidget()
+        self.stack = QStackedWidget()
         self.stack.addWidget(self._build_crop_page())     # 0
         self.stack.addWidget(self._build_gif_page())      # 1
         self.stack.addWidget(self._build_quint_page())    # 2
@@ -476,9 +479,11 @@ class ShellMixin:
             self.btn_settings.setStyleSheet("QPushButton { font-size:16pt; }")
 
     def refresh_nav_lang(self):
-        """切换语言后重刷顶部导航按钮文案；设置对话框切换时回调。"""
+        """切换语言后重刷顶部导航按钮与分组标题；设置对话框切换时回调。"""
         for btn, key in self._nav_tab_keys.items():
             btn.setText(i18n.t(key))
+        for caption, key in getattr(self, "_nav_group_labels", []):
+            caption.setText(i18n.t(key))
 
     def open_settings(self):
         if self.settings_dialog is None:

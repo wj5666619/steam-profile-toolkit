@@ -236,6 +236,19 @@ QPushButton[role="tab"]:checked {
     border: 1px solid %(acc_edge)s;
     color: %(acc_light)s;
 }
+/* 作图坊多标签：圆角胶囊，选中态与顶栏导航一致 */
+QTabBar { background: transparent; }
+QTabBar::tab {
+    background: %(veil)s; color: %(muted)s; border: 1px solid %(edge)s;
+    border-radius: 9px; padding: 6px 12px; margin-right: 4px;
+}
+QTabBar::tab:hover { color: %(text)s; background: %(hover)s; }
+QTabBar::tab:selected {
+    background: %(acc_soft)s; border: 1px solid %(acc_edge)s; color: %(acc_light)s;
+}
+QTabWidget::pane {
+    border: 1px solid %(edge)s; border-radius: 12px; background: transparent; top: -1px;
+}
 /* 右上角头像：正圆 */
 QPushButton[role="avatar"] { border-radius: 20px; padding: 1px; background: %(veil)s; }
 QPushButton[role="avatar"]:hover { background: %(hover)s; border: 1px solid %(acc_edge)s; }
@@ -283,6 +296,13 @@ QCheckBox[outlined="true"]::indicator {
 }
 QCheckBox[outlined="true"]::indicator:hover { border-color: %(acc)s; }
 QCheckBox[outlined="true"]::indicator:checked { background: %(acc)s; border-color: %(acc)s; }
+QRadioButton { color: %(text)s; spacing: 8px; background: transparent; }
+QRadioButton::indicator {
+    width: 15px; height: 15px; border-radius: 8px;
+    border: 2px solid %(text)s; background: %(input)s;
+}
+QRadioButton::indicator:hover { border-color: %(acc)s; }
+QRadioButton::indicator:checked { background: %(acc)s; border-color: %(acc)s; }
 QLabel#gifColorsLabel:disabled { color: %(disabled_gray)s; }
 QSpinBox#gifColors:disabled {
     color: %(disabled_gray)s; background: rgba(128,128,128,0.22);

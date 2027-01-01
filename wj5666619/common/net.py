@@ -8,8 +8,9 @@
 还是「本机代理端口没在监听」。同一个异常在不同机器上是两类完全不搭界的故障，
 所以把「判断 + 解释」收在一处，调用方只负责把 describe() 的结果打进日志。
 
-三组 UA 常量刻意保持原样、不做统一：站点会按 UA 返回不同页面结构，改一个字符
-就可能让网易云从「原图」变成「缩略图」。
+三组 UA 刻意不统一成同一个串：站点会按 UA 平台 / 移动特征返回不同页面结构，
+改一个字符就可能让网易云从「原图」变成「缩略图」。只允许随稳定通道刷新
+Chrome 大版本号，平台骨架（Windows NT 10.0 / AppleWebKit / Safari）不动。
 """
 
 import errno
@@ -23,9 +24,9 @@ from wj5666619.common.preference import get_pref
 
 # 下载素材用（原 fetch_job 的字面量，保持一致）
 UA_DESKTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-# 抓网易云歌曲页：完整桌面 Chrome UA
+# 抓网易云歌曲页：完整桌面 Chrome UA（版本对齐本机/当前稳定通道）
 UA_CHROME = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36")
+             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36")
 # 抓 QQ 音乐：移动页结构更稳定（PC 页大量内容由 JS 渲染）
 UA_MOBILE = ("Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like "
              "Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1")

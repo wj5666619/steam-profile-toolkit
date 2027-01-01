@@ -11,6 +11,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, parse_qs
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
+from wj5666619.common.net import UA_CHROME
+
 LOCAL = "http://127.0.0.1:5173/local-template/"
 MEDIA = re.compile(
     r"https://shared\.(?:akamai|fastly)\.steamstatic\.com/community_assets/images/items/([0-9]{1,10})/[a-zA-Z0-9_-]{1,256}\.(jpg|jpeg|png|webp|gif|webm|mp4)",
@@ -137,10 +139,10 @@ def download(url, kind, path, report, cancelled):
     limit = (120 * 1024**2 if is_package else
              20 * 1024**2 if local else 150 * 1024**2)
     if background:
-        source = open_background(url, "wj5666619/2.0", 18)
+        source = open_background(url, UA_CHROME, 18)
     else:
         client = build_opener(ProxyHandler({}) if local else ProxyHandler(), NoRedirect())
-        source = client.open(Request(url, headers={"User-Agent": "wj5666619/1.5"}), timeout=18)
+        source = client.open(Request(url, headers={"User-Agent": UA_CHROME}), timeout=18)
     with source as r:
         total = int(r.headers.get("Content-Length", 0))
         if total > limit:

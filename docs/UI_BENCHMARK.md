@@ -75,3 +75,28 @@
 ### 验证
 - 桌面端：`pytest tests -q` 499 passed / 135 subtests；7 套主题 QSS 均可正常生成、占位符全部替换。
 - 网站：3 个内联脚本块语法检查通过。
+
+## 六、2027-01-01 全量清查记录
+
+### 基线复核
+- 全量 `pytest tests -q`：502 passed / 135 subtests；`ruff --select F` 未用导入 / 未定义名干净。
+- 分层规则复核：`jobs/` 零控件直接调用；`common/ media/ updater/` 未引入 PySide6（`services/workshop/uploaders.py` 的 QThread/Signal 为既有架构，见下方架构债）。
+- 历史崩溃约束复核：56 处 `QImage(` 多行构造均已 `.copy()`；无裸 `except:`、无 `== None`、无可变默认参数；三处 B023 闭包均为同次迭代内同步调用，非真隐患。
+- i18n 中英键一一对应；命令面板覆盖全部 7 大模块 + 常用工具；无遗留 TODO/FIXME/未实现桩。
+
+### 本轮已落地（离线可验证）
+- **联网标识（UA）刷新**：`common/net.py` 的桌面 Chrome 标识由陈旧的 `Chrome/120` 对齐到当前稳定通道 `Chrome/159.0.0.0`，平台骨架（Windows NT 10.0 / AppleWebKit / Safari）不动；`services/web_import.py` 两处写死的裸版本标识（`wj5666619/2.0`、`/1.5`）统一改用 `UA_CHROME`。社区 API 客户端保留 `SteamCanvas/<版本>` 的应用标识（符合 REST 习惯），未改动。
+- **主题色重映射扩充**：特效面板行卡片、各编辑器手写的碎片化蓝操作按钮（主底 / hover / 深底面板 / 浅青字 / 强调边 / 标题与提示字）共 20+ 个写死色补入 `THEME_REMAP`，统一归到 `panel / button_active / button_hover / accent / accent_light / border` 语义，切浅色或彩色主题时不再残留深色块；新增映射目标键在 7 套主题中均非空。
+- **全局控件样式补齐**：`apply.py` 全局 QSS 补 `QRadioButton` 指示器（圆环 + 选中强调色，与 outlined 复选框同一风格）；补 `QTabBar::tab` 圆角胶囊标签（选中态与顶栏导航一致），消除原生控件与玻璃风的不一致。
+- **主题自检测试**：`tests/test_theme_qss.py` 覆盖——7 套主题 QSS 均可生成且无未替换占位符、重映射目标键在每套主题均存在、样例样式重映射后碎片色被替换；防止后续改动回退主题体系。
+
+### 待可见桌面 GUI 目检（offscreen 无法判定配色观感）
+下列控件在 `paintEvent` / `QPainter` 里直接写死颜色，`THEME_REMAP` 只改 widget 样式表字符串、对自绘色不生效；接入浅色主题时按 `dropzone.py` 范式在绘制处改读 `theme_color(...)`，并在真实窗口逐套主题核对对比：
+`background_crop.py`、`crop_editor.py`、`cutout_page.py`、`effect_panel.py`、`layer_delegate.py`、`layer_list.py`、`mask_editor.py`、`preview.py`、`quint_preview.py`、`template_editor.py`、`template_timeline.py`、`timeline.py`。
+社区页等 HTML 富文本 `<span style='color:...'>` 内联色同样不被样式表重映射，浅色主题下需目检说明文字对比度。
+
+### 架构债（非本轮重构）
+- `services/workshop/uploaders.py` 直接以 `QThread` 子类承载上传 worker 并发射 `Signal`，与「services 层不出现 PySide6」的规则存在历史偏差；迁移到 `jobs/` 属大重构，且已真机联调，未在本轮改动。
+
+### 真机受限、不可离线落地
+见 `UPSTREAM_ALIGNMENT.md`：浏览器登录态 / 真实上传与换展柜、双源下载回滚与增量验签、smart_gif 真实画质对标、主页快照回挂闭环，均需可见桌面 + 已登录 Steam 环境实测。

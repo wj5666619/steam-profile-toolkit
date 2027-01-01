@@ -8,6 +8,7 @@ build/
 venv/
 __pycache__/
 *.py[cod]
+.ruff_cache/
 
 # 复刻/提取用的临时下载与解压目录
 _src/

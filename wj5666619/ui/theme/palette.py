@@ -91,4 +91,19 @@ THEME_REMAP = {
     "#142638": "border", "#111820": "input", "#12151a": "input",
     "#101722": "input", "#101924": "input", "#2b3038": "button",
     "#142131": "panel", "#555": "muted",
+    # 特效面板：行卡片底 / 行内 hover / 行标题字 / 边框（含展开态强调边）/ 按钮底与 hover
+    "#142537": "panel", "#264460": "button_hover", "#d7edff": "text",
+    "#30475e": "border", "#4595c4": "accent", "#224766": "button_active",
+    "#315e82": "button_hover", "#3a4a60": "border",
+    # 各编辑器手写的碎片化蓝操作按钮：主底 / hover / 深底面板 / 浅青字 / 强调边，统一归到语义
+    "#246b99": "button_active", "#237aac": "button_active", "#2776ab": "button_active",
+    "#236e94": "button_active", "#246e9f": "button_active", "#256b9d": "button_active",
+    "#307fae": "button_hover", "#3291ce": "button_hover", "#3589af": "button_hover",
+    "#206da2": "button_hover", "#3089c2": "button_hover",
+    "#153957": "panel", "#101a25": "panel", "#173f57": "panel",
+    "#99e2ff": "accent_light", "#e0f7ff": "accent_light",
+    "#3e89ae": "accent", "#77cbf8": "accent", "#84d6ff": "accent",
+    # 编辑器 / 裁剪窗标题与提示字、按钮 hover
+    "#225879": "button_hover", "#83d3ff": "accent_light",
+    "#91d6ff": "accent_light", "#8fdcff": "accent_light",
 }

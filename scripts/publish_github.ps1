@@ -89,7 +89,7 @@ function Invoke-GitHub {
 }
 
 # --- 收集文件：只放“别人 clone 下来能看懂、能重建”的东西 --------------------------
-$skipDirNames = @(".venv", "dist", "build", "__pycache__", ".pytest_cache", ".git", ".wrangler", "发布", "_src", "_inno", ".tmp_upstream", "SteamNeko.exe_extracted", "temp")
+$skipDirNames = @(".venv", "dist", "build", "__pycache__", ".pytest_cache", ".ruff_cache", ".git", ".wrangler", "发布", "_src", "_inno", ".tmp_upstream", "SteamNeko.exe_extracted", "temp")
 $skipExt = @(".pyc", ".log", ".onnx", ".spec.bak")
 $skipRelPrefix = @("data\bin\", "data\update\", "data\resource\drivers\", "scripts\probe_", "data\resource\community-avatar", "data\template\_draft\")
 $skipExact = @("data\settings.json", "data\update.json", "data\history.json", "_crash_log.txt", "_selftest.txt", "_src_main.zip", "_setup.exe")

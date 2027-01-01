@@ -1,13 +1,16 @@
 {
-  "version": "2.2.14",
-  "date": "2026-12-31",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.14/SteamCanvas-2.2.14.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.14/SteamCanvas-2.2.14.exe",
-  "sha256": "cc9b51ac4a5feb4e03917d056103f0a0d122739d8befab70ef0e2e0713c0760d",
-  "size": 66208181,
+  "version": "2.2.16",
+  "date": "2027-01-01",
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.16/SteamCanvas-2.2.16.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.16/SteamCanvas-2.2.16.exe",
+  "sha256": "cb3db9a15c7ff87b25f738ad5c7022c58e510c2f33f0195e13d6c25d6cae9047",
+  "size": 66227787,
   "kind": "exe",
   "changelog": [
-    "修复作图坊裁剪/删除图层后，裁剪前保存的原图副本缓存未随图层释放，反复裁剪删图层持续累积内存的问题"
+    "联网抓取标识对齐当前稳定通道：桌面 Chrome UA 升至 159，网页素材导入裸版本号统一改用浏览器 UA。",
+    "特效面板与各编辑器碎片化操作按钮、深底面板、强调边统一归到主题语义色，切浅色/彩色主题不再残留深色块。",
+    "全局样式补单选按钮指示器与多标签胶囊标签，与玻璃主题风格一致。",
+    "补主题样式自检测试，覆盖各主题 QSS 生成、占位符替换与重映射键完整性。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

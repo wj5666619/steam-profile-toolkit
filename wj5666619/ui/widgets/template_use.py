@@ -25,7 +25,8 @@ class TemplateUsePanel(QScrollArea):
         super().__init__()
         self.editor = editor
         self.adjusters = []
-        self.setFixedWidth(302)
+        self.setMinimumWidth(250)
+        self.setMaximumWidth(360)
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setStyleSheet("QScrollArea {background:#142131;border:1px solid #30445c;border-radius:10px;}")

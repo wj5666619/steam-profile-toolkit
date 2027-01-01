@@ -256,7 +256,7 @@ class UploadPageMixin:
         self.upload_browser.setMinimumWidth(110)
         self.upload_browser.setToolTip("用于所有上传和作品管理任务，切换后对新任务生效")
         browser_row.addWidget(self.upload_browser)
-        choice.column.insertLayout(1, browser_row)
+        choice.column.insertLayout(4, browser_row)
         self.upload_substack.addWidget(choice)
 
         # ---- 第 2 页：上传工作区（两种模式共用控件，按 upload_kind 切换行为） ----

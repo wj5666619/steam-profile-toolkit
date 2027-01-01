@@ -42,6 +42,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QProgressBar,
     QSizePolicy,
+    QSplitter,
 )
 from wj5666619.media.image.template import (
     effective_seconds,
@@ -540,13 +541,17 @@ class TemplateEditor(AuthorTools, QWidget):
                 self.export_btn,
             )
         )
-        body = QHBoxLayout()
-        root.addLayout(body, 1)
+        body = QSplitter(Qt.Horizontal)
+        body.setChildrenCollapsible(False)
+        body.setHandleWidth(6)
+        root.addWidget(body, 1)
         self.use_bar = TemplateUsePanel(self)
         body.addWidget(self.use_bar)
+        body.setCollapsible(0, True)
         self.imported = False
         left = self.editor_left = QWidget()
-        left.setFixedWidth(248)
+        left.setMinimumWidth(210)
+        left.setMaximumWidth(320)
         col = QVBoxLayout(left)
         col.setContentsMargins(0, 0, 0, 0)
         # 模板库：类型下拉（指南展柜 / 精选艺术作品展柜 / 艺术作品展柜）
@@ -600,8 +605,11 @@ class TemplateEditor(AuthorTools, QWidget):
         col.addWidget(self.tools)
         col.addLayout(row(self.undo_button, self.crop_button))
         body.addWidget(left)
-        center = QVBoxLayout()
-        body.addLayout(center, 1)
+        body.setCollapsible(1, False)
+        center_widget = QWidget()
+        center = QVBoxLayout(center_widget)
+        center.setContentsMargins(0, 0, 0, 0)
+        center.setSpacing(6)
         self.home = OutlinedCheckBox("主页模拟")
         self.home.toggled.connect(self.redraw)
         self.info = QLabel()
@@ -644,11 +652,20 @@ class TemplateEditor(AuthorTools, QWidget):
         center.addWidget(self.track_area)
         self.track_toggle.toggled.connect(self.track_area.setVisible)
         self.seek.valueChanged.connect(lambda _: self.tracks.update())
+        body.addWidget(center_widget)
+        body.setCollapsible(2, False)
+        body.setStretchFactor(2, 1)
         panel = self.editor_right = QWidget()
-        panel.setFixedWidth(340)
+        panel.setMinimumWidth(280)
+        panel.setMaximumWidth(420)
         right = QVBoxLayout(panel)
         right.setContentsMargins(0, 0, 0, 0)
         body.addWidget(panel)
+        body.setCollapsible(3, False)
+        body.setStretchFactor(0, 0)
+        body.setStretchFactor(1, 0)
+        body.setStretchFactor(3, 0)
+        body.setSizes([302, 248, 620, 340])
         self.replace_btn = button("替换素材", self.replace)
         self.cut_btn = button("使用抠图结果", self.use_cutout)
         right.addLayout(row(self.replace_btn, self.cut_btn))

@@ -1,0 +1,14 @@
+{
+  "version": "2.2.18",
+  "date": "2027-01-01",
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.18/SteamCanvas-2.2.18.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.18/SteamCanvas-2.2.18.exe",
+  "sha256": "d28d5506970da97c487a2caed14ae5af9af53285504fab22b87799e982fb2388",
+  "size": 66231020,
+  "kind": "exe",
+  "changelog": [
+    "五等分与背景切割移除主页槽位示意卡片，预览区更简洁；五等分补齐「清空素材」入口。",
+    "静态图片 / 单帧素材下，时间轨提示不再误显示「导入视频后…」。"
+  ],
+  "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
+}

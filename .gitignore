@@ -1,0 +1,52 @@
+# 构建产物（每次打包都会重新生成，体积 40 MB ~ 1 GB）
+dist/
+build/
+*.spec.bak
+
+# Python 虚拟环境与中间文件
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+
+# 复刻/提取用的临时下载与解压目录
+_src/
+_src_main.zip
+_setup.exe
+_inno/
+.tmp_upstream/
+SteamNeko.exe_extracted/
+
+# 运行时数据：本机状态，进仓库会覆盖别人的主题与更新源
+data/bin/
+data/settings.json
+data/update.json
+data/update/
+data/history.json
+# 作图坊本地草稿（未导出/未保存的编辑，运行时生成）
+data/template/_draft/
+*.log
+_selftest.txt
+_crash_log.txt
+
+# 字体（data/resource/fonts/*.ttf）已随仓库分发，不再排除
+
+# 系统垃圾
+Thumbs.db
+desktop.ini
+.DS_Store
+data/resource/*.onnx
+# 浏览器驱动绑定本机 Chrome/Edge 版本，随机分发不进仓库（用户侧由 Selenium Manager 或手动放置）
+data/resource/drivers/
+# 运行期下载的社区头像缓存，不随仓库分发
+data/resource/community-avatar.*
+
+# 真机探针运行时产物（temp/*.json / *.html，含本机账号与调试快照）
+temp/
+
+# wrangler 本地部署缓存（含 account_id / 账户名，不进仓库）
+.wrangler/
+
+# 离屏渲染基线/对比截图（本地调试中间产物，不进仓库）
+shots-*/

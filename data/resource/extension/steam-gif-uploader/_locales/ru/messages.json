@@ -1,0 +1,8 @@
+{
+   "extension_description": {
+      "message": "Автоматическая загрузка анимированных GIF в витрины Steam"
+   },
+   "extension_name": {
+      "message": "Steam GIF Uploader"
+   }
+}

@@ -27,7 +27,9 @@ create table if not exists public.site_config (
 insert into public.site_config (id) values (1) on conflict (id) do nothing;
 
 alter table public.site_config enable row level security;
+drop policy if exists "site_config: read public" on public.site_config;
 create policy "site_config: read public" on public.site_config for select using (true);
+drop policy if exists "site_config: admin write" on public.site_config;
 create policy "site_config: admin write" on public.site_config for all
   using (public.is_admin()) with check (public.is_admin());
 
@@ -86,3 +88,89 @@ begin
     and not public.is_banned_now(f.follower_id);
 end $$;
 grant execute on function public.notify_followers_new_post(uuid) to authenticated;
+
+-- 5) 邮件发件记录：按 作品+收件人+渠道 去重，避免同一帖重复发通知邮件
+create table if not exists public.email_outbox (
+  id           uuid primary key default gen_random_uuid(),
+  post_id      uuid references public.posts(id) on delete cascade,
+  recipient_id uuid references public.profiles(id) on delete cascade,
+  channel      text not null default 'post_new',
+  sent_at      timestamptz not null default now(),
+  unique(post_id, recipient_id, channel)
+);
+alter table public.email_outbox enable row level security;
+-- 仅 service role（Edge Function）读写；不建公开策略。
+
+-- 6) 取某帖「尚未发过邮件、开启邮件通知、未封禁」的关注者联系人（内部 join auth.users 取邮箱）
+create or replace function public.get_follower_contacts(p_post_id uuid)
+returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  v_author uuid;
+  v_uid    uuid := auth.uid();
+begin
+  select author_id into v_author from public.posts where id = p_post_id;
+  if v_author is null then raise exception '作品不存在'; end if;
+  if v_uid <> v_author and not public.is_admin() then
+    raise exception '无权获取该作品的通知联系人';
+  end if;
+  return coalesce((
+    select json_agg(json_build_object(
+      'id', pr.id,
+      'email', u.email,
+      'username', pr.username,
+      'nickname', pr.nickname
+    ))
+    from public.follows f
+    join public.profiles pr on pr.id = f.follower_id
+    join auth.users u on u.id = pr.id
+    where f.following_id = v_author
+      and f.follower_id <> v_author
+      and pr.notify_email = true
+      and u.email is not null and u.email <> ''
+      and not public.is_banned_now(pr.id)
+      and not exists (
+        select 1 from public.email_outbox ob
+        where ob.post_id = p_post_id and ob.recipient_id = pr.id and ob.channel = 'post_new'
+      )
+  ), '[]'::json);
+end $$;
+grant execute on function public.get_follower_contacts(uuid) to authenticated;
+
+-- 7) 修复账号注销：旧版 RPC 残留对不存在的 public.messages 的删除，重建为当前表清单
+create or replace function public.self_delete_account()
+returns void
+language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception '未登录，请先登录'; end if;
+  delete from public.comment_likes  where user_id = v_uid;
+  delete from public.notifications  where recipient_id = v_uid or actor_id = v_uid;
+  delete from public.reports        where reporter_id = v_uid;
+  delete from public.follows        where follower_id = v_uid or following_id = v_uid;
+  delete from public.favorites       where user_id = v_uid;
+  delete from public.likes          where user_id = v_uid;
+  delete from public.comments        where author_id = v_uid;
+  delete from public.posts           where author_id = v_uid;
+  delete from public.favorite_groups where owner_id = v_uid;
+  delete from public.profiles       where id = v_uid;
+  delete from auth.users            where id = v_uid;
+end $$;
+grant execute on function public.self_delete_account() to authenticated;
+
+-- 8) 安全加固：作品归属不可变。普通用户直接 REST PATCH 自己作品时不能夹带
+--    author_id 把作品挂到他人名下；管理员不受限。计数列（likes/views/...）由
+--    AFTER 触发器同步，这里只守卫归属，避免干扰点赞/浏览量计数。
+create or replace function public.guard_post_owner()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.is_admin() then return new; end if;
+  if new.author_id is distinct from old.author_id then
+    raise exception '不能变更作品归属';
+  end if;
+  return new;
+end $$;
+drop trigger if exists posts_guard_owner on public.posts;
+create trigger posts_guard_owner before update on public.posts
+  for each row execute function public.guard_post_owner();

@@ -667,6 +667,12 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 .gate-meta{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:12px;font-size:14px;font-weight:600;margin-bottom:22px}
 .gate-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 
+/* 首屏启动遮罩（判定维护/封禁前不露出正常内容） */
+#boot-gate{position:fixed;inset:0;z-index:400;background:var(--bg-0);display:flex;align-items:center;justify-content:center;transition:opacity .25s ease;opacity:1}
+#boot-gate.done{opacity:0;pointer-events:none}
+.boot-spinner{width:38px;height:38px;border-radius:50%;border:3px solid rgba(95,217,194,.18);border-top-color:var(--accent,#5fd9c2);animation:boot-rot .8s linear infinite}
+@keyframes boot-rot{to{transform:rotate(360deg)}}
+
 /* 封禁：暗红警示 */
 .gate-ban{background:radial-gradient(1200px 800px at 80% -10%,#3a1418 0%,transparent 55%),
   radial-gradient(1000px 700px at 10% 110%,#2a1620 0%,transparent 55%), var(--bg-0)}
@@ -810,6 +816,7 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .dl-preview-img img{max-width:100%;max-height:46vh;object-fit:contain;border-radius:16px}
 .dl-preview-img video{max-width:100%;max-height:46vh;border-radius:16px}
 /* Steam 个人资料主页模拟预览 */
+.sp-modal{width:min(400px,90vw)}
 .steam-profile{border-radius:16px;overflow:hidden;background:#141b26;border:1px solid var(--line-soft);margin-top:8px}
 .sp-head{display:flex;gap:14px;align-items:center;padding:18px 18px 12px}
 .sp-avatar{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:#2b3648 center/cover no-repeat;flex:none}
@@ -817,10 +824,19 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .sp-title{font-size:17px;font-weight:700;color:#fff;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .sp-name{color:#fff}
 .sp-level{font-size:12.5px;color:var(--muted);margin-top:4px}
-.sp-showcase{margin:4px 18px 16px;border-radius:12px;min-height:150px;background-size:cover;background-position:center;background-color:rgba(255,255,255,.04)}
+.sp-showcase{margin:4px 18px 16px;border-radius:12px;aspect-ratio:16/10;background-size:cover;background-position:center;background-color:rgba(255,255,255,.04);flex:none}
 .sp-stats{display:flex;gap:34px;padding:0 18px 18px}
 .sp-num{font-size:22px;font-weight:700;color:#fff}
 .sp-stat-label{font-size:12.5px;color:var(--muted);margin-top:2px}
+/* 预览本地编辑器（不落库） */
+.sp-editor{margin-top:14px;text-align:left}
+.sp-editor-hint{color:var(--muted);font-size:12.5px;margin-bottom:10px}
+.sp-editor .form-row{margin-bottom:10px}
+.sp-editor label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.sp-editor input{width:100%}
+.sp-picker{display:flex;gap:8px;flex-wrap:wrap;max-height:96px;overflow:auto;padding:2px}
+.sp-picker button{width:64px;height:48px;border-radius:8px;border:1px solid var(--line);background-size:cover;background-position:center;cursor:pointer;padding:0;overflow:hidden;flex:none}
+.sp-picker button.on{border-color:var(--accent,#5fd9c2);box-shadow:0 0 0 2px rgba(95,217,194,.35)}
 
 footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--line-soft)}
 
@@ -1059,6 +1075,11 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
 </div>
 <div class="grain"></div>
+
+<!-- 首屏启动遮罩：站点配置/会话判定完成前盖住主内容，避免维护/封禁时先闪现正常页面 -->
+<div id="boot-gate" aria-hidden="true">
+  <div class="boot-spinner"></div>
+</div>
 
 <!-- ===================== 导航 ===================== -->
 <nav>
@@ -1548,7 +1569,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 
 <!-- ===================== 主页效果预览（Steam 个人资料模拟） ===================== -->
 <div class="modal-mask" id="profile-preview-mask">
-  <div class="modal" style="width:min(720px,94vw)">
+  <div class="modal sp-modal">
     <button class="modal-close" data-close="profile-preview-mask">×</button>
     <h3>主页效果预览</h3>
     <div class="steam-profile" id="steam-profile">
@@ -1563,6 +1584,17 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="sp-stats">
         <div class="sp-stat"><div class="sp-num" id="sp-stat-posts">0</div><div class="sp-stat-label">提交作品数</div></div>
         <div class="sp-stat"><div class="sp-num" id="sp-stat-followers">0</div><div class="sp-stat-label">关注者数</div></div>
+      </div>
+    </div>
+    <div class="sp-editor">
+      <div class="sp-editor-hint">仅在本地预览调整，关闭后不会保存到你的主页。</div>
+      <div class="form-row">
+        <label>昵称预览</label>
+        <input id="sp-edit-name" type="text" maxlength="20" placeholder="预览用昵称">
+      </div>
+      <div class="form-row">
+        <label>选择展柜图</label>
+        <div class="sp-picker" id="sp-picker"></div>
       </div>
     </div>
     <div class="form-actions">
@@ -2243,6 +2275,21 @@ function getSb(){
   return sbPromise;
 }
 
+/* 发帖后通知 Edge Function 给开启邮件通知的关注者发邮件；失败静默，不阻塞主流程 */
+async function notifyFollowersByEmail(postId){
+  try{
+    const sb = await getSb();
+    const { data: sess } = await sb.auth.getSession();
+    const token = sess && sess.session ? sess.session.access_token : "";
+    if(!token) return;
+    await fetch(SUPABASE_URL + "/functions/v1/notify-followers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ post_id: postId })
+    });
+  }catch(e){ /* 邮件通知失败忽略 */ }
+}
+
 let pollTimer = null;
 let lastPostAt = 0, lastCommentAt = 0;
 let likeBusy = false, favBusy = false;
@@ -2292,6 +2339,12 @@ async function loadSiteConfig(){
   }catch(e){ /* 读不到沿用默认配置 */ }
   applyAccessGate();
 }
+function bootRelease(){
+  var b = el("boot-gate");
+  if(!b) return;
+  b.classList.add("done");
+  setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); }, 300);
+}
 function applyAccessGate(){
   var banGate = el("ban-gate"), maintGate = el("maint-gate");
   if(!banGate || !maintGate) return;
@@ -2313,6 +2366,7 @@ function applyAccessGate(){
   } else {
     banGate.classList.remove("open"); maintGate.classList.remove("open");
   }
+  bootRelease();
 }
 
 let sbProfilePromise = null;
@@ -3571,6 +3625,9 @@ el("dl-preview-confirm").addEventListener("click", function(){
   closeMask("dl-preview-mask");
 });
 el("sp-close").addEventListener("click", function(){ closeMask("profile-preview-mask"); });
+el("sp-edit-name").addEventListener("input", function(){
+  el("sp-name").textContent = this.value.trim() || "你的昵称";
+});
 el("lb-prev").addEventListener("click", function(e){ e.stopPropagation(); lbStep(-1); });
 el("lb-next").addEventListener("click", function(e){ e.stopPropagation(); lbStep(1); });
 lightbox.addEventListener("click", function(e){ if(e.target === lightbox) closeLightbox(); });
@@ -3956,6 +4013,7 @@ async function submitPublish(){
       /* 给关注者推送「新作品」站内通知；失败静默，不阻塞发帖 */
       if(newPost && newPost.id){
         getSb().then(function(sb){ return sb.rpc("notify_followers_new_post", { p_post_id: newPost.id }); }).catch(function(){});
+        notifyFollowersByEmail(newPost.id);
       }
     }
     closeMask("publish-mask");
@@ -4085,15 +4143,45 @@ function openDlPreview(p){
   el("dl-preview-title").textContent = p.title || "";
   el("dl-preview-mask").classList.add("open");
 }
+var spPicks = []; /* 预览可选展柜图（仅本地，不落库） */
+function setSpShowcase(url){
+  el("sp-showcase").style.backgroundImage = url ? 'url("' + escapeHtml(url) + '")' : "";
+  el("sp-picker").querySelectorAll("button").forEach(function(b){
+    b.classList.toggle("on", b.dataset.url === url);
+  });
+}
+function renderSpPicker(){
+  var box = el("sp-picker");
+  box.innerHTML = "";
+  spPicks.forEach(function(u){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.style.backgroundImage = 'url("' + escapeHtml(u) + '")';
+    b.dataset.url = u;
+    b.addEventListener("click", function(){ setSpShowcase(u); });
+    box.appendChild(b);
+  });
+}
 function openProfilePreview(p){
   var imgs = galleryImages(p);
-  var img = imgs[detailGalIdx] || p.cover || "";
   var me = sbProfile || null;
   var avatar = me && me.avatar ? me.avatar : "assets/logo.png?v=3";
   el("sp-avatar").style.backgroundImage = 'url("' + avatar + '")';
-  el("sp-name").textContent = (me && (me.nickname || me.username)) || "你的昵称";
+  var defaultName = (me && (me.nickname || me.username)) || "你的昵称";
+  el("sp-name").textContent = defaultName;
+  el("sp-edit-name").value = me ? (me.nickname || me.username) : "";
   el("sp-level").innerHTML = levelBadge(me ? (me.level || 0) : 0);
-  el("sp-showcase").style.backgroundImage = img ? 'url("' + img + '")' : "";
+  /* 可选展柜图：当前作品图集优先，再补自己其他作品封面；去重 */
+  spPicks = [];
+  imgs.forEach(function(u){ if(u && spPicks.indexOf(u) < 0) spPicks.push(u); });
+  if(me){
+    posts.forEach(function(x){
+      if(String(x.author_id) === String(me.id) && x.cover && spPicks.indexOf(x.cover) < 0) spPicks.push(x.cover);
+    });
+  }
+  var cur = imgs[detailGalIdx] || p.cover || spPicks[0] || "";
+  renderSpPicker();
+  setSpShowcase(cur);
   var myPosts = me ? posts.filter(function(x){ return String(x.author_id) === String(me.id); }).length : 0;
   el("sp-stat-posts").textContent = myPosts;
   el("sp-stat-followers").textContent = (followCount && followCount.followers) || 0;
@@ -5583,7 +5671,11 @@ if(SB_ENABLED){
     return sbEnsureProfile();
   })
     .catch(function(){ /* CDN/后端不可达时由 loadPosts 独立降级，这里静默避免未捕获拒绝 */ });
+} else {
+  bootRelease();
 }
+/* 兜底：后端不可达或判定卡住时撤下启动遮罩，避免长白屏；门控层仍按其独立判定 */
+setTimeout(bootRelease, 3500);
 loadPosts().then(function(){
   renderAll();
   if(pendingPostId){

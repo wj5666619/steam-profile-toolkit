@@ -550,7 +550,7 @@ class TemplateEditor(AuthorTools, QWidget):
         body.setCollapsible(0, True)
         self.imported = False
         left = self.editor_left = QWidget()
-        left.setMinimumWidth(210)
+        left.setMinimumWidth(180)
         left.setMaximumWidth(320)
         col = QVBoxLayout(left)
         col.setContentsMargins(0, 0, 0, 0)
@@ -656,7 +656,7 @@ class TemplateEditor(AuthorTools, QWidget):
         body.setCollapsible(2, False)
         body.setStretchFactor(2, 1)
         panel = self.editor_right = QWidget()
-        panel.setMinimumWidth(280)
+        panel.setMinimumWidth(250)
         panel.setMaximumWidth(420)
         right = QVBoxLayout(panel)
         right.setContentsMargins(0, 0, 0, 0)

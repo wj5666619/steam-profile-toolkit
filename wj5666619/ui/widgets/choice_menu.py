@@ -25,6 +25,7 @@ class ChoiceMenu(QWidget):
         outer.addWidget(self.scroll)
 
         page = QWidget()
+        self.menu_page = page
         self.column = QVBoxLayout(page)
         self.column.setContentsMargins(36, 24, 36, 24)
         self.column.setSpacing(10)
@@ -82,7 +83,7 @@ class ChoiceMenu(QWidget):
     def add_choice(self, title, description, action):
         card = QWidget()
         card.setObjectName("choiceCard")
-        card.setParent(self.grid.parentWidget())
+        card.setParent(self.menu_page)
         card.setStyleSheet(
             "QWidget#choiceCard { background:#1b2838; border:1px solid #365264; "
             "border-radius:12px; }"

@@ -148,6 +148,8 @@ QMainWindow, QDialog {
 }
 QLabel { background: transparent; color: %(text)s; }
 QLabel[danger="true"] { color: %(danger)s; }
+QFrame[role="navshell"] { background: %(faint)s; border: 1px solid %(edge)s; border-radius: 14px; }
+QLabel[role="navcaption"] { color: %(muted)s; font-size: 8pt; font-weight: 600; padding-left: 5px; }
 QFrame { border: none; }
 
 /* ---- 卡片：圆角 + 毛玻璃填充 + 顶部高光 + 药丸标题 ---- */

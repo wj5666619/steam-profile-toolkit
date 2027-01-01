@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QProgressBar
 from PySide6.QtWidgets import QPushButton
 from PySide6.QtWidgets import QStackedWidget
 from PySide6.QtWidgets import QSplitter
+from PySide6.QtWidgets import QSplitter
 from PySide6.QtWidgets import QTextEdit
 from PySide6.QtWidgets import QVBoxLayout
 from PySide6.QtWidgets import QWidget
@@ -274,17 +275,22 @@ class UploadPageMixin:
         topbar.addStretch()
         wl.addLayout(topbar)
 
-        main_row = QHBoxLayout()
+        main_row = QSplitter(Qt.Horizontal)
+        main_row.setChildrenCollapsible(False)
         left_g = QGroupBox("待上传文件")
         lv = QVBoxLayout(left_g)
         lv.setContentsMargins(6, 6, 6, 6)
 
         # 拖放提示（窗口本身 acceptDrops，这里只是视觉说明）
         drop_hint = QLabel("把已切好的 GIF / 图片拖进窗口，或点下方按钮选择（可多选）")
-        drop_hint.setStyleSheet("color:#8fa8bd; font-size:9pt; padding:4px;")
+        drop_hint.setStyleSheet("color:#8fa8bd; font-size:9pt; padding:8px;")
+        drop_hint.setProperty("role", "dropzone")
+        drop_hint.setAlignment(Qt.AlignCenter)
         lv.addWidget(drop_hint)
 
         self.upload_list = QListWidget()
+        self.upload_list.setAlternatingRowColors(True)
+        self.upload_list.setObjectName("uploadQueue")
         self.upload_list.setStyleSheet(
             "QListWidget { background:#0d1117; color:#c9d1d9; "
             "font-family:Consolas; font-size:9pt; border:1px solid #365264; border-radius:4px; }")
@@ -301,12 +307,14 @@ class UploadPageMixin:
             list_btn_row.addWidget(b)
         lv.addLayout(list_btn_row)
         self.upload_count = QLabel("共 0 个文件")
+        self.upload_count.setProperty("role", "status")
         self.upload_count.setStyleSheet("color:#666; font-size:9pt;")
         lv.addWidget(self.upload_count)
-        main_row.addWidget(left_g, 1)
+        main_row.addWidget(left_g)
 
         right_g = QGroupBox("上传设置")
-        right_g.setFixedWidth(300)
+        right_g.setMinimumWidth(260)
+        right_g.setMaximumWidth(400)
         rv = QVBoxLayout(right_g)
 
         self.upload_prefix_label = QLabel("标题前缀")
@@ -338,8 +346,11 @@ class UploadPageMixin:
         self.btn_upload_cancel.setEnabled(False)
         self.btn_upload_cancel.clicked.connect(self.cancel_upload)
         rv.addWidget(self.btn_upload_cancel)
-        main_row.addWidget(right_g, 0)
-        wl.addLayout(main_row, 1)
+        main_row.addWidget(right_g)
+        main_row.setStretchFactor(0, 7)
+        main_row.setStretchFactor(1, 3)
+        main_row.setSizes([680, 300])
+        wl.addWidget(main_row, 1)
 
         self.upload_log = QTextEdit()
         self.upload_log.setReadOnly(True)
@@ -349,6 +360,7 @@ class UploadPageMixin:
         log_g = QGroupBox("运行日志")
         log_l = QVBoxLayout(log_g)
         log_l.addWidget(self.upload_log)
+        log_g.setMaximumHeight(160)
         wl.addWidget(log_g)
 
         self.upload_substack.addWidget(work)

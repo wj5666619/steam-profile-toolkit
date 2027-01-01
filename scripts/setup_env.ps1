@@ -17,5 +17,5 @@ Write-Host "[2/2] 安装运行依赖 ..."
 & $py -m pip install --upgrade pip
 & $py -m pip install -r (Join-Path $root "requirements.txt")
 
-Write-Host "完成。可双击「启动.bat」或运行："
-Write-Host "  .venv\Scripts\python.exe wj5666619_app.py"
+Write-Host "完成。在项目根目录运行："
+Write-Host "  .venv\Scripts\python.exe -m wj5666619.app.main"

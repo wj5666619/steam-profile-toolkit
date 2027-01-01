@@ -20,7 +20,7 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ENTRY = os.path.join(ROOT, "wj5666619_app.py")
+ENTRY = os.path.join(ROOT, "wj5666619", "app", "main.py")
 ICON = os.path.join(ROOT, "data", "resource", "app.ico")
 QM = os.path.join(ROOT, "data", "resource", "qtbase_zh_CN.qm")
 OUT = os.path.join(ROOT, "dist", "nuitka")

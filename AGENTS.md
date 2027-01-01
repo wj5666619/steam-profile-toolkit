@@ -90,7 +90,7 @@ app → ui (theme) → jobs → services → updater / media (geometry → image
 | 改内置扩展（GIF Uploader） | `data/resource/extension/steam-gif-uploader/`，查找逻辑在 `_find_chat_extension_dir()` |
 | 改设置窗口 | `ui/dialogs/settings.py` |
 | 改崩溃日志、`--selftest*` | `common/log.py`、`app/diagnostics.py`、`app/main.py` |
-| 改打包 hiddenimports / datas / excludes | `wj5666619.spec` |
+| 改打包入口 / 排除模块 / 内置资源 | `scripts/build_nuitka.py`（Nuitka 路线）；PyInstaller spec 不在仓库 |
 
 **打包时两条反向操作，别搞混**：`selenium.webdriver`、`websocket-client` 是动态 import，要进 `hiddenimports`；
 `imageio_ffmpeg` 相反，必须进 `excludes` —— 它自带一份 100MB 的 ffmpeg，打进去会让 exe 从 67MB 变成 167MB，
@@ -130,6 +130,6 @@ app → ui (theme) → jobs → services → updater / media (geometry → image
 
 ## 打包
 
-- 主程序固定使用 PyInstaller onefile。运行 `python -m PyInstaller wj5666619.spec --noconfirm --clean`，产物为 dist/SteamCanvas.exe。
+- 打包入口为 `wj5666619/app/main.py`（源码态 `python -m wj5666619.app.main` 直跑）。Nuitka 路线：`python scripts/build_nuitka.py`，产物 dist/nuitka/SteamCanvas.exe；PyInstaller spec 不在仓库。
 - 安装包使用 installer/wj5666619.iss，从 dist/SteamCanvas.exe 取主程序。
-- 本地构建：PyInstaller 出主程序后跑 `python scripts/build_release.py` 组装发布目录，便携包走 `build_portable.py`，上传 Release 用 `scripts/release_upload.ps1`。
+- 本地构建：`build_release.py` 组装发布目录，便携包走 `build_portable.py`，上传 Release 用 `scripts/release_upload.ps1`。

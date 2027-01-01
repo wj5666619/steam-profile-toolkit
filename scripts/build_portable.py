@@ -1,7 +1,6 @@
 """组装 Release 产物：裸 exe 改名 + 便携 zip + version.json 清单。
 
-前置：先跑 `python -m PyInstaller wj5666619.spec --noconfirm --clean`
-      与 `python scripts/build_release.py`，产出 `dist/release/<APP_EXE_NAME>/`。
+前置：先完成主程序编译并跑 `python scripts/build_release.py`，产出 `dist/release/<APP_EXE_NAME>/`。
 
 本脚本不打包、不发网，只做产物落地与清单生成：
   - 裸 exe（自动更新下载物）：`dist/SteamCanvas-<ver>.exe`

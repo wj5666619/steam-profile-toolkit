@@ -1,7 +1,7 @@
 """进程入口。
 
 不负责：不含界面与业务。
-调用方：wj5666619_app.py"""
+调用方：`python -m wj5666619.app.main`（模块直跑）。"""
 
 import os
 import sys
@@ -139,3 +139,7 @@ def main():
     QTimer.singleShot(0,bridge.process)
     apply_theme(app, load_theme_pref())   # 恢复上次选的主题（默认主题不改动任何样式）
     sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)

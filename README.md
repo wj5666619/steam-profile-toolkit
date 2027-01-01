@@ -33,10 +33,10 @@
 powershell -ExecutionPolicy Bypass -File scripts\setup_env.ps1
 ```
 
-然后双击 `启动.bat`，或在项目根目录执行：
+完成后在项目根目录执行：
 
 ```powershell
-.venv\Scripts\python.exe wj5666619_app.py
+.venv\Scripts\python.exe -m wj5666619.app.main
 ```
 
 **方式二：手动建环境**
@@ -44,7 +44,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup_env.ps1
 ```powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe wj5666619_app.py
+.venv\Scripts\python.exe -m wj5666619.app.main
 ```
 
 ### 外置大资产
@@ -59,19 +59,14 @@ python -m venv .venv
 ## 自检
 
 ```powershell
-python wj5666619_app.py --selftest-env    # 环境 / 路径 / ffmpeg / 模型 / 浏览器，毫秒级、不联网
-python wj5666619_app.py --selftest-net    # 追加代理与三个素材站点连通性
-python wj5666619_app.py --selftest        # 追加 Selenium 驱动与扩展加载检查（较慢）
+python -m wj5666619.app.main --selftest-env    # 环境 / 路径 / ffmpeg / 模型 / 浏览器，毫秒级、不联网
+python -m wj5666619.app.main --selftest-net    # 追加代理与三个素材站点连通性
+python -m wj5666619.app.main --selftest        # 追加 Selenium 驱动与扩展加载检查（较慢）
 ```
 
 ## 打包
 
-```powershell
-.venv\Scripts\python.exe -m pip install -r requirements-build.txt
-.venv\Scripts\python.exe -m PyInstaller wj5666619.spec --noconfirm --clean
-```
-
-安装包使用 `installer/wj5666619.iss`（Inno Setup 6），从 `dist/` 取主程序。
+公开版以 [Release](https://github.com/wj5666619/steam-profile-toolkit/releases) 提供的安装包 / 便携包为准；PyInstaller 打包配置不在本仓库。安装包脚本使用 `installer/wj5666619.iss`（Inno Setup 6），从 `dist/` 取主程序。
 
 ## 已知边界
 

@@ -11,6 +11,6 @@ py = root & "\.venv\Scripts\python.exe"
 If Not fso.FileExists(py) Then py = "python"
 
 sh.CurrentDirectory = root
-cmd = """" & py & """ """ & root & "\wj5666619_app.py"""
+cmd = """" & py & """ -m wj5666619.app.main"""
 ' 0 = hidden window, False = do not wait for the GUI to exit.
 sh.Run cmd, 0, False

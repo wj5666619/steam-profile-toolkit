@@ -60,9 +60,8 @@ def app_root_dir():
     here = os.path.dirname(os.path.abspath(__file__))
     cur = here
     for _ in range(6):
-        if os.path.isdir(os.path.join(cur, "wj5666619")) and (
-                os.path.exists(os.path.join(cur, "wj5666619_app.py"))
-                or os.path.exists(os.path.join(cur, "wj5666619.spec"))):
+        if os.path.isdir(os.path.join(cur, "wj5666619")) and os.path.exists(
+                os.path.join(cur, "wj5666619", "app", "main.py")):
             return cur
         parent = os.path.dirname(cur)
         if parent == cur:

@@ -8,9 +8,7 @@
 离发版已经过去很久，排查成本高。这里把"必须同级的文件"校验一遍，让问题在
 发版机上暴露。
 
-用法：
-    python -m PyInstaller wj5666619.spec --noconfirm --clean
-    python scripts/build_release.py
+用法：先完成主程序编译，再跑 `python scripts/build_release.py`。
 """
 
 import os

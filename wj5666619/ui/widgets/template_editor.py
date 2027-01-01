@@ -68,6 +68,7 @@ from wj5666619.media.image.animation import is_particle, loop_document
 from .mask_editor import MaskEditor
 from .crop_editor import CropDialog
 from .effect_panel import EffectPanel
+from wj5666619.common import shortcuts
 from wj5666619.common.edition import AUTHOR
 if AUTHOR:
     from .author_tools import AuthorTools
@@ -462,13 +463,15 @@ def blank_document(kind, height=None):
 
 
 class TemplateEditor(AuthorTools, QWidget):
-    def __init__(self, back, cutout, kind=GUIDE, open_kind=None):
+    def __init__(self, back, cutout, kind=GUIDE, open_kind=None, draft_key=None):
         super().__init__()
         self.setAcceptDrops(True)
         self.setFocusPolicy(Qt.StrongFocus)
         self.cutout = cutout
         # 本编辑器固定服务的展柜类型（由作图坊入口决定，不再有下拉选择）
         self.fixed_kind = kind if kind in KINDS else GUIDE
+        # 草稿隔离键：单实例下等于展柜类型；多工程时每个工程用独立 id，避免互相覆盖草稿。
+        self.draft_key = draft_key or self.fixed_kind
         # 回调 open_kind(kind, doc, assets)：切换到其它展柜的编辑器并载入模板
         self.open_kind = open_kind
         self.mask_target = False
@@ -490,6 +493,11 @@ class TemplateEditor(AuthorTools, QWidget):
         self._crop_originals = {}
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
+        # 自动保存：空闲且有未保存改动时，周期性把草稿落盘，崩溃 / 断电不丢稿。
+        self.autosave_timer = QTimer(self)
+        self.autosave_timer.setInterval(30000)
+        self.autosave_timer.timeout.connect(self._autosave_draft)
+        self.autosave_timer.start()
         self.library = Path(template_store_dir())
         self.legacy_library = (
             Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
@@ -599,9 +607,8 @@ class TemplateEditor(AuthorTools, QWidget):
         self.info = QLabel()
         center.addLayout(row(self.info, None, self.home))
         self.canvas = Canvas(self)
-        self._zoom_reset = QShortcut(QKeySequence("Ctrl+0"), self)
-        self._zoom_reset.setContext(Qt.ApplicationShortcut)
-        self._zoom_reset.activated.connect(self.reset_view_zoom)
+        self._zoom_reset = None
+        self._bind_zoom_reset_shortcut()
         self.pick_on_canvas = QPushButton("＋  选择你的素材",self.canvas)
         self.pick_on_canvas.setStyleSheet("QPushButton{background:#153957;color:#e0f7ff;border:1px solid #77cbf8;border-radius:9px;font-weight:bold;} QPushButton:hover{background:#206da2;}")
         self.pick_on_canvas.setFixedSize(164,42)
@@ -1618,8 +1625,20 @@ class TemplateEditor(AuthorTools, QWidget):
             return
         self.fields["locked"].setChecked(not self.current["locked"])
 
+    def _bind_zoom_reset_shortcut(self):
+        old = getattr(self, "_zoom_reset", None)
+        if old is not None:
+            old.deleteLater()
+        self._zoom_reset = QShortcut(QKeySequence(shortcuts.sequence("zoom_reset")), self)
+        self._zoom_reset.setContext(Qt.ApplicationShortcut)
+        self._zoom_reset.activated.connect(self.reset_view_zoom)
+
+    def apply_shortcuts(self):
+        """改绑后重建本编辑器快捷键（缓存单实例，由外壳统一调用）。"""
+        self._bind_zoom_reset_shortcut()
+
     def reset_view_zoom(self):
-        """Ctrl+0：画布视图缩放回到 100%。"""
+        """画布视图缩放回到 100%。"""
         self.canvas.view_zoom = 1.0
         self.canvas.update()
 
@@ -2085,10 +2104,15 @@ class TemplateEditor(AuthorTools, QWidget):
         self.list_presets()
 
     def draft_path(self):
-        return template_draft_path(self.fixed_kind)
+        return template_draft_path(self.draft_key)
 
     def has_draft(self):
         return os.path.isfile(self.draft_path())
+
+    def _autosave_draft(self):
+        """周期自动落草稿：仅在有未保存改动且空闲、无后台任务时执行。"""
+        if self.dirty and not self.busy and not self.job:
+            self.save_draft()
 
     def save_draft(self):
         """把当前未保存的文档静默落盘为本地草稿；空文档或失败不打扰用户。"""

@@ -32,6 +32,7 @@ from PySide6.QtWidgets import QWidget
 
 from wj5666619.common import runtime
 from wj5666619.common import i18n
+from wj5666619.common import shortcuts
 from wj5666619.common.formats import ALL_EXTS
 from wj5666619.common.formats import GIF_INPUT_EXTS
 from wj5666619.common.formats import QUINT_INPUT_EXTS
@@ -104,7 +105,7 @@ class ShellMixin:
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(APP_TITLE + ("  ·  作者版" if AUTHOR else ""))
+        self.setWindowTitle(APP_TITLE + ("  ·  作者版" if AUTHOR else "") + " [*]")
         self.setWindowIcon(self._window_icon())
         self.resize(1220, 830)
         self.setMinimumSize(900, 620)
@@ -145,6 +146,11 @@ class ShellMixin:
         self._guide_fast_timer = QTimer(self)
         self._guide_fast_timer.setSingleShot(True)
         self._guide_fast_timer.timeout.connect(self._preview_guide_fast_now)
+        # 周期性把作图坊未保存改动同步到窗口标题的 * 标记（Qt [*] 占位）。
+        self._dirty_sync_timer = QTimer(self)
+        self._dirty_sync_timer.setInterval(2000)
+        self._dirty_sync_timer.timeout.connect(self._sync_modified_title)
+        self._dirty_sync_timer.start()
 
         self._build_ui()
         self.preview.stickersChanged.connect(self._on_stickers_changed)
@@ -425,30 +431,9 @@ class ShellMixin:
         self.stack.addWidget(self.community_page)
         root.addWidget(self.stack, 1)
 
-        # Ctrl+1…7 快速切换顶部模块（与 tab 顺序一致）；复用按钮既有点击接线。
-        self._tab_shortcuts = []
-        tab_buttons = (
-            self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab, self.btn_fetch_tab,
-            self.btn_upload_tab, self.btn_studio_tab, self.btn_community_tab,
-        )
-        for idx, btn in enumerate(tab_buttons, start=1):
-            sc = QShortcut(QKeySequence(f"Ctrl+{idx}"), self)
-            sc.setContext(Qt.ApplicationShortcut)
-            sc.activated.connect(btn.click)
-            self._tab_shortcuts.append(sc)
-
-        # Esc：取消当前页正在运行的作业（各页自带 cancel_* 方法；壳只做转发，不摸控件）。
-        esc = QShortcut(QKeySequence(Qt.Key_Escape), self)
-        esc.setContext(Qt.ApplicationShortcut)
-        esc.activated.connect(self._cancel_current)
-        self._esc_shortcut = esc
-
-        # Ctrl+K：打开全局命令面板，搜索并跳转模块 / 工具 / 设置。
+        # Ctrl+1…7 模块切换、Esc 取消作业、Ctrl+K 命令面板；快捷键走 common.shortcuts 映射表，可在设置里改绑。
         self._palette = None
-        palette_sc = QShortcut(QKeySequence("Ctrl+K"), self)
-        palette_sc.setContext(Qt.ApplicationShortcut)
-        palette_sc.activated.connect(self._open_command_palette)
-        self._palette_shortcut = palette_sc
+        self._bind_shortcuts()
 
         # 所有输出目录统一默认到「桌面/艺术作品」，启动时自动建好该文件夹。
         default_out = default_output_dir()
@@ -482,6 +467,47 @@ class ShellMixin:
         self.settings_dialog.show()
         self.settings_dialog.raise_()
         self.settings_dialog.activateWindow()
+
+    def _bind_shortcuts(self):
+        """按快捷键映射表重建全局快捷键；设置里改绑后调用本方法即时生效。"""
+        for old in getattr(self, "_tab_shortcuts", []):
+            old.deleteLater()
+        for attr in ("_esc_shortcut", "_palette_shortcut"):
+            old = getattr(self, attr, None)
+            if old is not None:
+                old.deleteLater()
+        self._tab_shortcuts = []
+
+        tab_buttons = (
+            self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab, self.btn_fetch_tab,
+            self.btn_upload_tab, self.btn_studio_tab, self.btn_community_tab,
+        )
+        for idx, btn in enumerate(tab_buttons, start=1):
+            seq = QKeySequence(shortcuts.sequence(f"nav_tab_{idx}"))
+            sc = QShortcut(seq, self)
+            sc.setContext(Qt.ApplicationShortcut)
+            sc.activated.connect(btn.click)
+            self._tab_shortcuts.append(sc)
+
+        esc = QShortcut(QKeySequence(shortcuts.sequence("cancel_job")), self)
+        esc.setContext(Qt.ApplicationShortcut)
+        esc.activated.connect(self._cancel_current)
+        self._esc_shortcut = esc
+
+        palette_sc = QShortcut(QKeySequence(shortcuts.sequence("command_palette")), self)
+        palette_sc.setContext(Qt.ApplicationShortcut)
+        palette_sc.activated.connect(self._open_command_palette)
+        self._palette_shortcut = palette_sc
+
+    def reload_shortcuts(self):
+        """改绑后即时重建全局快捷键，并刷新已存在的编辑器 / 抠图页快捷键。"""
+        self._bind_shortcuts()
+        for editor in self._all_editors():
+            if hasattr(editor, "apply_shortcuts"):
+                editor.apply_shortcuts()
+        cut = getattr(self, "cutout_page", None)
+        if cut is not None and hasattr(cut, "apply_shortcuts"):
+            cut.apply_shortcuts()
 
     def _open_command_palette(self):
         """懒构建命令面板；命令表复用既有跳转方法，不在面板内重复业务逻辑。"""
@@ -579,6 +605,18 @@ class ShellMixin:
             self._community_ensure_loaded()
         self._sync_studio_preview()
 
+    def _all_editors(self):
+        """遍历全部模板工程编辑器；兼容仅挂 editors dict 的测试桩。"""
+        fn = getattr(self, "all_editors", None)
+        if callable(fn):
+            return fn()
+        return list(getattr(self, "editors", {}).values())
+
+    def _sync_modified_title(self):
+        """任一作图坊编辑器有未保存改动时，窗口标题显示 * 标记。"""
+        editors = self._all_editors()
+        self.setWindowModified(any(getattr(e, "dirty", False) for e in editors))
+
     def closeEvent(self, event):
         manager = getattr(self, "workshop_manager_job", None)
         if manager is not None and manager.isRunning():
@@ -586,7 +624,7 @@ class ShellMixin:
             QMessageBox.information(self, "Steam 作品管理", "请先在浏览器结束作品管理，再退出 SteamCanvas。")
             event.ignore()
             return
-        editors = list(self.editors.values())
+        editors = self._all_editors()
         if any(editor.dirty or editor.job for editor in editors):
             from PySide6.QtWidgets import QMessageBox
             if QMessageBox.question(self, "退出 SteamCanvas", "作图坊有未保存的编辑或运行中的任务，确认退出？") != QMessageBox.Yes:

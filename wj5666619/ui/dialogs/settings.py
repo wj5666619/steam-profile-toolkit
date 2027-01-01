@@ -8,8 +8,10 @@ import sys
 
 from PySide6.QtCore import QUrl
 from PySide6.QtCore import Qt
+from PySide6.QtCore import Signal
 from PySide6.QtGui import QCursor
 from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QKeySequence
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWidgets import QCheckBox
@@ -26,12 +28,14 @@ from PySide6.QtWidgets import QListWidgetItem
 from PySide6.QtWidgets import QMessageBox
 from PySide6.QtWidgets import QProgressBar
 from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QScrollArea
 from PySide6.QtWidgets import QStackedWidget
 from PySide6.QtWidgets import QTextEdit
 from PySide6.QtWidgets import QVBoxLayout
 from PySide6.QtWidgets import QWidget
 
 from wj5666619.common import autostart
+from wj5666619.common import shortcuts
 from wj5666619.common import export_history
 from wj5666619.common import i18n
 from wj5666619.common import runtime
@@ -56,6 +60,57 @@ from wj5666619.updater.script import launch_installer
 from wj5666619.updater.script import launch_updater
 from wj5666619.version import APP_VERSION
 from wj5666619.version import version_newer
+
+
+class _ShortcutCapture(QPushButton):
+    """点击后捕获下一个按键组合，发出序列化后的快捷键字符串。"""
+
+    captured = Signal(str)
+
+    def __init__(self, action_id, current, parent=None):
+        super().__init__(parent)
+        self.action_id = action_id
+        self._recording = False
+        self.setFixedWidth(128)
+        self.setCursor(Qt.PointingHandCursor)
+        self.set_sequence(current)
+        self.clicked.connect(self._begin_capture)
+
+    def set_sequence(self, seq_str):
+        self.setText(seq_str or "未设置")
+
+    def _begin_capture(self):
+        self._recording = True
+        self.setText("请按按键…")
+        self.setFocus()
+        self.grabKeyboard()
+
+    def keyPressEvent(self, event):
+        if not self._recording:
+            super().keyPressEvent(event)
+            return
+        key = event.key()
+        if key in (Qt.Key_Control, Qt.Key_Shift, Qt.Key_Alt, Qt.Key_Meta):
+            return  # 单独按修饰键，等待组合键
+        if key == Qt.Key_Escape:
+            self._cancel()
+            event.accept()
+            return
+        seq = QKeySequence(event.modifiers() | key)
+        self._recording = False
+        self.releaseKeyboard()
+        self.captured.emit(seq.toString(QKeySequence.PortableText))
+        event.accept()
+
+    def _cancel(self):
+        self._recording = False
+        self.releaseKeyboard()
+        self.set_sequence(shortcuts.sequence(self.action_id))
+
+    def focusOutEvent(self, event):
+        if self._recording:
+            self._cancel()
+        super().focusOutEvent(event)
 
 
 
@@ -93,7 +148,7 @@ class SettingsDialog(QDialog):
         self.nav = QListWidget()
         self.nav.setObjectName("navList")
         self._nav_keys = ["set.theme", "set.prefs", "set.history",
-                          "set.account", "set.about", "set.update"]
+                          "set.account", "set.shortcuts", "set.about", "set.update"]
         self.nav.addItems([i18n.t(k) for k in self._nav_keys])
         self.nav.currentRowChanged.connect(self._select_page)
         nav_lay.addWidget(self.nav)
@@ -106,6 +161,7 @@ class SettingsDialog(QDialog):
         self.pages.addWidget(self._build_prefs_page())
         self.pages.addWidget(self._build_history_page())
         self.pages.addWidget(self._build_account_page())
+        self.pages.addWidget(self._build_shortcuts_page())
         self.pages.addWidget(self._build_about_page())
         self.pages.addWidget(self._build_update_page())
         right.addWidget(self.pages, 1)
@@ -364,6 +420,101 @@ class SettingsDialog(QDialog):
             self._refresh_history()
 
     # ------------------------------------------------------------ 关于页 ----
+    # ---------------------------------------------------------- 快捷键页 ----
+    def _build_shortcuts_page(self):
+        page = QWidget()
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(10, 16, 10, 10)
+
+        title = QLabel(i18n.t("set.shortcuts"))
+        title.setStyleSheet("font-size:16pt; font-weight:bold;")
+        outer.addWidget(title)
+        desc = QLabel("点击右侧按钮后按下新的按键组合即可改绑，Esc 取消；鼠标手势无需按键，直接在预览区操作。")
+        desc.setWordWrap(True)
+        desc.setStyleSheet("color:#8fa8bd;")
+        outer.addWidget(desc)
+
+        top_row = QHBoxLayout()
+        top_row.addStretch(1)
+        self.btn_shortcuts_reset_all = QPushButton("全部恢复默认")
+        self.btn_shortcuts_reset_all.setFixedWidth(120)
+        self.btn_shortcuts_reset_all.clicked.connect(self._reset_all_shortcuts)
+        top_row.addWidget(self.btn_shortcuts_reset_all)
+        outer.addLayout(top_row)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.NoFrame)
+        body = QWidget()
+        grid = QGridLayout(body)
+        grid.setHorizontalSpacing(16)
+        grid.setVerticalSpacing(8)
+        grid.setColumnStretch(0, 1)
+        self._shortcut_rows = {}
+        row = 0
+        current_group = None
+        for entry in shortcuts.entries():
+            if entry["group"] != current_group:
+                current_group = entry["group"]
+                head = QLabel(current_group)
+                head.setStyleSheet("color:#66a3d2; font-weight:bold; font-size:10pt;")
+                grid.addWidget(head, row, 0, 1, 3)
+                row += 1
+            act_lab = QLabel(entry["label"])
+            act_lab.setStyleSheet("color:#c9d1d9; font-size:10pt;")
+            capture = _ShortcutCapture(entry["id"], entry["current"])
+            capture.captured.connect(
+                lambda seq, aid=entry["id"], btn=capture: self._on_shortcut_captured(aid, seq, btn))
+            reset_btn = QPushButton("重置")
+            reset_btn.setFixedWidth(64)
+            reset_btn.setEnabled(entry["overridden"])
+            reset_btn.clicked.connect(
+                lambda _, aid=entry["id"], c=capture, r=reset_btn: self._reset_shortcut(aid, c, r))
+            grid.addWidget(act_lab, row, 0)
+            grid.addWidget(capture, row, 1)
+            grid.addWidget(reset_btn, row, 2)
+            self._shortcut_rows[entry["id"]] = {"capture": capture, "reset": reset_btn}
+            row += 1
+        scroll.setWidget(body)
+        outer.addWidget(scroll, 1)
+        return page
+
+    def _on_shortcut_captured(self, action_id, seq, capture):
+        dup = shortcuts.duplicate_of(seq, exclude_id=action_id)
+        if dup:
+            QMessageBox.warning(
+                self, "快捷键冲突",
+                f"该组合已被「{shortcuts.DEFAULTS[dup][2]}」占用，请换一个。")
+            capture.set_sequence(shortcuts.sequence(action_id))
+            return
+        # 序列化别名（如 Del / Delete）与默认等价时，视为未覆盖，避免误标。
+        if QKeySequence(seq) == QKeySequence(shortcuts.default_of(action_id)):
+            shortcuts.clear_override(action_id)
+        else:
+            shortcuts.set_override(action_id, seq)
+        capture.set_sequence(shortcuts.sequence(action_id))
+        self._shortcut_rows[action_id]["reset"].setEnabled(not shortcuts.is_default(action_id))
+        self._apply_shortcuts_to_shell()
+
+    def _reset_shortcut(self, action_id, capture, reset_btn):
+        shortcuts.clear_override(action_id)
+        capture.set_sequence(shortcuts.sequence(action_id))
+        reset_btn.setEnabled(False)
+        self._apply_shortcuts_to_shell()
+
+    def _reset_all_shortcuts(self):
+        shortcuts.reset_all()
+        for entry in shortcuts.entries():
+            row = self._shortcut_rows[entry["id"]]
+            row["capture"].set_sequence(entry["default"])
+            row["reset"].setEnabled(False)
+        self._apply_shortcuts_to_shell()
+
+    def _apply_shortcuts_to_shell(self):
+        shell = self.parent()
+        if shell is not None and hasattr(shell, "reload_shortcuts"):
+            shell.reload_shortcuts()
+
     def _build_about_page(self):
         page = QWidget()
         lay = QVBoxLayout(page)

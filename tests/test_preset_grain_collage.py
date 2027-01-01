@@ -30,6 +30,15 @@ class PresetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             preset_crop(_solid(32, 32), "nope")
 
+    def test_showcase_presets_align_with_geometry(self):
+        from wj5666619.media.geometry import SHOWCASE_PRESETS
+        self.assertEqual(
+            preset_size("featured"),
+            (SHOWCASE_PRESETS["single"]["w"], SHOWCASE_PRESETS["single"]["h"]))
+        self.assertEqual(
+            preset_size("screenshot"),
+            (SHOWCASE_PRESETS["screenshot"]["w"], SHOWCASE_PRESETS["screenshot"]["h"]))
+
 
 class GrainTests(unittest.TestCase):
     def test_zero_amount_keeps_pixels(self):

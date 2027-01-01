@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 
+from wj5666619.common import shortcuts
 from wj5666619.common.net import describe
 from wj5666619.common.paths import unique_path
 from wj5666619.jobs.cutout_job import CutoutJob
@@ -363,20 +364,19 @@ class CutoutPage(QWidget):
         selection_row = QHBoxLayout()
         controls.addLayout(selection_row)
         self.selection_buttons = []
-        for title, shortcut, action in (
-            ("反选", "Ctrl+Shift+I", self.invert_selection),
-            ("取消", "Ctrl+D", self.cancel_selection),
-            ("删除选区", "Delete", self.delete_selection),
+        for action_id, title, action in (
+            ("invert_selection", "反选", self.invert_selection),
+            ("cancel_selection", "取消", self.cancel_selection),
+            ("delete_selection", "删除选区", self.delete_selection),
         ):
             button = self.button(selection_row, title, action)
-            button.setShortcut(shortcut)
-            button.setToolTip(f"{title}（{shortcut}）")
+            button.setProperty("shortcut_action", action_id)
             self.selection_buttons.append(button)
         actions = QHBoxLayout()
         controls.addLayout(actions)
         self.button(actions, "适应", self.canvas.fit)
         self.undo_button = self.button(actions, "撤销", self.undo)
-        self.undo_button.setShortcut("Ctrl+Z")
+        self.apply_shortcuts()
         self.button(actions, "还原", self.reset)
         self.button(controls, "上传贴图…", lambda: self.choose(sticker=True))
         controls.addWidget(QLabel("图层 · 拖动排序，最上方置顶"))
@@ -595,6 +595,15 @@ class CutoutPage(QWidget):
         self.remember()
         self.active.mask = Image.new("L", self.active.source.size, 255)
         self.render()
+
+    def apply_shortcuts(self):
+        """按映射表刷新选区按钮与撤销快捷键；改绑后由外壳统一调用。"""
+        for button in self.selection_buttons:
+            action_id = button.property("shortcut_action")
+            seq = shortcuts.sequence(action_id)
+            button.setShortcut(seq)
+            button.setToolTip(f"{button.text()}（{seq}）")
+        self.undo_button.setShortcut(shortcuts.sequence("undo"))
 
     def change_tool(self, index):
         self.flush_key()

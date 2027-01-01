@@ -2,6 +2,7 @@
 
 import os
 import re
+from uuid import uuid4
 
 from PIL import Image
 from PySide6.QtCore import Qt, QTimer, Slot, QUrl
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import QRadioButton
 from PySide6.QtWidgets import QScrollArea
 from PySide6.QtWidgets import QSlider
 from PySide6.QtWidgets import QStackedWidget
+from PySide6.QtWidgets import QTabBar
 from PySide6.QtWidgets import QVBoxLayout
 from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import QColor
@@ -107,8 +109,36 @@ class GuidePageMixin:
     def _build_studio_page(self):
         self.studio_stack = QStackedWidget()
         self.studio_menu = ChoiceMenu("选择作图方式")
-        self.studio_menu.add_choice("简单指南创作", "为指南展柜创作封面和唱片动画", self.open_guide_creator)
+        # 多工程注册表：projects 为有序工程列表，editors 为 kind → 当前活跃编辑器的兼容映射。
+        self.projects = []
         self.editors = {}
+
+        # 模板工程标签栏（仅在栈内当前为模板编辑器时显示）；其余工具页 / 菜单页隐藏。
+        self.studio_tab_bar = QWidget()
+        bar_layout = QHBoxLayout(self.studio_tab_bar)
+        bar_layout.setContentsMargins(0, 0, 0, 0)
+        bar_layout.setSpacing(6)
+        self.studio_tabs = QTabBar()
+        self.studio_tabs.setTabsClosable(True)
+        self.studio_tabs.setMovable(False)
+        self.studio_tabs.tabBarClicked.connect(self._on_tab_clicked)
+        self.studio_tabs.tabCloseRequested.connect(self._on_tab_close)
+        self.studio_new_btn = QPushButton("+")
+        self.studio_new_btn.setFixedWidth(28)
+        self.studio_new_btn.setToolTip("新建空白模板工程")
+        self.studio_new_btn.clicked.connect(self.new_project)
+        bar_layout.addWidget(self.studio_tabs, 1)
+        bar_layout.addWidget(self.studio_new_btn, 0)
+        self.studio_tab_bar.setVisible(False)
+
+        self.studio_container = QWidget()
+        container_layout = QVBoxLayout(self.studio_container)
+        container_layout.setContentsMargins(0, 0, 0, 0)
+        container_layout.setSpacing(0)
+        container_layout.addWidget(self.studio_tab_bar)
+        container_layout.addWidget(self.studio_stack)
+
+        self.studio_menu.add_choice("简单指南创作", "为指南展柜创作封面和唱片动画", self.open_guide_creator)
         # 三种展柜的模板创作融合为一个入口；展柜类型在编辑器内用下拉菜单切换
         self.studio_menu.add_choice(
             "模板创作", "自由组合图层、蒙版和动画，制作可分享的模板（指南展柜 / 精选 / 艺术展柜）",
@@ -353,7 +383,8 @@ class GuidePageMixin:
         self.studio_stack.addWidget(self.long_workshop_tool)
         self.studio_stack.addWidget(self.profile_template_tool)
         self.studio_stack.currentChanged.connect(self._sync_studio_preview)
-        return self.studio_stack
+        self.studio_stack.currentChanged.connect(self._sync_tabs_visibility)
+        return self.studio_container
 
     def _show_tool(self, widget):
         self.switch_mode(self.stack.indexOf(self.studio_page))
@@ -363,23 +394,112 @@ class GuidePageMixin:
         self.switch_mode(self.stack.indexOf(self.studio_page))
         self.studio_stack.setCurrentWidget(self.guide_creator)
 
+    def all_editors(self):
+        """所有模板工程编辑器（供外壳脏检查 / 关窗释放遍历）。"""
+        return [p["editor"] for p in self.projects]
+
+    def _create_project(self, kind, draft_key=None, restore_draft=False):
+        editor = TemplateEditor(
+            self.open_studio, self.studio_cutout, kind=kind,
+            open_kind=self.open_template_kind, draft_key=draft_key,
+        )
+        self.projects.append({"editor": editor, "kind": kind, "draft_key": draft_key or kind})
+        self.editors.setdefault(kind, editor)
+        self.studio_stack.addWidget(editor)
+        if restore_draft and editor.has_draft():
+            if QMessageBox.question(
+                self, "恢复草稿",
+                "检测到上次未保存的模板草稿，是否恢复？",
+                QMessageBox.Yes | QMessageBox.No,
+            ) == QMessageBox.Yes:
+                editor.restore_draft()
+        self.refresh_tabs()
+        return editor
+
     def open_editor(self, mode):
-        if mode not in self.editors:
-            # mode 即展柜类型（GUIDE / ART / …），每个展柜一个固定类型的编辑器
-            editor = TemplateEditor(
-                self.open_studio, self.studio_cutout, kind=mode,
-                open_kind=self.open_template_kind,
-            )
-            self.editors[mode] = editor
-            self.studio_stack.addWidget(editor)
-            if editor.has_draft():
-                if QMessageBox.question(
-                    self, "恢复草稿",
-                    "检测到上次未保存的模板草稿，是否恢复？",
-                    QMessageBox.Yes | QMessageBox.No,
-                ) == QMessageBox.Yes:
-                    editor.restore_draft()
-        self.studio_stack.setCurrentWidget(self.editors[mode])
+        editor = self.editors.get(mode)
+        if editor is None:
+            # 默认工程草稿键即展柜类型，兼容历史草稿路径
+            editor = self._create_project(mode, draft_key=mode, restore_draft=True)
+        self.studio_stack.setCurrentWidget(editor)
+
+    def new_project(self):
+        active = self.studio_stack.currentWidget()
+        kind = next((p["kind"] for p in self.projects if p["editor"] is active), None)
+        kind = kind or GUIDE
+        draft_key = f"{kind}__{uuid4().hex[:8]}"
+        editor = self._create_project(kind, draft_key=draft_key)
+        self.studio_stack.setCurrentWidget(editor)
+
+    def _project_index_of(self, editor):
+        for i, p in enumerate(self.projects):
+            if p["editor"] is editor:
+                return i
+        return -1
+
+    def refresh_tabs(self):
+        self.studio_tabs.blockSignals(True)
+        while self.studio_tabs.count():
+            self.studio_tabs.removeTab(0)
+        same_kind = {}
+        for p in self.projects:
+            same_kind[p["kind"]] = same_kind.get(p["kind"], 0) + 1
+        used = {}
+        for p in self.projects:
+            kind = p["kind"]
+            used[kind] = used.get(kind, 0) + 1
+            title = kind if same_kind[kind] == 1 else f"{kind} {used[kind]}"
+            self.studio_tabs.addTab(title)
+        self.studio_tabs.blockSignals(False)
+        self._sync_tabs_visibility()
+
+    def _sync_tabs_visibility(self):
+        current = self.studio_stack.currentWidget()
+        idx = self._project_index_of(current)
+        if idx >= 0:
+            self.studio_tab_bar.setVisible(True)
+            if self.studio_tabs.count() == len(self.projects):
+                self.studio_tabs.setCurrentIndex(idx)
+        else:
+            self.studio_tab_bar.setVisible(False)
+
+    def _on_tab_clicked(self, index):
+        if 0 <= index < len(self.projects):
+            self.studio_stack.setCurrentWidget(self.projects[index]["editor"])
+
+    def _on_tab_close(self, index):
+        if 0 <= index < len(self.projects):
+            self.close_project(index)
+
+    def close_project(self, index):
+        project = self.projects[index]
+        editor = project["editor"]
+        if editor.job:
+            QMessageBox.information(self, "关闭工程", "请先等待任务结束或取消任务，再关闭该工程。")
+            return
+        if getattr(editor, "dirty", False):
+            if QMessageBox.question(
+                self, "关闭工程", "放弃未保存的修改？",
+                QMessageBox.Yes | QMessageBox.No,
+            ) != QMessageBox.Yes:
+                return
+        if editor.job:
+            editor.stop()
+            editor.job.wait()
+        self.studio_stack.removeWidget(editor)
+        self.projects.pop(index)
+        remaining = [p for p in self.projects if p["kind"] == project["kind"]]
+        if remaining:
+            self.editors[project["kind"]] = remaining[0]["editor"]
+        else:
+            self.editors.pop(project["kind"], None)
+        editor.deleteLater()
+        if self.projects:
+            next_idx = min(index, len(self.projects) - 1)
+            self.studio_stack.setCurrentWidget(self.projects[next_idx]["editor"])
+        else:
+            self.open_studio()
+        self.refresh_tabs()
 
     def open_template_kind(self, kind, doc, assets):
         """切到对应展柜的模板编辑器，并载入刚导入的模板。"""

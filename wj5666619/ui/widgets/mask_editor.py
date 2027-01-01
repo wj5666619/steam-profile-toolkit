@@ -17,6 +17,8 @@ from PySide6.QtWidgets import (
     QButtonGroup,
 )
 
+from wj5666619.common import shortcuts
+
 
 def action(label, callback):
     button = QPushButton(label)
@@ -348,18 +350,18 @@ class MaskEditor(QDialog):
         bottom.addStretch()
         bottom.addWidget(action("取消", self.reject))
         bottom.addWidget(action("应用蒙版", self.apply))
-        QShortcut(QKeySequence.Undo, self, activated=self.undo)
-        QShortcut(QKeySequence("Ctrl+Y"), self, activated=self.redo)
+        QShortcut(QKeySequence(shortcuts.sequence("undo")), self, activated=self.undo)
+        QShortcut(QKeySequence(shortcuts.sequence("redo")), self, activated=self.redo)
         QShortcut(QKeySequence("Ctrl+Shift+Z"), self, activated=self.redo)
         QShortcut(
-            QKeySequence("["),
+            QKeySequence(shortcuts.sequence("brush_dec")),
             self,
             activated=lambda: self.diameter.setValue(
                 round(self.diameter.value() * 0.85) - 1
             ),
         )
         QShortcut(
-            QKeySequence("]"),
+            QKeySequence(shortcuts.sequence("brush_inc")),
             self,
             activated=lambda: self.diameter.setValue(
                 round(self.diameter.value() * 1.15) + 1

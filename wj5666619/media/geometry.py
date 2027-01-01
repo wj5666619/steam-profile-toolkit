@@ -248,13 +248,15 @@ def cover_rect(src_w, src_h, target_w, target_h):
 MOCKUP_KINDS = {
     "quint": {"label": "创意工坊五格", "aspects": [(QUINT_SEG_W, QUINT_H)] * QUINT_COUNT},
     "featured": {"label": "单幅横幅", "aspects": [(630, 354)]},
+    "background": {"label": "主页背景", "aspects": []},
 }
 
 
 def mockup_layout(kind, container_w, container_h, gap=8, header_h=56):
     """把指定类型的槽位排进主页示意容器，返回 header / content / slots 矩形。
 
-    kind: ``"quint"``（五格竖卡）或 ``"featured"``（单幅横幅）。
+    kind: ``"quint"``（五格竖卡）、``"featured"``（单幅横幅）、
+    ``"background"``（主页背景通栏，素材铺满全幅、顶部条叠加）。
     槽位按各自真实画幅比例等高排一行，装不下时整体按内容区宽度等比缩小；
     所有矩形均为整数像素且落在容器内、彼此不重叠。
     返回 {"header": (x,y,w,h), "content": (x,y,w,h), "slots": [(x,y,w,h), ...],
@@ -269,6 +271,12 @@ def mockup_layout(kind, container_w, container_h, gap=8, header_h=56):
         kind = "featured"
         spec = MOCKUP_KINDS["featured"]
     aspects = spec["aspects"]
+
+    # 背景通栏：素材铺满整个画板，header 只是叠加在顶部的头像 / 昵称条。
+    if kind == "background":
+        header = (0, 0, container_w, header_h)
+        full = (0, 0, container_w, container_h)
+        return {"header": header, "content": full, "slots": [], "label": spec["label"]}
 
     header = (0, 0, container_w, header_h)
     content_y = header_h + gap if header_h > 0 else 0

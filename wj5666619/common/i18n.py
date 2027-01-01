@@ -37,6 +37,7 @@ _STRINGS = {
         "set.prefs": "偏好",
         "set.history": "最近导出",
         "set.account": "账号",
+        "set.shortcuts": "快捷键",
         "set.about": "关于",
         "set.update": "检查更新",
         # 偏好页
@@ -67,6 +68,7 @@ _STRINGS = {
         "set.prefs": "Preferences",
         "set.history": "Recent Exports",
         "set.account": "Account",
+        "set.shortcuts": "Shortcuts",
         "set.about": "About",
         "set.update": "Check Update",
         "prefs.lang": "Language",

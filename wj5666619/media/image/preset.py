@@ -4,13 +4,17 @@
 """
 from PIL import Image, ImageOps
 
-# 预设：键 -> (显示名, 宽, 高)
+from wj5666619.media.geometry import SHOWCASE_PRESETS
+
+# 预设：键 -> (显示名, 宽, 高)；精选 / 截图画幅尺寸引用几何层 SHOWCASE_PRESETS。
 PRESETS = {
     "avatar": ("头像 184×184", 184, 184),
     "cover": ("封面 460×215", 460, 215),
     "capsule": ("胶囊 336×120", 336, 120),
     "background": ("背景 1920×1080", 1920, 1080),
     "logo": ("图标 64×64", 64, 64),
+    "featured": ("精选 630×354", SHOWCASE_PRESETS["single"]["w"], SHOWCASE_PRESETS["single"]["h"]),
+    "screenshot": ("截图 638×354", SHOWCASE_PRESETS["screenshot"]["w"], SHOWCASE_PRESETS["screenshot"]["h"]),
 }
 
 

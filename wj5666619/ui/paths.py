@@ -68,9 +68,10 @@ def template_draft_dir():
     return path
 
 
-def template_draft_path(kind):
-    """某展柜类型对应的草稿文件路径；kind 归一化为安全文件名。"""
-    safe = re.sub(r"[^a-z0-9_]", "", str(kind).lower()) or "guide"
+def template_draft_path(key):
+    """某工程对应的草稿文件路径；key 归一化为安全文件名（兼容展柜类型或工程 id）。"""
+    text = str(key or "").strip()
+    safe = re.sub(r"[^a-z0-9_]", "", text.lower()) or "guide"
     return os.path.join(template_draft_dir(), safe + ".neko")
 
 

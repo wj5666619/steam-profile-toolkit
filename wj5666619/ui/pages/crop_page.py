@@ -41,6 +41,7 @@ from wj5666619.media.image.gif import is_dynamic_file
 from wj5666619.media.image.sticker import make_sticker
 from wj5666619.ui.paths import default_output_dir, saved_output_dir, remember_output_dir, resolve_output_dir
 from wj5666619.ui.widgets.layer_delegate import LayerItemDelegate
+from wj5666619.ui.widgets.mockup import ProfileMockupWidget
 from wj5666619.ui.widgets.preview import PreviewWidget
 
 
@@ -90,6 +91,9 @@ class CropPageMixin:
         lv.addLayout(view_row)
         lv.addStretch()
         lv.addWidget(self.preview)
+        self.bg_mockup = ProfileMockupWidget("background")
+        self.bg_mockup.setMinimumHeight(150)
+        lv.addWidget(self.bg_mockup)
         lv.addStretch()
         main_row.addWidget(left_g, 1)
 
@@ -254,6 +258,7 @@ class CropPageMixin:
 
         # 输出目录不再跟随素材所在目录，保持统一的「桌面/艺术作品」。
         self.crop_player.play(path, self.src, (w, h))
+        self.bg_mockup.set_image(self.src)
         if w != 1920:
             self.log("提示：官方坐标按 1920 宽设计，非 1920 宽可能与主页对位不准。")
 

@@ -25,8 +25,9 @@ from wj5666619.ui.theme.apply import theme_color
 class ProfileMockupWidget(QWidget):
     """资料页槽位示意预览。
 
-    ``set_kind("quint" | "featured")`` 切换展柜格式；``set_image(pil_img)`` 喂当前素材帧。
-    控件只做示意，槽位比例与位置来自几何层，预览与输出规格一致。
+    ``set_kind("quint" | "featured" | "background")`` 切换格式；
+    ``set_image(pil_img)`` 喂当前素材帧。background 为背景通栏，素材铺满全幅、
+    顶部头像/昵称条叠加；其余为槽位卡片模式。几何布局统一走几何层。
     """
 
     def __init__(self, kind="quint"):
@@ -73,6 +74,10 @@ class ProfileMockupWidget(QWidget):
         layout = mockup_layout(self.kind, W, H, gap=8, header_h=max(28, int(H * 0.16)))
         header, slots = layout["header"], layout["slots"]
 
+        if self.kind == "background":
+            self._draw_background(painter, W, H, header)
+            return
+
         self._draw_header(painter, header)
 
         if self._pm is None or self.src is None:
@@ -84,6 +89,22 @@ class ProfileMockupWidget(QWidget):
             return
 
         self._draw_slot_frames(painter, slots, self._pm)
+
+    def _draw_background(self, painter, W, H, header):
+        """背景通栏：素材 cover 铺满，顶部叠半透明条与头像/昵称占位。"""
+        if self._pm is not None:
+            fit = self._pm.scaled(W, H, Qt.KeepAspectRatioByExpanding,
+                                  Qt.SmoothTransformation)
+            painter.drawPixmap((W - fit.width()) // 2, (H - fit.height()) // 2, fit)
+        else:
+            painter.setPen(QColor(theme_color("muted", "#8fa8bd")))
+            painter.setFont(QFont("Microsoft YaHei UI", 10))
+            painter.drawText(QRectF(0, 0, W, H), Qt.AlignCenter,
+                             "导入背景后在这里预览主页效果")
+        hx, hy, hw, hh = header
+        if hh > 0:
+            painter.fillRect(QRectF(hx, hy, hw, hh), QColor(0, 0, 0, 90))
+        self._draw_header(painter, header)
 
     def _draw_header(self, painter, header):
         hx, hy, hw, hh = header

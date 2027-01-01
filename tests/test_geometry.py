@@ -173,6 +173,14 @@ def test_mockup_featured_layout():
     assert w > h
 
 
+def test_mockup_background_layout():
+    layout = mockup_layout("background", 600, 400, gap=8, header_h=48)
+    assert layout["slots"] == []
+    assert layout["content"] == (0, 0, 600, 400)
+    hx, hy, hw, hh = layout["header"]
+    assert hh == 48 and hw == 600
+
+
 def test_mockup_unknown_kind_falls_back():
     layout = mockup_layout("nope", 400, 300)
     assert len(layout["slots"]) == 1
@@ -180,7 +188,7 @@ def test_mockup_unknown_kind_falls_back():
 
 
 def test_mockup_small_container_no_crash():
-    for kind in ("quint", "featured"):
+    for kind in ("quint", "featured", "background"):
         layout = mockup_layout(kind, 1, 1)
         for x, y, w, h in layout["slots"]:
             assert w >= 1 and h >= 1

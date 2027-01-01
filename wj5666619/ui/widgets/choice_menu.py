@@ -66,7 +66,6 @@ class ChoiceMenu(QWidget):
         for c in range(self.COLS):
             self.grid.setColumnStretch(c, 1)
         self.column.addLayout(self.grid)
-        self.column.addStretch()
 
         self.empty_state = QLabel("没有找到匹配的工具。试试其他关键词。")
         self.empty_state.setAlignment(Qt.AlignCenter)
@@ -74,6 +73,7 @@ class ChoiceMenu(QWidget):
         self.empty_state.setStyleSheet("color:#8fa8bd; font-size:10pt;")
         self.empty_state.setVisible(False)
         self.column.addWidget(self.empty_state)
+        self.column.addStretch()
 
         self.scroll.setWidget(page)
         self.buttons = []

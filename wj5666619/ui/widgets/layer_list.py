@@ -5,6 +5,7 @@ from PySide6.QtGui import QPen, QImage, QColor, QPainter, QPainterPath
 from PySide6.QtWidgets import QListWidget, QStyledItemDelegate, QStyle, QMenu
 from PIL import ImageOps
 from wj5666619.jobs.template_job import render_text
+from wj5666619.ui.theme.apply import theme_color
 
 
 class LayerDelegate(QStyledItemDelegate):
@@ -61,10 +62,10 @@ class LayerDelegate(QStyledItemDelegate):
             p.setClipRect(0, 0, opt.rect.width(), 58)
             slot = bool(l.get("slot"))
             if selected:
-                p.fillRect(0, 0, opt.rect.width(), 58, QColor("#345472"))
+                p.fillRect(0, 0, opt.rect.width(), 58, QColor(theme_color("button_active", "#345472")))
             elif slot:
                 # 可替换素材槽位：淡蓝底高亮，让用户一眼看到这块是给替换的
-                p.fillRect(0, 0, opt.rect.width(), 58, QColor("#1d3a52"))
+                p.fillRect(0, 0, opt.rect.width(), 58, QColor(theme_color("button", "#1d3a52")))
             p.setRenderHint(QPainter.SmoothPixmapTransform)
             masked = bool(l["matte"] and not l["particles"])
             for is_mask, x in ((False, 6), (True, 78)):
@@ -98,7 +99,7 @@ class LayerDelegate(QStyledItemDelegate):
                 )
                 p.drawRect(x - 1, 7, 44, 44)
                 if is_mask and not l["matte_enabled"]:
-                    p.setPen(QPen(QColor("#ff6363"), 2))
+                    p.setPen(QPen(QColor(theme_color("danger", "#ff6363")), 2))
                     p.drawLine(x, 8, x + 42, 50)
             if masked:
                 p.save()
@@ -118,9 +119,9 @@ class LayerDelegate(QStyledItemDelegate):
             width = max(1, opt.rect.width() - x - 4)
             label = l["text"] or l["name"]
             if selected:
-                p.setPen(QColor("white"))
+                p.setPen(QColor(theme_color("on_accent", "white")))
             elif slot:
-                p.setPen(QColor("#8fdcff"))
+                p.setPen(QColor(theme_color("accent_light", "#8fdcff")))
             else:
                 p.setPen(opt.palette.text().color())
             p.drawText(x, 23, p.fontMetrics().elidedText(label, Qt.ElideRight, width - 24))
@@ -172,7 +173,7 @@ class LayerDelegate(QStyledItemDelegate):
                 p.setPen(QColor("#102738"))
                 p.drawText(rect, Qt.AlignCenter, badge)
             else:
-                p.setPen(QColor("#92afc4"))
+                p.setPen(QColor(theme_color("muted", "#92afc4")))
                 p.drawText(x, 43, p.fontMetrics().elidedText(status,Qt.ElideRight,width))
         finally:
             p.restore()

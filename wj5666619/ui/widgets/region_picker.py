@@ -12,6 +12,7 @@ from PySide6.QtGui import QPen
 from PySide6.QtWidgets import QLabel
 from PySide6.QtWidgets import QRubberBand
 from PySide6.QtWidgets import QWidget
+from wj5666619.ui.theme.apply import theme_color
 
 from wj5666619.media.ffmpeg.region_capture import normalize_region
 
@@ -85,6 +86,6 @@ class RegionPicker(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor(0, 0, 0, 110))
-        painter.setPen(QPen(QColor(90, 200, 255), 2))
+        painter.setPen(QPen(QColor(theme_color("accent_light", "#5ac8ff")), 2))
         if self._band.isVisible():
             painter.drawRect(self._band.geometry())

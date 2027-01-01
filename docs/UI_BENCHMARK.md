@@ -90,10 +90,18 @@
 - **全局控件样式补齐**：`apply.py` 全局 QSS 补 `QRadioButton` 指示器（圆环 + 选中强调色，与 outlined 复选框同一风格）；补 `QTabBar::tab` 圆角胶囊标签（选中态与顶栏导航一致），消除原生控件与玻璃风的不一致。
 - **主题自检测试**：`tests/test_theme_qss.py` 覆盖——7 套主题 QSS 均可生成且无未替换占位符、重映射目标键在每套主题均存在、样例样式重映射后碎片色被替换；防止后续改动回退主题体系。
 
+### 自绘控件配色接入（2027-01-01 第二轮）
+- 按 `dropzone.py` 范式，把下列控件 `paintEvent/QPainter` 里的大块底色、主要文字、状态与选区框线改读 `theme_color(...)`：
+  背景/面板底：`background_crop`、`crop_editor`、`mask_editor`、`template_editor`、`timeline`、`template_timeline`、`layer_list`；
+  文字/状态：`timeline`（刻度/空态提示）、`template_timeline`（表头/行标签/槽位提示）、`layer_list`（选中/槽位/状态/禁用红）、`quint_preview`（槽位编号）；
+  强调框线/把手：`preview`、`region_picker`、`effect_panel`、`layer_delegate`、`timeline`（选区/入点）。
+- 新增自检：自绘语义键每套主题齐备；源码中 `theme_color` 兜底色均为合法 `#hex` 或命名色。
+
 ### 待可见桌面 GUI 目检（offscreen 无法判定配色观感）
-下列控件在 `paintEvent` / `QPainter` 里直接写死颜色，`THEME_REMAP` 只改 widget 样式表字符串、对自绘色不生效；接入浅色主题时按 `dropzone.py` 范式在绘制处改读 `theme_color(...)`，并在真实窗口逐套主题核对对比：
-`background_crop.py`、`crop_editor.py`、`cutout_page.py`、`effect_panel.py`、`layer_delegate.py`、`layer_list.py`、`mask_editor.py`、`preview.py`、`quint_preview.py`、`template_editor.py`、`template_timeline.py`、`timeline.py`。
-社区页等 HTML 富文本 `<span style='color:...'>` 内联色同样不被样式表重映射，浅色主题下需目检说明文字对比度。
+下列自绘色仍保留原有中性 / 对比配色，需在真实窗口逐套主题核对对比后再决定是否主题化：
+- 棋盘格透明示意（`mask_editor`、`layer_list`、`template_editor`、`preview`、`cutout_page`）；遮罩压暗半透明黑；橙 / 黄功能强调色（出点手柄、播放头、未播完段、旋转把手）；压在亮把手 / 气泡上的深色内线；`cutout_page` 工具按钮内矢量图标。
+- 社区页等 HTML 富文本 `<span style='color:...'>` 内联色同样不被样式表重映射，浅色主题下需目检说明文字对比度。
+- 尚未逐主题真机核对：`template_editor` 占位引导虚线、`template_timeline` 轨道块与把手配色、`layer_list` 缩略图框线 / 眼睛 / 徽章。
 
 ### 架构债（非本轮重构）
 - `services/workshop/uploaders.py` 直接以 `QThread` 子类承载上传 worker 并发射 `Signal`，与「services 层不出现 PySide6」的规则存在历史偏差；迁移到 `jobs/` 属大重构，且已真机联调，未在本轮改动。

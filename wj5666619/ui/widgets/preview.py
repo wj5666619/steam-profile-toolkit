@@ -466,12 +466,12 @@ class PreviewWidget(QWidget):
         painter.translate(c.x(), c.y())
         painter.rotate(getattr(st, "rot", 0.0))
         half_w, half_h = r.width() / 2.0, r.height() / 2.0
-        painter.setPen(QPen(QColor("#66a3d2"), 1, Qt.DashLine))
+        painter.setPen(QPen(QColor(theme_color("accent", "#66a3d2")), 1, Qt.DashLine))
         painter.setBrush(Qt.NoBrush)
         painter.drawRect(QRectF(-half_w, -half_h, r.width(), r.height()))
         # 旋转柄连杆 + 圆点
         ry = -half_h - self.ROT_DIST
-        painter.setPen(QPen(QColor("#8fd0ff"), 1, Qt.SolidLine))
+        painter.setPen(QPen(QColor(theme_color("accent_light", "#8fd0ff")), 1, Qt.SolidLine))
         painter.drawLine(QPointF(0, -half_h), QPointF(0, ry + 8))
         d = 7
         corners = {(0, 0), (1, 0), (1, 1), (0, 1)}
@@ -481,11 +481,11 @@ class PreviewWidget(QWidget):
             box = QRectF(hx - d / 2, hy - d / 2, d, d)
             if (fx, fy) in corners:
                 # 圆点 = 四角等比例缩放；方块 = 四边单向自由拉伸
-                painter.setBrush(QColor("#8fd0ff"))
+                painter.setBrush(QColor(theme_color("accent_light", "#8fd0ff")))
                 painter.drawEllipse(box)
                 painter.setBrush(Qt.NoBrush)
             else:
-                painter.fillRect(box, QColor("#66a3d2"))
+                painter.fillRect(box, QColor(theme_color("accent", "#66a3d2")))
         painter.setBrush(QColor("#ffd47a"))
         painter.drawEllipse(QRectF(-8, ry - 8, 16, 16))
         painter.restore()
@@ -554,7 +554,7 @@ class PreviewWidget(QWidget):
         painter.fillPath(mask, QColor(18, 21, 26, 128))
 
         # 描边：让「完整遮罩框」的四条边清晰可见
-        painter.setPen(QPen(QColor(102, 163, 210, 200), 1))
+        painter.setPen(QPen(QColor(theme_color("accent", "#66a3d2")), 1))
         painter.setBrush(Qt.NoBrush)
         painter.drawRect(QRect(int(mx), int(my), int(mw), int(mh)))
 

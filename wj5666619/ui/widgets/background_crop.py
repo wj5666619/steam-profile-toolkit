@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (QDialog, QWidget, QHBoxLayout, QVBoxLayout, QLabe
 from wj5666619.common.net import describe
 from wj5666619.media.image.template import ART, RIGHT, read_picture
 from wj5666619.media.image.artwork import artwork_base
+from wj5666619.ui.theme.apply import theme_color
 
 FILES = "静态图片 (*.png *.jpg *.jpeg *.webp *.bmp)"
 
@@ -60,7 +61,7 @@ class Preview(QWidget):
         w,h = d.frame()
         self.scale = k = min((self.width()-24)/w, (self.height()-24)/h)
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#09131e"))
+        p.fillRect(self.rect(), QColor(theme_color("panel", "#09131e")))
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         p.translate((self.width()-w*k)/2, (self.height()-h*k)/2)
         p.scale(k,k)
@@ -69,7 +70,7 @@ class Preview(QWidget):
         x,y = [(s-t*r)*(v.value()+100)/200 for s,t,v in zip((a,b),(w,h),d.offsets)]
         p.drawImage(QRectF(0,0,w,h), self.image, QRectF(x,y,w*r,h*r))
         if d.kind == ART:
-            p.fillRect(QRectF(506,0,RIGHT-506,h), QColor("#09131e"))
+            p.fillRect(QRectF(506,0,RIGHT-506,h), QColor(theme_color("panel", "#09131e")))
         p.end()
 
     def mousePressEvent(self, event):

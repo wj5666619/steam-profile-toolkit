@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QComboBox,
 )
+from wj5666619.ui.theme.apply import theme_color
 
 
 def _pix(im):
@@ -36,7 +37,7 @@ class CropCanvas(QWidget):
 
     def paintEvent(self, event):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#101722"))
+        p.fillRect(self.rect(), QColor(theme_color("input", "#101722")))
         w, h = self.im.size
         k = min((self.width() - 24) / max(1, w), (self.height() - 24) / max(1, h))
         k = max(0.01, k)

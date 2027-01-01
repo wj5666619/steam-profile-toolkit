@@ -6,6 +6,7 @@ from wj5666619.media.image.template import effective_seconds
 from wj5666619.media.image.animation import effect_track, Track
 from wj5666619.media.image.effects import EFFECTS
 from wj5666619.media.image.artwork import settings
+from wj5666619.ui.theme.apply import theme_color
 
 
 class LoopTracks(QWidget):
@@ -56,10 +57,10 @@ class LoopTracks(QWidget):
 
     def paintEvent(self, event):
         with QPainter(self) as p:
-            p.fillRect(self.rect(), QColor("#101a25"))
+            p.fillRect(self.rect(), QColor(theme_color("input", "#101a25")))
             left = self.LEFT
             span = self.span()
-            p.setPen(QColor("#adc9de"))
+            p.setPen(QColor(theme_color("muted", "#adc9de")))
             p.drawText(8,17,"图层 / 特效")
             ticks = 8 if span >= 560 else 4 if span >= 260 else 2 if span >= 125 else 1
             for i in range(ticks+1):
@@ -71,8 +72,8 @@ class LoopTracks(QWidget):
                 if not event.rect().intersects(self.rect().adjusted(0,y,0,y+self.ROW-self.height())):
                     continue
                 if layer is self.editor.current:
-                    p.fillRect(0,y,self.width(),self.ROW,QColor("#20394d"))
-                p.setPen(QColor("#c5dfed"))
+                    p.fillRect(0,y,self.width(),self.ROW,QColor(theme_color("button_active", "#20394d")))
+                p.setPen(QColor(theme_color("text", "#c5dfed")))
                 offset = 7 if idx is None else 20
                 p.drawText(offset,y+17,p.fontMetrics().elidedText(label,Qt.ElideRight,left-offset-5))
                 x = left + start*span/self.seconds
@@ -111,7 +112,7 @@ class LoopTracks(QWidget):
                     p.setPen(QColor("#87ddff"))
                     p.drawText(7,17,f"总长 {self.pending:g} 秒")
                 elif self.width()-end > 85:
-                    p.setPen(QColor("#92bcd4"))
+                    p.setPen(QColor(theme_color("muted", "#92bcd4")))
                     p.drawText(end+11,34,"拖动末端")
 
     def at_end(self, event):

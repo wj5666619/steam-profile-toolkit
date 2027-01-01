@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from wj5666619.common import shortcuts
+from wj5666619.ui.theme.apply import theme_color
 
 
 def action(label, callback):
@@ -98,7 +99,7 @@ class MaskCanvas(QWidget):
     def paintEvent(self, event):
         k, origin = self.transform()
         with QPainter(self) as p:
-            p.fillRect(self.rect(), QColor("#101924"))
+            p.fillRect(self.rect(), QColor(theme_color("input", "#101924")))
             w, h = self.e.base.size
             target = QRectF(origin.x(), origin.y(), w * k, h * k)
             clip = target.intersected(QRectF(self.rect()))

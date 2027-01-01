@@ -1,7 +1,17 @@
 """主题样式单测：各主题 QSS 可生成、占位符全部替换、重映射目标键不缺。"""
 
+import re
+from pathlib import Path
+
 from wj5666619.ui.theme import apply
 from wj5666619.ui.theme.palette import THEMES, THEME_REMAP
+
+
+# 自绘控件（paintEvent / QPainter）读取的语义键：除 danger 外每套主题都必须定义。
+_PAINTER_KEYS = [
+    "panel", "input", "button", "button_active", "button_hover", "on_accent",
+    "muted", "accent", "accent_light", "border",
+]
 
 
 def test_each_theme_qss_has_no_reserved_placeholder():
@@ -34,3 +44,21 @@ def test_recolor_style_maps_known_colors():
     assert t["button_active"] in recolored
     assert t["panel"] in recolored
     assert t["accent"] in recolored
+
+
+def test_painter_palette_keys_exist_in_every_theme():
+    for theme, t in THEMES.items():
+        for k in _PAINTER_KEYS:
+            assert k in t, f"{theme} 主题缺少自绘语义键 {k}"
+
+
+def test_painter_fallbacks_are_valid_colors():
+    root = Path(__file__).resolve().parent.parent / "wj5666619"
+    known_named = {"white", "black", "red", "gray", "grey"}
+    pattern = re.compile(r'theme_color\(\s*"([^"]+)"\s*,\s*"([^"]+)"\)')
+    for py in root.rglob("*.py"):
+        for match in pattern.finditer(py.read_text(encoding="utf-8")):
+            _key, fallback = match.group(1), match.group(2)
+            assert fallback.startswith("#") or fallback in known_named, (
+                f"{py.name} theme_color 兜底 {fallback} 不是合法颜色"
+            )

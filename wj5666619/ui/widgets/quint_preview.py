@@ -158,7 +158,7 @@ class QuintPreviewWidget(QWidget):
         painter.fillPath(mask, QColor(18, 21, 26, 150))
 
         # 槽位编号
-        painter.setPen(QColor("#a9c4dc"))
+        painter.setPen(QColor(theme_color("muted", "#a9c4dc")))
         painter.setFont(QFont("Microsoft YaHei UI", 9))
         for i, (x, y, w, h) in enumerate(quint_segments()):
             painter.drawText(QRectF(ox + x * sx_scale, oy + 4, w * sx_scale, 18),

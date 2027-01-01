@@ -88,6 +88,7 @@ from wj5666619.jobs.template_job import TemplateJob, render_text
 from wj5666619.common.paths import unique_batch
 from wj5666619.common.paths import unique_path
 from wj5666619.ui.paths import template_export_dir, template_store_dir, template_draft_path
+from wj5666619.ui.theme.apply import theme_color
 from .checkbox import OutlinedCheckBox
 
 IMAGES = "素材 (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.webm *.mp4)"
@@ -207,7 +208,7 @@ class Canvas(QWidget):
         self.x = (self.width() - W * k) / 2 + (35 * k if home else 0)
         self.y = (self.height() - H * k) / 2 + (180 * k if home else 0)
         with QPainter(self) as p:
-            p.fillRect(self.rect(), QColor("#101924"))
+            p.fillRect(self.rect(), QColor(theme_color("input", "#101924")))
             p.setRenderHint(QPainter.SmoothPixmapTransform)
             p.translate(self.x, self.y)
             p.scale(k, k)
@@ -249,7 +250,7 @@ class Canvas(QWidget):
                     rect, im, QRectF(x * factor, 0, (end - x) * factor, h * factor)
                 )
             if d["kind"] == ART and not home:
-                p.fillRect(QRectF(506, 0, RIGHT - 506, h), QColor("#152131"))
+                p.fillRect(QRectF(506, 0, RIGHT - 506, h), QColor(theme_color("panel", "#152131")))
             # 居中吸附辅助线：拖动图层中心靠近画布中线时显示（竖直/水平/两者同时）
             if not home and any(self.snap):
                 p.save()

@@ -7,6 +7,7 @@ from PySide6.QtCore import QLineF
 from PySide6.QtGui import QColor
 from PySide6.QtGui import QPen
 from PySide6.QtWidgets import QStyledItemDelegate
+from wj5666619.ui.theme.apply import theme_color
 
 
 
@@ -31,7 +32,7 @@ class LayerItemDelegate(QStyledItemDelegate):
         d = 4
         hovered = (index.row() == self.hover_row)
         painter.save()
-        painter.setPen(QPen(QColor("#ff5c5c" if hovered else "#ff8a8a"),
+        painter.setPen(QPen(QColor(theme_color("danger", "#ff5c5c" if hovered else "#ff8a8a")),
                             2 if hovered else 1))
         painter.drawLine(QLineF(cx - d, cy - d, cx + d, cy + d))
         painter.drawLine(QLineF(cx + d, cy - d, cx - d, cy + d))

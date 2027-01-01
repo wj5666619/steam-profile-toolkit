@@ -1,16 +1,14 @@
 {
-  "version": "2.2.16",
+  "version": "2.2.17",
   "date": "2027-01-01",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.16/SteamCanvas-2.2.16.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.16/SteamCanvas-2.2.16.exe",
-  "sha256": "cb3db9a15c7ff87b25f738ad5c7022c58e510c2f33f0195e13d6c25d6cae9047",
-  "size": 66227787,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.17/SteamCanvas-2.2.17.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.17/SteamCanvas-2.2.17.exe",
+  "sha256": "f830f47c8012e5b0be76b9601c35fd5d2cee4d925011782324593d26e333e569",
+  "size": 66228765,
   "kind": "exe",
   "changelog": [
-    "联网抓取标识对齐当前稳定通道：桌面 Chrome UA 升至 159，网页素材导入裸版本号统一改用浏览器 UA。",
-    "特效面板与各编辑器碎片化操作按钮、深底面板、强调边统一归到主题语义色，切浅色/彩色主题不再残留深色块。",
-    "全局样式补单选按钮指示器与多标签胶囊标签，与玻璃主题风格一致。",
-    "补主题样式自检测试，覆盖各主题 QSS 生成、占位符替换与重映射键完整性。"
+    "自绘控件的大块画布 / 列表 / 轨道底色与主要文字、状态、选区框线接入主题语义色，切浅色或彩色主题不再残留深色块。",
+    "补主题自检：自绘语义键每套主题齐备，theme_color 兜底色均为合法颜色。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

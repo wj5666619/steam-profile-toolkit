@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from wj5666619.media.image.effects import EFFECTS, GROUPS, effects_in_order
 from wj5666619.media.image.animation import effect_seconds, effect_track
+from wj5666619.ui.theme.apply import theme_color
 
 _GROUP_NAMES = dict(GROUPS)
 
@@ -38,7 +39,7 @@ def action_icon(kind):
     painter = QPainter(pix)
     painter.setRenderHint(QPainter.Antialiasing)
     painter.scale(2,2)
-    pen = QPen(QColor("#ff9da8" if kind == "remove" else "#a7dfff"))
+    pen = QPen(QColor(theme_color("danger", "#ff9da8") if kind == "remove" else theme_color("accent_light", "#a7dfff")))
     pen.setWidthF(1.7)
     pen.setCapStyle(Qt.RoundCap)
     painter.setPen(pen)
@@ -61,7 +62,7 @@ def motion_icon(kind):
     painter = QPainter(pix)
     painter.setRenderHint(QPainter.Antialiasing)
     painter.scale(2, 2)
-    pen = QPen(QColor("#a7dfff"))
+    pen = QPen(QColor(theme_color("accent_light", "#a7dfff")))
     pen.setWidthF(1.7)
     pen.setCapStyle(Qt.RoundCap)
     painter.setPen(pen)

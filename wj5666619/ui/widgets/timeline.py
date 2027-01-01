@@ -152,10 +152,10 @@ class TimelineWidget(QWidget):
         super().paintEvent(event)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
-        painter.fillRect(self.rect(), QColor("#12151a"))
+        painter.fillRect(self.rect(), QColor(theme_color("panel", "#12151a")))
 
         if self.duration <= 0:
-            painter.setPen(QColor("#6b8299"))
+            painter.setPen(QColor(theme_color("muted", "#6b8299")))
             painter.setFont(QFont("Microsoft YaHei UI", 10))
             painter.drawText(self.rect(), Qt.AlignCenter,
                              "导入视频后，这里显示缩略图轨道，可拖动手柄选择片段")
@@ -177,7 +177,7 @@ class TimelineWidget(QWidget):
                 painter.drawPixmap(int(x), int(r.top()), scaled)
         else:
             painter.fillRect(r, QColor(theme_color("panel", "#1b2838")))
-            painter.setPen(QColor("#6b8299"))
+            painter.setPen(QColor(theme_color("muted", "#6b8299")))
             painter.setFont(QFont("Microsoft YaHei UI", 10))
             painter.drawText(r, Qt.AlignCenter, "正在生成缩略图...")
 
@@ -190,13 +190,13 @@ class TimelineWidget(QWidget):
             painter.fillRect(QRectF(xout, r.top(), r.right() - xout, r.height()), dim)
 
         # 选区高亮边框
-        pen = QPen(QColor("#4fc3f7"), 2)
+        pen = QPen(QColor(theme_color("accent", "#4fc3f7")), 2)
         painter.setPen(pen)
         painter.setBrush(Qt.NoBrush)
         painter.drawRect(QRectF(xin, r.top(), max(2.0, xout - xin), r.height()))
 
         # 入点/出点手柄（梯形把手 + 竖线）
-        for x, label, color in ((xin, "入", "#4fc3f7"), (xout, "出", "#ffb74d")):
+        for x, label, color in ((xin, "入", theme_color("accent", "#4fc3f7")), (xout, "出", "#ffb74d")):
             painter.fillRect(QRectF(x - 1, r.top() - 4, 2, r.height() + 8), QColor(color))
             tri = QPainterPath()
             tri.moveTo(x - 7, r.top() - 10)
@@ -223,7 +223,7 @@ class TimelineWidget(QWidget):
         painter.drawText(QRectF(bx, 2, tw, 14), Qt.AlignCenter, bubble)
 
         # 时间刻度（轨道下方，均匀 6 格）
-        painter.setPen(QColor("#8fa8bd"))
+        painter.setPen(QColor(theme_color("muted", "#8fa8bd")))
         painter.setFont(QFont("Consolas", 8))
         for i in range(7):
             t = self.duration * i / 6

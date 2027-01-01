@@ -310,9 +310,12 @@ class ShellMixin:
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
         root.setContentsMargins(14, 10, 14, 12)
+        root.setSpacing(10)
 
-        # 顶部：标题 + 功能切换按钮
-        top = QHBoxLayout()
+        # 顶部品牌区：品牌与设置入口独立，避免七个模块挤在同一行。
+        header = QHBoxLayout()
+        header.setContentsMargins(2, 0, 2, 0)
+        header.setSpacing(12)
         title_box = QVBoxLayout()
         title = QLabel(
             '<a href="/" style="text-decoration:none">'
@@ -323,8 +326,6 @@ class ShellMixin:
         title.setToolTip("打开 SteamCanvas 网站首页")
         title.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
         title.linkActivated.connect(self.open_website)
-        # 标题专用字体：从外置 data/resource/fonts/ 加载第一个字体文件（不内嵌，可随时替换）
-        # 只作用于这一个标题 QLabel，其它文字保持系统默认字体。
         title_font = QFont()
         title_font.setPointSize(17)
         title_font.setBold(True)
@@ -340,14 +341,25 @@ class ShellMixin:
         title.setFont(title_font)
         title.setStyleSheet("font-size:22pt; font-weight:bold;")
         title_box.addWidget(title, 0, Qt.AlignLeft | Qt.AlignVCenter)
-        #sub = QLabel("背景切割  ·  GIF 压缩/转换  ·  切割五等分  ·  获取Steam背景  ·  上传  ·  全程无黑框，带进度条")
-        #sub.setStyleSheet("color:#666; font-size:9pt;")
-        #title_box.addWidget(sub)
-        top.addLayout(title_box, 1)
+        header.addLayout(title_box, 1)
 
-        # 五个功能按钮常驻，当前所在页高亮。上传永远排最后一个。
-        # 样式不写在这里：交给全局 QSS 的 QPushButton[role="tab"]，
-        # 这样切换主题时导航条跟着主题走，不用把颜色硬编码第二遍。
+        self.btn_settings = QPushButton()
+        self.btn_settings.setFixedSize(40, 40)
+        self.btn_settings.setProperty("role", "avatar")
+        self.btn_settings.setToolTip("设置（主题 / 关于 / 检查更新）")
+        self.btn_settings.setCursor(QCursor(Qt.PointingHandCursor))
+        _avatar = self._avatar_icon(38)
+        if _avatar is not None:
+            self.btn_settings.setIcon(_avatar)
+            self.btn_settings.setIconSize(QSize(38, 38))
+        else:
+            self.btn_settings.setText("⚙")
+            self.btn_settings.setStyleSheet("QPushButton { font-size:16pt; }")
+        self.btn_settings.clicked.connect(self.open_settings)
+        header.addWidget(self.btn_settings, 0, Qt.AlignRight)
+        root.addLayout(header)
+
+        # 第二行导航按「创作 / 素材 / 发布」分组；所有原有入口与快捷键保持不变。
         self.btn_studio_tab = QPushButton(i18n.t("tab.studio"))
         self.btn_crop_tab = QPushButton(i18n.t("tab.crop"))
         self.btn_gif_tab = QPushButton(i18n.t("tab.gif"))
@@ -364,11 +376,16 @@ class ShellMixin:
             self.btn_upload_tab: "tab.upload",
             self.btn_community_tab: "tab.community",
         }
-        for b in (self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab,
-                  self.btn_fetch_tab, self.btn_upload_tab, self.btn_community_tab):
-            b.setCheckable(True)
-            b.setProperty("role", "tab")
-            b.setCursor(QCursor(Qt.PointingHandCursor))
+        nav_buttons = (
+            self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab,
+            self.btn_quint_tab, self.btn_fetch_tab, self.btn_upload_tab,
+            self.btn_community_tab,
+        )
+        for button in nav_buttons:
+            button.setCheckable(True)
+            button.setProperty("role", "tab")
+            button.setCursor(QCursor(Qt.PointingHandCursor))
+
         self.btn_crop_tab.setChecked(True)
         self.btn_studio_tab.clicked.connect(self.open_studio)
         self.btn_crop_tab.clicked.connect(lambda: self.switch_mode(0))
@@ -378,46 +395,48 @@ class ShellMixin:
         self.btn_upload_tab.clicked.connect(lambda: self.switch_mode(4))
         self.btn_community_tab.clicked.connect(
             lambda: self.switch_mode(self.stack.indexOf(self.community_page)))
-        tab_box = QHBoxLayout()
-        tab_box.setSpacing(6)
+
+        def _nav_group(caption_key, buttons):
+            group = QWidget()
+            group_layout = QVBoxLayout(group)
+            group_layout.setContentsMargins(2, 0, 2, 0)
+            group_layout.setSpacing(2)
+            caption = QLabel(i18n.t(caption_key))
+            caption.setProperty("role", "navcaption")
+            group_layout.addWidget(caption)
+            button_row = QHBoxLayout()
+            button_row.setContentsMargins(0, 0, 0, 0)
+            button_row.setSpacing(4)
+            for button in buttons:
+                button_row.addWidget(button)
+            group_layout.addLayout(button_row)
+            return group
+
         def _tab_sep():
-            s = QFrame()
-            s.setFrameShape(QFrame.VLine)
-            s.setProperty("role", "tabsep")
-            s.setFixedWidth(1)
-            return s
-        # 创作：作图坊 / 背景切割 / GIF 压缩 / 五等分
-        for b in (self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab):
-            tab_box.addWidget(b)
-        tab_box.addWidget(_tab_sep())
-        # 素材：获取 Steam 背景
-        tab_box.addWidget(self.btn_fetch_tab)
-        tab_box.addWidget(_tab_sep())
-        # 发布：上传与管理 / 社区
-        tab_box.addWidget(self.btn_upload_tab)
-        tab_box.addWidget(self.btn_community_tab)
-        top.addLayout(tab_box)
+            separator = QFrame()
+            separator.setFrameShape(QFrame.VLine)
+            separator.setProperty("role", "tabsep")
+            separator.setFixedWidth(1)
+            separator.setFixedHeight(34)
+            return separator
 
-        # 右上角头像：与五个模块分开，不打断它们的排列。
-        # 换成 app.png 裁成的正圆，比一个齿轮字符更像「个人面板」；
-        # 缺图时退回齿轮字符，不至于出现一个空白圆。
-        self.btn_settings = QPushButton()
-        self.btn_settings.setFixedSize(40, 40)
-        self.btn_settings.setProperty("role", "avatar")
-        self.btn_settings.setToolTip("设置（主题 / 关于 / 检查更新）")
-        self.btn_settings.setCursor(QCursor(Qt.PointingHandCursor))
-        _avatar = self._avatar_icon(38)
-        if _avatar is not None:
-            self.btn_settings.setIcon(_avatar)
-            self.btn_settings.setIconSize(QSize(38, 38))
-        else:
-            self.btn_settings.setText("⚙")
-            self.btn_settings.setStyleSheet("QPushButton { font-size:16pt; }")
-        self.btn_settings.clicked.connect(self.open_settings)
-        top.addWidget(self.btn_settings, 0, Qt.AlignRight)
-        root.addLayout(top)
+        nav_shell = QFrame()
+        nav_shell.setProperty("role", "navshell")
+        nav_layout = QHBoxLayout(nav_shell)
+        nav_layout.setContentsMargins(10, 7, 10, 7)
+        nav_layout.setSpacing(10)
+        nav_layout.addWidget(_nav_group(
+            "nav.group.create",
+            (self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab)))
+        nav_layout.addWidget(_tab_sep())
+        nav_layout.addWidget(_nav_group("nav.group.assets", (self.btn_fetch_tab,)))
+        nav_layout.addWidget(_tab_sep())
+        nav_layout.addWidget(_nav_group(
+            "nav.group.publish", (self.btn_upload_tab, self.btn_community_tab)))
+        nav_layout.addStretch(1)
+        root.addWidget(nav_shell)
 
-        self.stack = QStackedWidget()
+                self.stack = QStackedWidget()
         self.stack.addWidget(self._build_crop_page())     # 0
         self.stack.addWidget(self._build_gif_page())      # 1
         self.stack.addWidget(self._build_quint_page())    # 2

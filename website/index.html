@@ -648,6 +648,44 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 .modal-close{float:right;background:var(--glass);border:1px solid var(--line);color:var(--muted);
   width:32px;height:32px;border-radius:10px;font-size:16px}
 
+/* ===================== 全屏状态页（封禁 / 维护） ===================== */
+.full-gate{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;
+  padding:26px;overflow:hidden}
+.full-gate.open{display:flex}
+.gate-card{position:relative;width:min(520px,100%);text-align:center;border-radius:var(--r-xl);
+  padding:44px 34px 34px;z-index:2;border:1px solid var(--line);
+  background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(16px)}
+.gate-icon{width:84px;height:84px;margin:0 auto 20px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:38px;position:relative}
+.gate-icon::before{content:"";position:absolute;inset:-10px;border-radius:50%;opacity:.35;filter:blur(14px)}
+.gate-title{font-size:26px;font-weight:700;letter-spacing:-.01em;margin-bottom:10px}
+.gate-desc{color:var(--muted);font-size:15px;line-height:1.7;max-width:380px;margin:0 auto 18px}
+.gate-meta{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:12px;font-size:14px;font-weight:600;margin-bottom:22px}
+.gate-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* 封禁：暗红警示 */
+.gate-ban{background:radial-gradient(1200px 800px at 80% -10%,#3a1418 0%,transparent 55%),
+  radial-gradient(1000px 700px at 10% 110%,#2a1620 0%,transparent 55%), var(--bg-0)}
+.gate-ban .grain{opacity:.06}
+.gate-ban .gate-icon{background:rgba(248,113,113,.14);color:var(--danger)}
+.gate-ban .gate-icon::before{background:rgba(248,113,113,.5)}
+.gate-ban .gate-title{color:var(--danger)}
+.gate-ban .gate-meta{background:rgba(248,113,113,.14);color:var(--danger)}
+:root[data-theme="light"] .gate-ban{background:radial-gradient(1200px 800px at 80% -10%,#fbe4e4 0%,transparent 55%),
+  radial-gradient(1000px 700px at 10% 110%,#f6e7ec 0%,transparent 55%), var(--bg-0)}
+
+/* 维护：品牌青 / 靛蓝中性氛围 */
+.gate-maint{background:radial-gradient(1100px 760px at 20% -10%,#143a36 0%,transparent 55%),
+  radial-gradient(1000px 720px at 85% 110%,#232c55 0%,transparent 55%), var(--bg-0)}
+.gate-maint .gate-icon{background:rgba(95,217,194,.14);color:var(--acc)}
+.gate-maint .gate-icon::before{background:rgba(124,140,248,.5)}
+.gate-maint .gate-title{background:linear-gradient(120deg,var(--acc),var(--acc-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.gate-maint .gate-meta{background:var(--glass-2);color:var(--muted)}
+.gate-spin{display:inline-block;animation:gateSpin 2.4s linear infinite}
+@keyframes gateSpin{to{transform:rotate(360deg)}}
+.gate-hint{margin-top:18px;font-size:12.5px;color:var(--faint)}
+
 /* ===================== 表单 / 详情 / 评论 ===================== */
 .form-row{margin-bottom:14px}
 .form-row label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
@@ -660,6 +698,11 @@ select option{background:var(--bg-1);color:var(--text)}
 select option:checked,select option:hover{background:var(--bg-2);color:var(--acc-light)}
 .form-row input::placeholder,.form-row textarea::placeholder{color:var(--muted);opacity:.75}
 .form-err{color:var(--danger);font-size:13px;margin:8px 0;min-height:18px}
+.ban-days-row{display:flex;gap:14px;align-items:center}
+.ban-days-row input[type=number]{flex:1}
+.ban-perm{display:inline-flex;gap:7px;align-items:center;font-size:14px;color:var(--muted);white-space:nowrap;cursor:pointer}
+.ban-perm input{accent-color:var(--danger);width:16px;height:16px;margin:0;cursor:pointer}
+.ban-days-row.is-perm input[type=number]{opacity:.45;pointer-events:none}
 .admin-code-box{display:flex;gap:10px;justify-content:center;max-width:420px;margin:16px auto 0}
 .admin-code-box input{flex:1}
 .admin-code-box .btn{white-space:nowrap}
@@ -1050,6 +1093,32 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     </div>
   </div>
 </nav>
+
+<!-- ===================== 全屏：账号封禁 ===================== -->
+<div class="full-gate gate-ban" id="ban-gate" role="alert">
+  <div class="grain" aria-hidden="true"></div>
+  <div class="gate-card">
+    <div class="gate-icon">⛔</div>
+    <div class="gate-title">你的账号已被封禁</div>
+    <div class="gate-meta" id="ban-gate-meta">永久封禁</div>
+    <p class="gate-desc">账号因违反社区规范被限制使用，暂不能浏览作品、发布内容或发表评论。如有疑问，请联系管理员核实。</p>
+    <div class="gate-actions">
+      <button class="btn" id="ban-gate-logout" type="button">退出登录</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 全屏：网站维护中 ===================== -->
+<div class="full-gate gate-maint" id="maint-gate" role="status">
+  <div class="grain" aria-hidden="true"></div>
+  <div class="gate-card">
+    <div class="gate-icon"><span class="gate-spin">🛠</span></div>
+    <div class="gate-title">网站维护中</div>
+    <p class="gate-desc">SteamCanvas 正在进行升级与维护，暂时无法访问，完成后会自动恢复。感谢你的耐心等待。</p>
+    <div class="gate-meta" id="maint-gate-meta">预计稍后恢复</div>
+    <div class="gate-hint">如遇紧急问题，可通过通知里的 QQ 群 / 电报群联系管理员。</div>
+  </div>
+</div>
 
 <!-- ===================== 视图：首页 ===================== -->
 <section class="view active" id="view-home">
@@ -1476,6 +1545,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <img id="pe-avatar" src="assets/logo.png?v=3" alt="头像">
       </button>
       <input type="file" id="pe-avatar-file" accept="image/png,image/jpeg,image/webp" hidden>
+      <div class="form-row" style="margin-top:12px"><label>头像链接（可选：填图片直链则无需上传）</label><input id="pe-avatar-url" type="url" maxlength="300" placeholder="https://example.com/avatar.png"></div>
       <div class="form-row"><label>邮箱（留空不更换；更换后需到新邮箱确认）</label><input id="pe-email" type="email" maxlength="100" placeholder="新邮箱地址"></div>
       <div class="form-row"><label>昵称（展示用）</label><input id="pe-nickname" type="text" maxlength="24" placeholder="展示昵称"></div>
       <div class="form-row"><label>个性签名（说说）</label><input id="pe-status" type="text" maxlength="60" placeholder="一句话展示当前状态"></div>
@@ -1543,13 +1613,10 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <h3>封禁用户</h3>
     <div class="form-row"><label>用户</label><div id="ban-label" class="form-hint" style="margin:0"></div></div>
     <div class="form-row"><label>封禁时长</label>
-      <select id="ban-days">
-        <option value="1">1 天</option>
-        <option value="3" selected>3 天</option>
-        <option value="7">7 天</option>
-        <option value="30">30 天</option>
-        <option value="0">永久封禁</option>
-      </select>
+      <div class="ban-days-row">
+        <input id="ban-days" type="number" min="1" max="3650" step="1" placeholder="自定义天数" autocomplete="off">
+        <label class="ban-perm"><input type="checkbox" id="ban-perm"> 永久封禁</label>
+      </div>
     </div>
     <div class="form-err" id="ban-err"></div>
     <div class="form-actions"><button class="btn" data-close="ban-mask">取消</button><button class="btn primary" id="ban-submit">确认封禁</button></div>
@@ -2127,11 +2194,30 @@ function isBanned(){
 }
 function bannedHint(){ return "账号已被封禁，暂不能发布作品或发表评论；如有疑问请联系管理员。"; }
 
+/* 站点维护开关：置 true 后除管理员外的访客进入维护页；封禁状态优先于维护页 */
+var MAINTENANCE_MODE = false;
+function applyAccessGate(){
+  var banGate = el("ban-gate"), maintGate = el("maint-gate");
+  if(!banGate || !maintGate) return;
+  var banned = isBanned();
+  var maintOn = MAINTENANCE_MODE && !(sbProfile && sbProfile.is_admin);
+  if(banned){
+    var meta = el("ban-gate-meta");
+    if(sbProfile && sbProfile.banned_until){ meta.textContent = "封禁至 " + dmFmtTime(sbProfile.banned_until); }
+    else { meta.textContent = "永久封禁"; }
+    banGate.classList.add("open"); maintGate.classList.remove("open");
+  } else if(maintOn){
+    maintGate.classList.add("open"); banGate.classList.remove("open");
+  } else {
+    banGate.classList.remove("open"); maintGate.classList.remove("open");
+  }
+}
+
 let sbProfilePromise = null;
 /* 校验当前会话在 profiles 中有对应资料；资料缺失（用户被删/会话失效）时清掉脏会话 */
 async function sbEnsureProfile(){
   if(!sbClient){ return false; }
-  if(!sbUser){ sbProfile = null; favPostIds = new Set(); likePostIds = new Set(); commentLikeIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; sbProfilePromise = null; notifRows = []; updateNotifBadge(); syncAuthBtn(); stopPolling(); return false; }
+  if(!sbUser){ sbProfile = null; favPostIds = new Set(); likePostIds = new Set(); commentLikeIds = new Set(); followIds = new Set(); followCount = { following:0, followers:0 }; viewScope = ""; sbProfilePromise = null; notifRows = []; updateNotifBadge(); syncAuthBtn(); applyAccessGate(); stopPolling(); return false; }
   if(sbProfilePromise) return sbProfilePromise;
   sbProfilePromise = (async function(){
     try{
@@ -2151,6 +2237,7 @@ async function sbEnsureProfile(){
       }
       sbProfile = data;
       syncAuthBtn();
+      applyAccessGate();
       startPolling();
       /* 收藏/关注/我的作品/通知属非首屏数据，空闲后再补，回填后刷新一次卡片态 */
       deferIdle(async function(){
@@ -4252,6 +4339,9 @@ el("u-logout").addEventListener("click", function(){
   closeUserDrop();
   if(confirm("退出当前账号？")){ viewScope = ""; sbSignOut(); }
 });
+el("ban-gate-logout").addEventListener("click", function(){
+  if(confirm("退出当前账号？")){ viewScope = ""; sbSignOut(); }
+});
 
 /* ===================== 设置 ===================== */
 function openSettings(){
@@ -4284,6 +4374,7 @@ el("set-delete-account").addEventListener("click", sbDeleteAccount);
 
 /* ===================== 编辑资料 ===================== */
 let peAvatarFile = null;
+let peAvatarUrl = "";
 function openProfileEdit(){
   if(!SB_ENABLED || !sbUser || !sbProfile){ openAuth("signin"); return; }
   peAvatarFile = null;
@@ -4291,6 +4382,10 @@ function openProfileEdit(){
   el("pe-status").value = sbProfile.status || "";
   el("pe-bio").value = sbProfile.bio || "";
   el("pe-avatar").src = sbProfile.avatar || "assets/logo.png?v=3";
+  /* 当前头像是外链直链时回填到链接框；内置/上传缓存图则留空 */
+  var curAvatar = sbProfile.avatar || "";
+  peAvatarUrl = /^https?:\/\//i.test(curAvatar) ? curAvatar : "";
+  el("pe-avatar-url").value = peAvatarUrl;
   el("pe-email").value = "";
   el("pe-email").placeholder = sbUser.email || "当前邮箱";
   el("pe-password").value = ""; el("pe-password2").value = "";
@@ -4298,7 +4393,7 @@ function openProfileEdit(){
   el("profile-mask").classList.add("open");
 }
 function bindAvatarPick(){
-  const btn = el("pe-avatar-btn"), file = el("pe-avatar-file");
+  const btn = el("pe-avatar-btn"), file = el("pe-avatar-file"), urlInput = el("pe-avatar-url");
   btn.addEventListener("click", function(){ file.click(); });
   file.addEventListener("change", function(){
     const f = file.files && file.files[0];
@@ -4306,6 +4401,18 @@ function bindAvatarPick(){
     if(f.size > 5 * 1024 * 1024){ el("pe-err").textContent = "头像不能超过 5 MB"; return; }
     el("pe-avatar").src = URL.createObjectURL(f);
     peAvatarFile = f;
+    /* 选了本地文件就以文件为准，清掉链接框 */
+    peAvatarUrl = ""; urlInput.value = "";
+  });
+  urlInput.addEventListener("input", function(){
+    var v = urlInput.value.trim();
+    if(/^https?:\/\//i.test(v)){
+      peAvatarFile = null;                 /* 链接优先时取消待上传文件 */
+      el("pe-avatar").src = v;
+    } else if(!v){
+      peAvatarFile = null;
+      el("pe-avatar").src = sbProfile.avatar || "assets/logo.png?v=3";
+    }
   });
 }
 async function saveProfile(){
@@ -4327,6 +4434,12 @@ async function saveProfile(){
     let avatar = sbProfile.avatar || "";
     if(peAvatarFile){
       avatar = await uploadPostImage(peAvatarFile);
+    } else {
+      var urlVal = el("pe-avatar-url").value.trim();
+      if(urlVal){
+        if(!/^https?:\/\/\S+$/i.test(urlVal)){ errEl.textContent = "头像链接格式不正确（需 http/https 开头）"; btn.disabled = false; btn.textContent = "保存"; return; }
+        avatar = urlVal;
+      }
     }
     const { error } = await sb.from("profiles")
       .update({ nickname: nickname, avatar: avatar, status: status, bio: bio }).eq("id", sbUser.id);
@@ -4402,6 +4515,7 @@ function route(){
     pendingPostId = pid;
   }
   if(ADMIN_PATHS.indexOf(path) >= 0){ showView("admin"); return; }
+  if(h === "maintenance" || path === "/maintenance"){ el("maint-gate").classList.add("open"); return; }
   showView(h);
 }
 window.addEventListener("hashchange", route);
@@ -4418,21 +4532,34 @@ function openBanDialog(id){
   const name = u ? (u.nickname || u.username || "—") : "";
   el("ban-label").textContent = name + (u && u.username ? "（@" + u.username + "）" : "");
   el("ban-days").value = "3";
+  el("ban-perm").checked = false;
+  el("ban-days").disabled = false;
+  el("ban-days").closest(".ban-days-row").classList.remove("is-perm");
   el("ban-err").textContent = "";
   el("ban-mask").classList.add("open");
 }
+el("ban-perm").addEventListener("change", function(){
+  var row = el("ban-days").closest(".ban-days-row");
+  row.classList.toggle("is-perm", this.checked);
+  el("ban-days").disabled = this.checked;
+});
 async function submitBan(){
   if(!banTargetId) return;
+  const perm = el("ban-perm").checked;
   const days = Number(el("ban-days").value);
   const btn = el("ban-submit"); btn.disabled = true; btn.textContent = "处理中…";
   const errEl = el("ban-err");
+  if(!perm && (!Number.isInteger(days) || days < 1 || days > 3650)){
+    errEl.textContent = "请填写 1–3650 之间的整数天数，或勾选永久封禁";
+    btn.disabled = false; btn.textContent = "确认封禁"; return;
+  }
   try{
     const sb = await getSb();
-    if(days > 0){
+    if(perm){
+      await sb.from("profiles").update({ banned:true, banned_until:null }).eq("id", banTargetId);
+    } else {
       const rpc = await sb.rpc("ban_user_until", { p_uid: banTargetId, p_days: days });
       if(rpc.error) throw rpc.error;
-    } else {
-      await sb.from("profiles").update({ banned:true, banned_until:null }).eq("id", banTargetId);
     }
     closeMask("ban-mask");
     adminRefresh();

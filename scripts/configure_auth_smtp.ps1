@@ -1,22 +1,24 @@
-# 配置 Supabase 自定义 SMTP（163 邮箱）并开启邮箱确认。
+# 配置 Supabase 自定义 SMTP（当前 QQ 邮箱，可切 163/其他）并开启邮箱确认。
 #
 # 用法：
 #   .\scripts\configure_auth_smtp.ps1 -DryRun
 #   .\scripts\configure_auth_smtp.ps1
+#   .\scripts\configure_auth_smtp.ps1 -Host_ smtp.163.com -Mail xxx@163.com -Code <163授权码>
 #
 # 凭证读取顺序（均不写进仓库）：
 #   Supabase PAT  : env SUPABASE_ACCESS_TOKEN -> 凭据管理器 target=supabase:access-token
-#   163 发件邮箱  : env SMTP_USER            -> 凭据管理器 target=163:smtp-user
-#   163 授权码    : env SMTP_PASS            -> 凭据管理器 target=163:smtp-pass
+#   发件邮箱      : env SMTP_USER            -> 凭据管理器 target=smtp:user
+#   SMTP 授权码   : env SMTP_PASS            -> 凭据管理器 target=smtp:pass
 #
-# 前置：163 网页邮箱 → 设置 → POP3/SMTP/IMAP → 开启 SMTP 服务 → 生成客户端授权码。
-# 注意：163 的 SMTP 用户名是完整邮箱，密码是授权码（不是登录密码）；发件人地址必须是该 163 邮箱本身。
+# 前置：邮箱网页后台 → 设置 → 账户/POP3-SMTP/IMAP → 开启 SMTP 服务 → 生成客户端授权码。
+# 注意：SMTP 用户名是完整邮箱，密码是授权码（不是登录密码）；发件人地址必须是该邮箱本身。
+# QQ: smtp.qq.com:465；163: smtp.163.com:465。
 
 param(
     [string]$Token,
     [string]$Mail,
     [string]$Code,
-    [string]$Host_ = "smtp.163.com",
+    [string]$Host_ = "smtp.qq.com",
     [string]$Port = "465",
     [string]$SiteUrl = "https://steamcanvas.kz.ci/",
     [string]$SenderName = "SteamCanvas",
@@ -51,14 +53,14 @@ public static class SmCred {
 if ([string]::IsNullOrWhiteSpace($Token)) { $Token = $env:SUPABASE_ACCESS_TOKEN }
 if ([string]::IsNullOrWhiteSpace($Token)) { try { $Token = Read-Cred "supabase:access-token" } catch {} }
 if ([string]::IsNullOrWhiteSpace($Mail))  { $Mail  = $env:SMTP_USER }
-if ([string]::IsNullOrWhiteSpace($Mail))  { try { $Mail  = Read-Cred "163:smtp-user" } catch {} }
+if ([string]::IsNullOrWhiteSpace($Mail))  { try { $Mail  = Read-Cred "smtp:user" } catch {} }
 if ([string]::IsNullOrWhiteSpace($Code))  { $Code  = $env:SMTP_PASS }
-if ([string]::IsNullOrWhiteSpace($Code))  { try { $Code  = Read-Cred "163:smtp-pass" } catch {} }
+if ([string]::IsNullOrWhiteSpace($Code))  { try { $Code  = Read-Cred "smtp:pass" } catch {} }
 
 if (-not $DryRun) {
     if ([string]::IsNullOrWhiteSpace($Token)) { throw "缺少 Supabase PAT（env SUPABASE_ACCESS_TOKEN 或凭据 supabase:access-token）" }
-    if ([string]::IsNullOrWhiteSpace($Mail))  { throw "缺少 163 发件邮箱（env SMTP_USER 或凭据 163:smtp-user）" }
-    if ([string]::IsNullOrWhiteSpace($Code))  { throw "缺少 163 授权码（env SMTP_PASS 或凭据 163:smtp-pass）" }
+    if ([string]::IsNullOrWhiteSpace($Mail))  { throw "缺少发件邮箱（env SMTP_USER 或凭据 smtp:user）" }
+    if ([string]::IsNullOrWhiteSpace($Code))  { throw "缺少 SMTP 授权码（env SMTP_PASS 或凭据 smtp:pass）" }
 }
 
 $body = [ordered]@{
@@ -100,4 +102,4 @@ try {
 $resp = Invoke-RestMethod -Method Patch -Uri $api -Headers $headers -Body $json -TimeoutSec 30
 Write-Host "配置完成。"
 Write-Host "smtp_host = $($resp.smtp_host)  smtp_port = $($resp.smtp_port)  autoconfirm = $($resp.mailer_autoconfirm)"
-Write-Host "下一步：注册一个新邮箱触发确认邮件，实测 163 是否送达；若 535/被拒，核对授权码与 163 后台 SMTP 开关。"
+Write-Host "下一步：注册一个新邮箱触发确认邮件，实测是否送达；若 535/被拒，核对授权码与邮箱后台 SMTP 开关。"

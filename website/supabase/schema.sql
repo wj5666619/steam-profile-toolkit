@@ -14,6 +14,8 @@ create table public.profiles (
   avatar      text,
   bio         text,                            -- 个人简介（≤200 字）
   status      text,                            -- 个性签名 / 说说（≤60 字）
+  banner      text,                            -- 主页顶部横幅图（URL 或 Storage 路径）
+  links       jsonb not null default '[]'::jsonb,  -- 社交链接 [{label,url}]
   level       smallint not null default 0,   -- 0 新人 / 1 青铜 / 2 白银 / 3 黄金 / 4 铂金创作者 / 5 板块主 / 6 管理员 / 7 网站站主（后台可手动设置）
   is_admin    boolean not null default false, -- 后台管理员标记
   banned      boolean not null default false, -- 封禁：禁止发帖 / 评论
@@ -44,6 +46,7 @@ create table public.posts (
   favs        int not null default 0,
   views       int not null default 0,       -- 浏览量
   status      text not null default 'public' check (status in ('public','private','draft')),
+  pinned      boolean not null default false,
   created_at  timestamptz not null default now()
 );
 
@@ -67,6 +70,7 @@ create table public.favorite_groups (
   owner_id   uuid not null references public.profiles(id) on delete cascade,
   name       text not null check (char_length(name) between 1 and 24),
   cover      text,                                      -- 分组封面图（可空）
+  is_public  boolean not null default false,           -- 是否公开分享（他人只读）
   sort_order integer not null default 0,                 -- 自定义排序，越小越靠前
   created_at timestamptz not null default now()
 );
@@ -488,7 +492,7 @@ create trigger signup_quota after insert on auth.users
 
 -- 收藏分组：本人读写；空 group_id 归默认收藏夹
 alter table public.favorite_groups enable row level security;
-create policy "favorite_groups: read own"   on public.favorite_groups for select using (auth.uid() = owner_id);
+create policy "favorite_groups: read public" on public.favorite_groups for select using (auth.uid() = owner_id or is_public = true);
 create policy "favorite_groups: create own" on public.favorite_groups for insert with check (auth.uid() = owner_id);
 create policy "favorite_groups: update own" on public.favorite_groups for update using (auth.uid() = owner_id);
 create policy "favorite_groups: delete own" on public.favorite_groups for delete using (auth.uid() = owner_id);
@@ -726,8 +730,68 @@ begin
   if new.author_id is distinct from old.author_id then
     raise exception '不能变更作品归属';
   end if;
+  if new.pinned is distinct from old.pinned then
+    raise exception '无权置顶或取消置顶作品';
+  end if;
   return new;
 end $$;
 drop trigger if exists posts_guard_owner on public.posts;
 create trigger posts_guard_owner before update on public.posts
   for each row execute function public.guard_post_owner();
+
+-- 置顶：仅管理员 RPC 置/取消
+create or replace function public.set_post_pin(p_post_id uuid, p_enabled boolean)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception '仅管理员可置顶作品';
+  end if;
+  update public.posts set pinned = coalesce(p_enabled, false) where id = p_post_id;
+  if not found then raise exception '作品不存在'; end if;
+end $$;
+grant execute on function public.set_post_pin(uuid, boolean) to authenticated;
+
+-- 标签管理（仅管理员）：合并 / 删除标签
+create or replace function public.merge_tag(p_from text, p_to text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare t_from text := btrim(p_from); t_to text := btrim(p_to);
+begin
+  if not public.is_admin() then raise exception '仅管理员可管理标签'; end if;
+  if t_from = '' or t_to = '' or t_from = t_to then raise exception '标签参数无效'; end if;
+  update public.posts
+    set tags = array(select distinct unnest(array_replace(tags, t_from, t_to)))
+    where t_from = any(tags);
+end $$;
+grant execute on function public.merge_tag(text, text) to authenticated;
+
+create or replace function public.remove_tag(p_tag text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare t_tag text := btrim(p_tag);
+begin
+  if not public.is_admin() then raise exception '仅管理员可管理标签'; end if;
+  if t_tag = '' then raise exception '标签参数无效'; end if;
+  update public.posts set tags = array_remove(tags, t_tag) where t_tag = any(t_tag);
+end $$;
+grant execute on function public.remove_tag(text) to authenticated;
+
+-- 全站趋势看板：近 N 天每天新增作品 / 评论 / 用户（公开读）
+create or replace function public.site_trend(p_days int default 14)
+returns json
+language plpgsql security definer stable set search_path = public as $$
+declare v_days int := greatest(coalesce(p_days, 14), 1);
+begin
+  return coalesce((
+    select json_agg(row_to_json(d) order by d.day) from (
+      select g.day::date as day,
+        (select count(*) from public.posts p where date_trunc('day', p.created_at) = g.day)::bigint as posts,
+        (select count(*) from public.comments c where date_trunc('day', c.created_at) = g.day)::bigint as comments,
+        (select count(*) from public.profiles u where date_trunc('day', u.created_at) = g.day)::bigint as users
+      from generate_series(date_trunc('day', now() - make_interval(days => v_days - 1)),
+                           date_trunc('day', now()), interval '1 day') g(day)
+    ) d
+  ), '[]'::json);
+end $$;
+grant execute on function public.site_trend(int) to anon, authenticated;

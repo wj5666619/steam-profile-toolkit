@@ -242,3 +242,99 @@ begin
   ), '[]'::json);
 end $$;
 grant execute on function public.get_follower_contacts(uuid) to authenticated;
+
+-- ============================================================================
+-- 10) 精选置顶 / 主页横幅 / 社交链接 / 分组公开分享 / 标签管理 / 趋势看板
+-- ============================================================================
+
+-- 10.1 精选置顶：posts.pinned，仅管理员可置/取消；普通用户列变更被触发器拦截
+alter table public.posts add column if not exists pinned boolean not null default false;
+create index if not exists posts_pinned_idx on public.posts (pinned desc, created_at desc);
+
+create or replace function public.set_post_pin(p_post_id uuid, p_enabled boolean)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception '仅管理员可置顶作品';
+  end if;
+  update public.posts set pinned = coalesce(p_enabled, false) where id = p_post_id;
+  if not found then
+    raise exception '作品不存在';
+  end if;
+end $$;
+grant execute on function public.set_post_pin(uuid, boolean) to authenticated;
+
+-- 置顶列守卫：并入既有归属守卫，非管理员不能改 pinned（管理员放行）
+create or replace function public.guard_post_owner()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.is_admin() then return new; end if;
+  if new.author_id is distinct from old.author_id then
+    raise exception '不能变更作品归属';
+  end if;
+  if new.pinned is distinct from old.pinned then
+    raise exception '无权置顶或取消置顶作品';
+  end if;
+  return new;
+end $$;
+drop trigger if exists posts_guard_owner on public.posts;
+create trigger posts_guard_owner before update on public.posts
+  for each row execute function public.guard_post_owner();
+
+-- 10.2 主页横幅 + 社交链接（本人可改，不进特权列守卫；links 为 [{label,url}] JSON 数组）
+alter table public.profiles add column if not exists banner text;
+alter table public.profiles add column if not exists links jsonb not null default '[]'::jsonb;
+
+-- 10.3 收藏分组公开分享：is_public 放开他人只读
+alter table public.favorite_groups add column if not exists is_public boolean not null default false;
+drop policy if exists "favorite_groups: read own" on public.favorite_groups;
+create policy "favorite_groups: read public" on public.favorite_groups for select
+  using (auth.uid() = owner_id or is_public = true);
+
+-- 10.4 标签管理（仅管理员）：合并标签 / 删除标签，批量改写 posts.tags 数组
+create or replace function public.merge_tag(p_from text, p_to text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  t_from text := btrim(p_from);
+  t_to   text := btrim(p_to);
+begin
+  if not public.is_admin() then raise exception '仅管理员可管理标签'; end if;
+  if t_from = '' or t_to = '' or t_from = t_to then raise exception '标签参数无效'; end if;
+  update public.posts
+    set tags = array(select distinct unnest(array_replace(tags, t_from, t_to)))
+    where t_from = any(tags);
+end $$;
+grant execute on function public.merge_tag(text, text) to authenticated;
+
+create or replace function public.remove_tag(p_tag text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare t_tag text := btrim(p_tag);
+begin
+  if not public.is_admin() then raise exception '仅管理员可管理标签'; end if;
+  if t_tag = '' then raise exception '标签参数无效'; end if;
+  update public.posts set tags = array_remove(tags, t_tag) where t_tag = any(t_tag);
+end $$;
+grant execute on function public.remove_tag(text) to authenticated;
+
+-- 10.5 全站趋势看板：近 N 天每天新增作品 / 评论 / 用户（公开读，后台概览展示）
+create or replace function public.site_trend(p_days int default 14)
+returns json
+language plpgsql security definer stable set search_path = public as $$
+declare v_days int := greatest(coalesce(p_days, 14), 1);
+begin
+  return coalesce((
+    select json_agg(row_to_json(d) order by d.day) from (
+      select g.day::date as day,
+        (select count(*) from public.posts p where date_trunc('day', p.created_at) = g.day)::bigint as posts,
+        (select count(*) from public.comments c where date_trunc('day', c.created_at) = g.day)::bigint as comments,
+        (select count(*) from public.profiles u where date_trunc('day', u.created_at) = g.day)::bigint as users
+      from generate_series(date_trunc('day', now() - make_interval(days => v_days - 1)),
+                           date_trunc('day', now()), interval '1 day') g(day)
+    ) d
+  ), '[]'::json);
+end $$;
+grant execute on function public.site_trend(int) to anon, authenticated;

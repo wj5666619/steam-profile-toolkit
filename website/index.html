@@ -6,23 +6,23 @@
 <title>SteamCanvas · 主页美化与作品社区</title>
 <meta name="description" content="SteamCanvas 是 Steam 个人主页美化工具箱与互动社区：背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，分享展柜模板与成品作品。">
 <meta name="theme-color" content="#0b0d11">
-<link rel="icon" type="image/png" href="assets/logo.png?v=4">
-<link rel="apple-touch-icon" href="assets/logo.png?v=4">
+<link rel="icon" type="image/png" href="assets/logo.png?v=5">
+<link rel="apple-touch-icon" href="assets/logo.png?v=5">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SteamCanvas">
 <meta property="og:title" id="og-title" content="SteamCanvas · 主页美化与作品社区">
 <meta property="og:description" id="og-description" content="背景切割、GIF 压缩、五等分展柜、AI 抠图、指南唱片动画、主页截图、批量获取背景与一键上传，社区分享模板与成品作品。">
 <link rel="canonical" id="canonical" href="https://steamcanvas.kz.ci/">
 <meta property="og:url" id="og-url" content="https://steamcanvas.kz.ci/">
-<meta property="og:image" id="og-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=4">
+<meta property="og:image" id="og-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=5">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" id="tw-title" content="SteamCanvas · 主页美化与作品社区">
 <meta name="twitter:description" id="tw-description" content="Steam 个人主页美化工具箱与互动社区。">
-<meta name="twitter:image" id="tw-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=4">
+<meta name="twitter:image" id="tw-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=5">
 <link rel="preconnect" href="https://ujdfmmzvjppxigxspiou.supabase.co">
 <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
-<link rel="preload" as="image" href="assets/logo.png?v=4">
+<link rel="preload" as="image" href="assets/logo.png?v=5">
 <script>
 /* 首屏前读取主题偏好，避免深色闪一下再切浅色；默认深色。 */
 (function(){
@@ -224,10 +224,10 @@ button{font-family:inherit;cursor:pointer}
 /* ===================== 琉璃背景光斑 ===================== */
 .aurora{position:fixed;inset:0;z-index:-2;overflow:hidden;
   background:linear-gradient(160deg,var(--bg-0) 0%,var(--bg-1) 100%)}
-.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.10}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.06}
 .blob.b1{width:480px;height:480px;background:#2c6f63;top:-140px;left:-120px}
 .blob.b2{width:420px;height:420px;background:#2f5f57;bottom:-160px;right:-120px}
-.blob.b3{width:320px;height:320px;background:#27505a;top:38%;left:55%;opacity:.08}
+.blob.b3{width:320px;height:320px;background:#27505a;top:38%;left:55%;opacity:.05}
 .grain{position:fixed;inset:0;z-index:-1;opacity:.05;pointer-events:none;
   background-image:radial-gradient(rgba(255,255,255,.6) 1px,transparent 1px);background-size:26px 26px}
 
@@ -237,14 +237,14 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
   background:linear-gradient(180deg,rgba(11,13,17,.78),rgba(11,13,17,.55));border-bottom:1px solid var(--line-soft)}
 :root[data-theme="light"] nav{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(244,246,248,.70))}
 .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:17px;letter-spacing:-.01em}
-.brand img{width:38px;height:38px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.brand img{width:38px;height:38px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .brand small{display:block;font-size:11px;color:var(--muted);font-weight:400}
 .nav-links{display:flex;gap:4px;align-items:center;white-space:nowrap}
 .nav-links a{position:relative;padding:8px 12px;border-radius:10px;color:var(--muted);font-size:14px;white-space:nowrap;transition:color var(--t-fast),background var(--t-fast)}
 .nav-links a:hover{color:var(--text);background:var(--glass)}
 .nav-links a.active{color:var(--text);background:var(--glass-2);font-weight:600}
 .nav-links a::after{content:"";position:absolute;left:13px;bottom:3px;width:0;height:2px;border-radius:2px;
-  background:linear-gradient(90deg,var(--acc),var(--acc-2));transition:width var(--t-fast) var(--ease)}
+  background:var(--acc);transition:width var(--t-fast) var(--ease)}
 .nav-links a.active::after{width:calc(100% - 26px)}
 .nav-menu-btn{display:none;background:var(--glass);border:1px solid var(--line);color:var(--text);
   width:38px;height:38px;border-radius:11px;font-size:17px;align-items:center;justify-content:center}
@@ -262,12 +262,12 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);
   background:var(--glass);color:var(--text);border-radius:var(--r-md);padding:10px 16px;font-size:14px;font-weight:500;
   transition:transform var(--t-fast) var(--ease),background var(--t-fast),box-shadow var(--t-fast),border-color var(--t-fast),color var(--t-fast),filter var(--t-fast);backdrop-filter:blur(10px)}
-.btn:hover{background:var(--glass-2);transform:translateY(calc(-1 * var(--lift)))}
-.btn:active{transform:translateY(0) scale(.98)}
+.btn:hover{background:var(--glass-2)}
+.btn:active{transform:scale(.98)}
 .btn.primary{background:var(--acc);border:none;color:#06201a;font-weight:700;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 :root[data-theme="light"] .btn.primary{color:#fff}
-.btn.primary:hover{filter:brightness(1.05);transform:translateY(calc(-1 * var(--lift)));box-shadow:0 6px 18px rgba(62,207,178,.22), inset 0 1px 0 rgba(255,255,255,.22)}
+.btn.primary:hover{filter:brightness(1.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .btn.ghost{background:var(--glass)}
 .btn.sm{padding:8px 13px;font-size:13px;border-radius:var(--r-sm)}
 .nav-icon{position:relative;padding:8px 11px;gap:6px}
@@ -295,7 +295,7 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .stat-link:hover b{color:var(--acc-light)}
 .follow-btn{margin-left:auto;border:1px solid var(--line);background:var(--glass);color:var(--text);
   border-radius:10px;padding:6px 13px;font-size:12.5px;transition:color var(--t-fast),background var(--t-fast),border-color var(--t-fast)}
-.follow-btn.on{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06201a;border:none;font-weight:700}
+.follow-btn.on{background:var(--acc);color:#06201a;border:none;font-weight:700}
 :root[data-theme="light"] .follow-btn.on{color:#fff}
 .follow-list{margin-top:14px;display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto}
 .follow-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px}
@@ -379,11 +379,11 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:800;margin:10px 0 14px;line-height
 /* ===================== 首页 Hero ===================== */
 .hero-topbar{display:flex;align-items:center;justify-content:space-between;gap:24px 32px;flex-wrap:wrap;margin-bottom:clamp(28px,4vw,44px)}
 .hero-text{max-width:640px;min-width:0}
-.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:var(--r-md);
   background:var(--glass);border:1px solid var(--line-soft);color:var(--acc-light);
   font-size:12.5px;font-weight:700;letter-spacing:.08em;margin-bottom:18px}
 .hero-topbar h1 .grad{color:var(--acc)}
-.hero-topbar h1{font-size:clamp(30px,4.4vw,44px);font-weight:800;line-height:1.12;letter-spacing:-.02em;text-shadow:0 2px 24px rgba(6,12,20,.55)}
+.hero-topbar h1{font-size:clamp(30px,4.4vw,44px);font-weight:800;line-height:1.12;letter-spacing:-.02em}
 .hero-text .lead{margin-top:14px;max-width:520px;font-size:16.5px;color:var(--muted)}
 .hero-chips-wrap{margin-top:18px}
 .chips-marquee{overflow:hidden;position:relative;
@@ -412,17 +412,17 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:800;margin:10px 0 14px;line-height
 .filter-bar{display:flex;gap:8px;flex-wrap:wrap}
 .profile-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 18px}
 .profile-fav-groups{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-.profile-fav-groups .filter-btn.active{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06201a;border-color:transparent;font-weight:700}
+.profile-fav-groups .filter-btn.active{background:var(--acc);color:#06201a;border-color:transparent;font-weight:700}
 .fav-group-chip{display:inline-flex;align-items:center;gap:4px}
 .fav-group-thumb{width:18px;height:18px;border-radius:5px;object-fit:cover;flex:none}
 .fav-group-rename{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 4px;border-radius:6px;line-height:1}
 .fav-group-rename:hover{color:var(--acc-light);background:var(--glass)}
-.profile-tabs .filter-btn.active{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06201a;border-color:transparent;font-weight:700}
+.profile-tabs .filter-btn.active{background:var(--acc);color:#06201a;border-color:transparent;font-weight:700}
 .filter-btn{display:inline-flex;align-items:center;min-height:34px;padding:8px 14px;border-radius:10px;border:1px solid var(--line-soft);background:var(--glass);
   color:var(--muted);font-size:13.5px;transition:color var(--t-fast),background var(--t-fast),border-color var(--t-fast),transform var(--t-fast)}
 .filter-btn:hover{background:var(--glass-2);color:var(--text)}
 .filter-btn:active{transform:scale(.97)}
-.filter-btn.active{color:#06201a;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;font-weight:700}
+.filter-btn.active{color:#06201a;background:var(--acc);border:none;font-weight:700}
 :root[data-theme="light"] .filter-btn.active{color:#fff}
 .sort-select{margin-left:auto;background:var(--glass);border:1px solid var(--line-soft);border-radius:10px;
   color:var(--text);padding:8px 12px;font-size:13.5px;outline:none;transition:border-color var(--t-fast),box-shadow var(--t-fast)}
@@ -435,7 +435,7 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:800;margin:10px 0 14px;line-height
 .plaza-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(264px,1fr));gap:22px}
 .p-item{border:1px solid var(--line-soft);border-radius:var(--r-lg);overflow:hidden;background:var(--panel-bg);
   backdrop-filter:blur(18px);transition:transform var(--t) var(--ease),box-shadow var(--t),border-color var(--t),background var(--t);cursor:pointer;display:flex;flex-direction:column}
-.p-item:hover{transform:translateY(var(--lift));border-color:var(--line);background:var(--glass-2);box-shadow:var(--lift-shadow)}
+.p-item:hover{border-color:var(--line);background:var(--glass-2);box-shadow:0 4px 14px rgba(0,0,0,.22)}
 .p-item .frame{aspect-ratio:16/10;overflow:hidden;background:var(--bg-1);position:relative;display:grid;place-items:center}
 .p-item .frame img{width:100%;height:100%;object-fit:cover;transform:scale(1);transition:transform var(--t) var(--ease)}
 .p-item:hover .frame img{transform:scale(1.06)}
@@ -488,9 +488,9 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:800;margin:10px 0 14px;line-height
   background:var(--panel-bg);backdrop-filter:blur(18px);padding:24px;transition:transform var(--t) var(--ease),box-shadow var(--t),border-color var(--t),background var(--t);overflow:hidden}
 .card::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)}
-.card:hover{background:var(--glass-2);border-color:var(--line);box-shadow:var(--lift-shadow)}
+.card:hover{background:var(--glass-2);border-color:var(--line);box-shadow:0 4px 14px rgba(0,0,0,.22)}
 .card .icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;
-  background:linear-gradient(135deg,rgba(62,207,178,.16),rgba(62,207,178,.06));border:1px solid var(--line-soft);margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);color:var(--acc-light);font-weight:700}
+  background:rgba(62,207,178,.10);border:1px solid var(--line-soft);margin-bottom:16px;color:var(--acc-light);font-weight:700}
 .card h3{font-size:17px;font-weight:600;margin-bottom:8px}
 .card p{color:var(--muted);font-size:14px}
 .repo-card{display:block;color:inherit}
@@ -498,7 +498,7 @@ h2{font-size:clamp(26px,4vw,36px);font-weight:800;margin:10px 0 14px;line-height
 .repo-meta{margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .repo-star{color:var(--muted);font-size:13px}
 .repo-link{margin-left:auto;color:var(--acc);font-size:13px;font-weight:600}
-.repo-feat{color:#06201a;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;font-weight:700}
+.repo-feat{color:#06201a;background:var(--acc);border:none;font-weight:700}
 code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7px;padding:1px 6px;font-size:12.5px;color:var(--acc-light);font-family:ui-monospace,Consolas,monospace}
 /* 博客三栏布局 */
 .blog-head{margin-bottom:8px}
@@ -523,7 +523,7 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 /* 联系反馈 */
 .gh-link{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--line-soft);border-radius:12px;background:var(--glass);color:var(--text);font-weight:600;font-size:14px;margin-bottom:14px}
 .gh-link:hover{border-color:var(--line);background:var(--glass-2)}
-.gh-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(62,207,178,.18),rgba(62,207,178,.08));color:var(--acc-light);font-weight:800}
+.gh-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(62,207,178,.12);color:var(--acc-light);font-weight:800}
 .gh-link .repo-link{margin-left:auto}
 .side-channels{display:flex;flex-direction:column;gap:10px}
 .side-channels a{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--acc-light)}
@@ -547,15 +547,15 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 }
 /* ===== 博客时间线流 ===== */
 #changelog-grid{position:relative;display:flex;flex-direction:column;gap:20px;padding-left:34px}
-#changelog-grid::before{content:"";position:absolute;left:11px;top:8px;bottom:8px;width:2px;border-radius:2px;background:linear-gradient(180deg,var(--acc),var(--acc-2));opacity:.26}
+#changelog-grid::before{content:"";position:absolute;left:11px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--acc);opacity:.26}
 .blog-post{position:relative;border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--panel-bg);backdrop-filter:blur(18px);padding:16px 20px 18px;transition:border-color var(--t-fast),background var(--t-fast),transform var(--t-fast)}
-.blog-post:hover{border-color:var(--line);transform:translateY(-2px)}
+.blog-post:hover{border-color:var(--line)}
 .blog-post::before{content:"";position:absolute;left:-29px;top:21px;width:14px;height:14px;border-radius:50%;background:var(--dot,var(--acc));border:3px solid var(--bg-1);box-shadow:0 0 0 2px var(--dot,var(--acc))}
 .blog-post.cat--feat{--dot:#34d399}
 .blog-post.cat--fix{--dot:#fb923c}
 .blog-post.cat--imp{--dot:var(--acc)}
 .blog-post.cat--chg{--dot:#7c8cf8}
-.blog-post.bp-latest{border-color:rgba(62,207,178,.34);background:linear-gradient(160deg,rgba(62,207,178,.08),rgba(62,207,178,.04))}
+.blog-post.bp-latest{border-color:rgba(62,207,178,.34);background:rgba(62,207,178,.06)}
 .blog-post.bp-latest::before{box-shadow:0 0 0 3px var(--dot,var(--acc)),0 0 14px var(--dot,var(--acc))}
 .bp-body{min-width:0}
 .bp-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -763,7 +763,7 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .detail-author .who .a{font-size:12px;color:var(--muted)}
 .detail-actions{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}
 .act-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:11px;border:1px solid var(--line-soft);background:var(--glass);color:var(--text);font-size:13.5px;transition:color var(--t-fast),background var(--t-fast),border-color var(--t-fast)}
-.act-btn.on{color:#06201a;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;font-weight:700}
+.act-btn.on{color:#06201a;background:var(--acc);border:none;font-weight:700}
 :root[data-theme="light"] .act-btn.on{color:#fff}
 .act-btn .cnt{font-weight:700}
 .comments{margin-top:18px;border-top:1px solid var(--line-soft);padding-top:16px}
@@ -771,7 +771,7 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .related h4{font-size:15px;margin-bottom:12px}
 .related-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .related-card{background:var(--glass);border:1px solid var(--line-soft);border-radius:var(--r-md);padding:8px;text-align:left;cursor:pointer;font-family:inherit;color:var(--text);transition:transform var(--t-fast) var(--ease),border-color var(--t-fast),background var(--t-fast)}
-.related-card:hover{transform:translateY(-2px);border-color:var(--line);background:var(--glass-2)}
+.related-card:hover{border-color:var(--line);background:var(--glass-2)}
 .rel-frame{aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:var(--bg-1);display:grid;place-items:center;margin-bottom:8px}
 .rel-frame img{width:100%;height:100%;object-fit:cover}
 .rel-frame .ph{font-size:26px;opacity:.35}
@@ -851,7 +851,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   display:grid;place-items:center;box-shadow:var(--shadow);opacity:0;transform:translateY(10px);pointer-events:none;
   transition:opacity var(--t-fast),transform var(--t-fast),background var(--t-fast),border-color var(--t-fast)}
 .back-top.show{opacity:1;transform:none;pointer-events:auto}
-.back-top:hover{background:var(--glass-2);border-color:var(--line);transform:translateY(-2px)}
+.back-top:hover{background:var(--glass-2);border-color:var(--line)}
 
 /* ===================== 响应式 ===================== */
 @media (max-width:1280px) and (min-width:961px){
@@ -925,7 +925,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .admin-tab{display:inline-flex;align-items:center;gap:7px;background:var(--glass);border:1px solid var(--line-soft);
   color:var(--muted);border-radius:11px;padding:9px 15px;font-size:13.5px;transition:color var(--t-fast),background var(--t-fast),border-color var(--t-fast)}
 .admin-tab:hover{background:var(--glass-2);color:var(--text)}
-.admin-tab.active{background:linear-gradient(135deg,var(--acc),var(--acc-2));border:none;color:#06201a;font-weight:700}
+.admin-tab.active{background:var(--acc);border:none;color:#06201a;font-weight:700}
 :root[data-theme="light"] .admin-tab.active{color:#fff}
 .tab-badge{display:inline-flex;align-items:center;min-width:20px;justify-content:center;border-radius:999px;
   background:var(--glass-2);padding:1px 7px;font-size:12px;font-weight:700}
@@ -945,14 +945,14 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .stat-card{border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--panel-bg);padding:20px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06);transition:transform var(--t) var(--ease),box-shadow var(--t),border-color var(--t)}
 .stat-card.clickable{cursor:pointer}
-.stat-card.clickable:hover{transform:translateY(var(--lift));border-color:var(--line);box-shadow:var(--lift-shadow)}
+.stat-card.clickable:hover{border-color:var(--line);box-shadow:0 4px 14px rgba(0,0,0,.22)}
 .stat-card .num{font-size:28px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .stat-card .lbl{color:var(--muted);font-size:12.5px;margin-top:4px}
 .stat-card.accent .num{color:var(--acc)}
 .hot-list{display:flex;flex-direction:column;gap:10px}
 .hot-item{display:flex;align-items:center;gap:13px;padding:11px 12px;border:1px solid var(--line-soft);border-radius:var(--r-lg);background:var(--glass)}
 .hot-item .rank{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--glass-2);color:var(--muted)}
-.hot-item:nth-child(1) .rank{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#06201a}
+.hot-item:nth-child(1) .rank{background:var(--acc);color:#06201a}
 .hot-item .hot-cover{width:54px;height:38px;border-radius:8px;object-fit:cover;background:var(--bg-1);flex:none}
 .hot-item .hot-who{flex:1;min-width:0}
 .hot-item .hot-title{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -986,6 +986,9 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 .sc-asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .sc-asset{position:relative;aspect-ratio:1/1;border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--bg-1)}
 .sc-asset img{width:100%;height:100%;object-fit:contain;padding:6px}
+.sc-asset.load-error{background:var(--glass);border-style:dashed}
+.sc-asset.load-error img{display:none}
+.sc-asset.load-error::after{content:"!";position:absolute;inset:0;display:grid;place-items:center;color:var(--faint);font-size:18px;font-weight:700}
 .sc-asset.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--ring)}
 .sc-asset .sc-del{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.62);color:#fca5a5;font-size:12px;line-height:18px;text-align:center;cursor:pointer}
 .sc-hint{color:var(--muted);font-size:13px;margin-top:10px}
@@ -1030,11 +1033,11 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   border:1px solid var(--line);background:var(--panel-bg);backdrop-filter:blur(18px);
   display:grid;place-items:center;box-shadow:var(--shadow);overflow:hidden}
 .hero-visual::before{content:"";position:absolute;inset:0;background:
-  radial-gradient(120% 120% at 20% 0%, rgba(95,217,194,.18), transparent 55%),
-  radial-gradient(120% 120% at 90% 100%, rgba(62,207,178,.14), transparent 55%)}
+  radial-gradient(120% 120% at 20% 0%, rgba(95,217,194,.09), transparent 55%),
+  radial-gradient(120% 120% at 90% 100%, rgba(62,207,178,.07), transparent 55%)}
 .hero-visual::after{content:"";position:absolute;width:62%;aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle, rgba(95,217,194,.22), transparent 65%);filter:blur(12px)}
-.hero-visual .hv-logo{width:54%;filter:drop-shadow(0 16px 30px rgba(0,0,0,.4));position:relative;z-index:1;
+  background:radial-gradient(circle, rgba(95,217,194,.10), transparent 65%);filter:blur(12px)}
+.hero-visual .hv-logo{width:54%;filter:drop-shadow(0 6px 16px rgba(0,0,0,.3));position:relative;z-index:1;
   animation:hv-float 3.4s ease-in-out infinite}
 @keyframes hv-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @media(prefers-reduced-motion:reduce){.hero-visual .hv-logo{animation:none}}
@@ -1089,7 +1092,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <!-- ===================== 导航 ===================== -->
 <nav>
   <a class="brand" href="#home">
-    <img src="assets/logo.png?v=4" alt="SteamCanvas">
+    <img src="assets/logo.png?v=5" alt="SteamCanvas">
     <span>SteamCanvas<small data-i18n="brand.sub">Steam 主页美化社区</small></span>
   </a>
   <div class="nav-links" id="nav-links">
@@ -1113,12 +1116,12 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <button class="btn primary sm" id="nav-publish" data-i18n="nav.publish">发布创作</button>
     <div class="user-menu" id="user-menu">
       <button class="btn ghost sm" id="nav-auth">
-        <img class="nav-avatar" id="nav-avatar" src="assets/logo.png?v=4" alt="" hidden>
+        <img class="nav-avatar" id="nav-avatar" src="assets/logo.png?v=5" alt="" hidden>
         <span id="nav-auth-text" data-i18n="nav.auth">登录 / 注册</span>
       </button>
       <div class="user-drop" id="user-drop" hidden>
         <div class="u-head">
-          <img class="u-avatar" id="u-avatar" src="assets/logo.png?v=4" alt="">
+          <img class="u-avatar" id="u-avatar" src="assets/logo.png?v=5" alt="">
           <div class="u-who"><div class="u-name" id="u-name">—</div><div class="u-sub" id="u-sub"></div></div>
         </div>
         <div class="u-stats">
@@ -1191,7 +1194,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       </div>
     </div>
     <div class="hero-visual" aria-hidden="true">
-      <img class="hv-logo" src="assets/logo.png?v=4" alt="">
+      <img class="hv-logo" src="assets/logo.png?v=5" alt="">
       <div class="hv-badge"><b>作图坊工具箱</b> · Windows 桌面端</div>
     </div>
   </div>
@@ -1312,7 +1315,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <!-- ===================== 视图：作者主页 ===================== -->
 <section class="view" id="view-profile">
   <div class="profile-head">
-    <img class="avatar lg" id="ph-avatar" src="assets/logo.png?v=4" alt="">
+    <img class="avatar lg" id="ph-avatar" src="assets/logo.png?v=5" alt="">
     <div class="ph-who">
       <div class="ph-name" id="ph-name">—</div>
       <div class="ph-meta" id="ph-meta"></div>
@@ -1355,8 +1358,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
           <span class="gh-ic" aria-hidden="true">⌥</span><span data-i18n="contact.gh">GitHub 仓库</span><span class="repo-link">→</span>
         </a>
         <div class="side-channels">
-          <span class="side-ch-qq" title="QQ 群二维码，点击或双击放大"><img class="zoom-qq" src="assets/qq-group.png?v=4" alt="QQ 群二维码" loading="lazy"><span data-i18n="notif.channel.qq">QQ 群</span></span>
-          <span class="side-ch-qq" title="Telegram 二维码，点击或双击放大"><img class="zoom-qq tg-qr" src="assets/telegram-group.png?v=4" alt="Telegram 二维码" loading="lazy"><span data-i18n="notif.channel.telegram">电报群</span></span>
+          <span class="side-ch-qq" title="QQ 群二维码，点击或双击放大"><img class="zoom-qq" src="assets/qq-group.png?v=5" alt="QQ 群二维码" loading="lazy"><span data-i18n="notif.channel.qq">QQ 群</span></span>
+          <span class="side-ch-qq" title="Telegram 二维码，点击或双击放大"><img class="zoom-qq tg-qr" src="assets/telegram-group.png?v=5" alt="Telegram 二维码" loading="lazy"><span data-i18n="notif.channel.telegram">电报群</span></span>
           <a href="https://t.me/wj5666619" target="_blank" rel="noopener" data-i18n="notif.channel.telegram">电报群</a>
           <a href="https://github.com/wj5666619/steam-profile-toolkit/issues" target="_blank" rel="noopener" data-i18n="contact.issue">GitHub 反馈</a>
         </div>
@@ -1631,8 +1634,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="announce-head"><span class="announce-title" data-i18n="notif.announce.title">反馈渠道</span><span class="announce-dot" hidden></span></div>
       <div class="announce-text" data-i18n="notif.announce.text">如果网站或软件出现 bug、无反应，可通过下面渠道反馈：</div>
       <div class="notif-channels">
-        <span class="notif-qq" title="QQ 群二维码，点击或双击放大"><img class="zoom-qq" src="assets/qq-group.png?v=4" alt="QQ 群二维码" loading="lazy"><span data-i18n="notif.channel.qq">QQ 群</span></span>
-        <span class="notif-qq" title="Telegram 二维码，点击或双击放大"><img class="zoom-qq tg-qr" src="assets/telegram-group.png?v=4" alt="Telegram 二维码" loading="lazy"><span data-i18n="notif.channel.telegram">电报群</span></span>
+        <span class="notif-qq" title="QQ 群二维码，点击或双击放大"><img class="zoom-qq" src="assets/qq-group.png?v=5" alt="QQ 群二维码" loading="lazy"><span data-i18n="notif.channel.qq">QQ 群</span></span>
+        <span class="notif-qq" title="Telegram 二维码，点击或双击放大"><img class="zoom-qq tg-qr" src="assets/telegram-group.png?v=5" alt="Telegram 二维码" loading="lazy"><span data-i18n="notif.channel.telegram">电报群</span></span>
         <a href="https://t.me/wj5666619" target="_blank" rel="noopener" data-i18n="notif.channel.telegram">电报群</a>
         <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">GitHub</a>
       </div>
@@ -1656,7 +1659,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <h3>编辑资料</h3>
     <div class="profile-edit">
       <button class="avatar-pick" id="pe-avatar-btn" type="button">
-        <img id="pe-avatar" src="assets/logo.png?v=4" alt="头像">
+        <img id="pe-avatar" src="assets/logo.png?v=5" alt="头像">
       </button>
       <input type="file" id="pe-avatar-file" accept="image/png,image/jpeg,image/webp" hidden>
       <div class="form-row" style="margin-top:12px"><label>头像链接（可选：填图片直链则无需上传）</label><input id="pe-avatar-url" type="url" maxlength="300" placeholder="https://example.com/avatar.png"></div>
@@ -1754,7 +1757,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
 <div class="lightbox" id="lightbox">
   <button class="lb-close" id="lb-close">×</button>
   <button class="gal-nav prev" id="lb-prev" hidden aria-label="上一张">‹</button>
-  <img id="lb-img" src="assets/logo.png?v=4" alt="预览">
+  <img id="lb-img" src="assets/logo.png?v=5" alt="预览">
   <button class="gal-nav next" id="lb-next" hidden aria-label="下一张">›</button>
   <video id="lb-video" hidden controls preload="metadata"></video>
   <a id="lb-source" class="lb-source" target="_blank" rel="noopener" hidden>前往点数商店 ↗</a>
@@ -1769,7 +1772,7 @@ const SB_ENABLED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 (function(){
   var path = location.pathname;
   var base = path.endsWith("/") ? location.origin + path : location.origin + path.slice(0, path.lastIndexOf("/") + 1);
-  var hero = base + "assets/hero.jpg?v=4";
+  var hero = base + "assets/hero.jpg?v=5";
   var set = function(id, prop, val){ var el = document.getElementById(id); if(el) el.setAttribute(prop, val); };
   set("canonical", "href", base); set("og-url", "content", base);
   set("og-image", "content", hero); set("tw-image", "content", hero);
@@ -1816,12 +1819,13 @@ async function importSb(){
   throw lastErr;
 }
 
-/* 任意图片（头像/封面）加载失败时回退品牌 logo，避免裂图占位；data-fb 标记防止循环替换 */
+/* 任意图片（头像/封面）加载失败时回退品牌 logo，避免裂图占位；data-fb 标记防止循环替换。
+   data-fb-off 的图（成就素材）不兜底 logo：失败时保留裂图/失败态，避免误以为提取成功。 */
 document.addEventListener("error", function(e){
   var t = e.target;
-  if(t && t.tagName === "IMG" && t.getAttribute("data-fb") !== "1"){
+  if(t && t.tagName === "IMG" && t.getAttribute("data-fb-off") !== "1" && t.getAttribute("data-fb") !== "1"){
     t.setAttribute("data-fb", "1");
-    if(t.src && t.src.indexOf("assets/logo.png") < 0) t.src = "assets/logo.png?v=4";
+    if(t.src && t.src.indexOf("assets/logo.png") < 0) t.src = "assets/logo.png?v=5";
   }
 }, true);
 
@@ -2071,7 +2075,7 @@ function safeHttpUrl(u){
   return "";
 }
 /* 图片 404/加载失败兜底：回退品牌 logo，避免裂图（onerror 置空防循环） */
-function imgFallback(el){ if(!el) return; el.onerror = null; el.src = "assets/logo.png?v=4"; }
+function imgFallback(el){ if(!el) return; el.onerror = null; el.src = "assets/logo.png?v=5"; }
 function el(id){ return document.getElementById(id); }
 
 /* ===================== 数据层：Supabase 优先，未配置回退 Issues ===================== */
@@ -2578,7 +2582,7 @@ function followItemHtml(pr){
   var isMe = sbUser && sbUser.id === id;
   var on = followIds.has(String(id));
   var btn = isMe ? "" : '<button class="follow-btn' + (on ? " on" : "") + '" data-fid="' + id + '">' + (on ? "已关注" : "+ 关注") + "</button>";
-  return '<img class="avatar" src="' + escapeHtml(pr.avatar || "assets/logo.png?v=4") + '" alt="" loading="lazy" onerror="imgFallback(this)">' +
+  return '<img class="avatar" src="' + escapeHtml(pr.avatar || "assets/logo.png?v=5") + '" alt="" loading="lazy" onerror="imgFallback(this)">' +
     '<div class="f-who"><div class="f-name">' + escapeHtml(name) + '</div><div class="f-meta">' + levelBadge(pr.level || 0) + "</div></div>" + btn;
 }
 async function renderFollowList(){
@@ -2716,7 +2720,7 @@ async function renderNotif(){
   rows.forEach(function(g){
     var n = g.n;
     var actor = g.actors[0];
-    var av = escapeHtml(actor.avatar || "assets/logo.png?v=4");
+    var av = escapeHtml(actor.avatar || "assets/logo.png?v=5");
     var obj = n.posts || {};
     var unread = !n.read;
     var name = g.actors.length > 1
@@ -3401,7 +3405,7 @@ function renderProfile(){
   var n = el("ph-name"), m = el("ph-meta"), av = el("ph-avatar"), fb = el("ph-follow");
   var st = el("ph-status"), bio = el("ph-bio");
   n.textContent = profileAuthor.name || "guest";
-  av.src = profileAuthor.avatar || "assets/logo.png?v=4";
+  av.src = profileAuthor.avatar || "assets/logo.png?v=5";
   var me = !!(sbUser && profileUserId === sbUser.id);
   var myCount = posts.filter(function(p){ return p.author_id === profileUserId; }).length;
   m.innerHTML = levelBadge(profileAuthor.level) + " · 作品 " + myCount + " · 关注 " + followCount.following + " · 粉丝 " + followCount.followers;
@@ -3767,8 +3771,8 @@ function syncAuthBtn(){
   var navAv = el("nav-avatar"), navTx = el("nav-auth-text");
   if(SB_ENABLED && sbUser && sbProfile){
     if(navTx){ navTx.dataset.dyn = "1"; navTx.textContent = "@" + name; }
-    if(navAv){ navAv.src = sbProfile.avatar || "assets/logo.png?v=4"; navAv.hidden = false; }
-    var av = el("u-avatar"); if(av) av.src = sbProfile.avatar || "assets/logo.png?v=4";
+    if(navAv){ navAv.src = sbProfile.avatar || "assets/logo.png?v=5"; navAv.hidden = false; }
+    var av = el("u-avatar"); if(av) av.src = sbProfile.avatar || "assets/logo.png?v=5";
     var un = el("u-name"); if(un) un.textContent = name;
     var us = el("u-sub"); if(us) us.innerHTML = levelBadge(sbProfile.level || 0);
   } else {
@@ -4322,7 +4326,7 @@ function renderSpEditors(){
 function openProfilePreview(p){
   var imgs = galleryImages(p);
   var me = sbProfile || null;
-  var avatar = me && me.avatar ? me.avatar : "assets/logo.png?v=4";
+  var avatar = me && me.avatar ? me.avatar : "assets/logo.png?v=5";
   el("sp-avatar").style.backgroundImage = 'url("' + avatar + '")';
   var defaultName = (me && (me.nickname || me.username)) || "你的昵称";
   el("sp-name").textContent = defaultName;
@@ -4359,7 +4363,7 @@ function renderDetail(){
   var p = detailPost; if(!p) return;
   var cover = renderGallery();
   var video = isVideoUrl(p.url) ? '<video class="detail-video" controls preload="metadata" src="' + escapeHtml(p.url) + '"></video>' : "";
-  var avatar = p.avatar ? '<img class="avatar" src="' + escapeHtml(p.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png?v=4" alt="" loading="lazy">';
+  var avatar = p.avatar ? '<img class="avatar" src="' + escapeHtml(p.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png?v=5" alt="" loading="lazy">';
   var typeTag = TYPES[p.type] ? '<span class="type-tag" style="position:static;background:' + TYPES[p.type].color + '">' + TYPES[p.type].label + "</span>" : "";
   var canFollow = !!(sbUser && p.author_id && p.author_id !== sbUser.id && p.source === "supabase");
   var isOwner = !!(sbUser && p.author_id && String(p.author_id) === String(sbUser.id) && p.source === "supabase");
@@ -4524,7 +4528,7 @@ function renderComments(rows){
       if(c.author_id && !mentionCandidates.some(function(x){ return String(x.id) === String(c.author_id); })){
         mentionCandidates.push({ id: c.author_id, name: nm });
       }
-      var av = pf.avatar ? '<img class="avatar" src="' + escapeHtml(pf.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png?v=4" alt="" loading="lazy">';
+      var av = pf.avatar ? '<img class="avatar" src="' + escapeHtml(pf.avatar) + '" alt="" loading="lazy" onerror="imgFallback(this)">' : '<img class="avatar" src="assets/logo.png?v=5" alt="" loading="lazy">';
       var mine = !!(sbUser && String(c.author_id) === String(sbUser.id));
       var likedC = commentLikeIds.has(String(c.id));
       var acts = [];
@@ -4835,7 +4839,7 @@ function openProfileEdit(){
   el("pe-nickname").value = sbProfile.nickname || sbProfile.username || "";
   el("pe-status").value = sbProfile.status || "";
   el("pe-bio").value = sbProfile.bio || "";
-  el("pe-avatar").src = sbProfile.avatar || "assets/logo.png?v=4";
+  el("pe-avatar").src = sbProfile.avatar || "assets/logo.png?v=5";
   /* 当前头像是外链直链时回填到链接框；内置/上传缓存图则留空 */
   var curAvatar = sbProfile.avatar || "";
   peAvatarUrl = /^https?:\/\//i.test(curAvatar) ? curAvatar : "";
@@ -4865,7 +4869,7 @@ function bindAvatarPick(){
       el("pe-avatar").src = v;
     } else if(!v){
       peAvatarFile = null;
-      el("pe-avatar").src = sbProfile.avatar || "assets/logo.png?v=4";
+      el("pe-avatar").src = sbProfile.avatar || "assets/logo.png?v=5";
     }
   });
 }
@@ -5216,7 +5220,7 @@ function renderAdminComments(){
     const pr = c.profiles || {};
     const postTitle = (c.posts && c.posts.title) || "—";
     const acts = '<button class="mini-btn danger" data-act="admin-comment-delete" data-id="'+c.id+'">删除</button>';
-    const av = pr.avatar ? '<img class="c-avatar" src="'+escapeHtml(pr.avatar)+'" onerror="imgFallback(this)">' : '<img class="c-avatar" src="assets/logo.png?v=4">';
+    const av = pr.avatar ? '<img class="c-avatar" src="'+escapeHtml(pr.avatar)+'" onerror="imgFallback(this)">' : '<img class="c-avatar" src="assets/logo.png?v=5">';
     return '<tr><td class="sub">'+(i+1)+'</td>'
       + '<td class="c-body-cell">'+escapeHtml(c.body||"")+'</td>'
       + '<td><div class="who-row">'+av+'<div class="who"><div>'+escapeHtml(admName(pr))+'</div></div></div></td>'
@@ -5273,7 +5277,7 @@ function renderAdminUsers(){
     if(!u.banned || expiredBan){ st = '<span class="status-pill public">正常</span>'; }
     else if(u.banned_until){ st = '<span class="status-pill banned">封至 '+escapeHtml(dmFmtTime(u.banned_until))+'</span>'; }
     else { st = '<span class="status-pill banned">已封禁</span>'; }
-    const av = u.avatar ? '<img class="u-avatar-mini" src="'+escapeHtml(u.avatar)+'" onerror="imgFallback(this)">' : '<img class="u-avatar-mini" src="assets/logo.png?v=4">';
+    const av = u.avatar ? '<img class="u-avatar-mini" src="'+escapeHtml(u.avatar)+'" onerror="imgFallback(this)">' : '<img class="u-avatar-mini" src="assets/logo.png?v=5">';
     let acts;
     const grantBtn = '<button class="mini-btn admin-act" data-act="admin-user-grant" data-id="'+u.id+'">设为管理员</button>';
     const revokeBtn = '<button class="mini-btn" data-act="admin-user-revoke" data-id="'+u.id+'">取消管理员</button>';
@@ -5562,7 +5566,7 @@ function renderScAssets(){
     const items = byGroup[g];
     const cells = items.map(function(a){
       return '<div class="sc-asset'+(scSel === a.id ? " sel" : "")+'" draggable="true" data-asset="'+a.id+'">'+
-        '<img src="'+escapeHtml(a.src)+'" alt="'+escapeHtml(a.name)+'" title="'+escapeHtml(a.name)+'">'+
+        '<img src="'+escapeHtml(a.src)+'" alt="'+escapeHtml(a.name)+'" title="'+escapeHtml(a.name)+'" data-fb-off="1" onerror="this.closest(\'.sc-asset\').classList.add(\'load-error\')">'+
         '<div class="sc-del" data-del="'+a.id+'" title="移除">×</div></div>';
     }).join("");
     return '<div class="sc-group"><div class="sc-group-head"><span class="sc-group-name">'+escapeHtml(g)+'</span><span class="sc-group-count">'+items.length+'</span></div>'+
@@ -5583,7 +5587,7 @@ function renderScPreview(){
     const asset = scAssetById(assetId);
     cell.className = "sc-cell" + (asset ? " filled" : "") + (scSwapFrom === i ? " swap-from" : "");
     cell.dataset.slot = i;
-    cell.innerHTML = asset ? '<img src="'+escapeHtml(asset.src)+'" alt="">' : '<span class="sc-empty-ic">+</span>';
+    cell.innerHTML = asset ? '<img src="'+escapeHtml(asset.src)+'" alt="" data-fb-off="1">' : '<span class="sc-empty-ic">+</span>';
     grid.appendChild(cell);
   });
   const card = document.createElement("div"); card.className = "sc-card";

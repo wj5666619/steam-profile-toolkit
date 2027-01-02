@@ -15,8 +15,14 @@ function json(obj, status){
 
 function fixIcon(icon){
   if(!icon) return "";
+  // Steam 新老游戏图标都落在 community_assets/images/apps/<appid>/<file>；
+  // schema 给的旧目录 steamcommunity/public/images/apps/ 对新游戏已 404，这里按 apps/<id>/<file> 归一到可达图床。
+  var m = /\/apps\/(\d+)\/([^/?#]+)/.exec(icon);
+  if(m){
+    return "https://shared.fastly.steamstatic.com/community_assets/images/apps/" + m[1] + "/" + m[2];
+  }
   if(/^https?:\/\//.test(icon)) return icon;
-  return "https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/achievements/" +
+  return "https://shared.fastly.steamstatic.com/steamcommunity/public/images/achievements/" +
     String(icon).replace(/^\//, "");
 }
 

@@ -4,8 +4,10 @@
 // 不引入第三方依赖：数据库走 Supabase REST，SMTP 走 Deno.connectTls。
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
-const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+// 优先读取自建 secret（legacy 三段式 JWT）；回退平台自动注入项。
+// 新格式 sb_secret_/sb_publishable_ 一段式 key 会被 PostgREST 按 JWT 解析报 PGRST301。
+const ANON_KEY = Deno.env.get("ANON_JWT") || Deno.env.get("SUPABASE_ANON_KEY") || "";
+const SERVICE_KEY = Deno.env.get("SERVICE_JWT") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const SMTP_HOST = Deno.env.get("SMTP_HOST") || "smtp.qq.com";
 const SMTP_PORT = Number(Deno.env.get("SMTP_PORT") || "465");
 const SMTP_USER = Deno.env.get("SMTP_USER") || "";

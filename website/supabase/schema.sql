@@ -344,6 +344,11 @@ grant insert, update on public.reports to authenticated;
 grant insert, update on public.notifications to authenticated;
 grant insert, update on public.profiles to authenticated;
 
+-- Edge Function（service_role）取作品/作者、写邮件去重表；RLS 仍绕过，这里补表级 GRANT
+grant usage on schema public to service_role;
+grant select on public.profiles, public.posts to service_role;
+grant insert on public.email_outbox to service_role;
+
 -- ============================================================================
 -- 触发器：新用户注册自动建 profile；点赞/收藏/评论变动同步冗余计数
 -- ============================================================================

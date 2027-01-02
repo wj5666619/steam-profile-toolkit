@@ -100,6 +100,9 @@ create table if not exists public.email_outbox (
 );
 alter table public.email_outbox enable row level security;
 -- 仅 service role（Edge Function）读写；不建公开策略。
+grant usage on schema public to service_role;
+grant select on public.profiles, public.posts to service_role;
+grant insert on public.email_outbox to service_role;
 
 -- 6) 取某帖「尚未发过邮件、开启邮件通知、未封禁」的关注者联系人（内部 join auth.users 取邮箱）
 create or replace function public.get_follower_contacts(p_post_id uuid)

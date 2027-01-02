@@ -1370,7 +1370,8 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
   <p class="lead">作品与背景、评论、举报、用户的集中管理。</p>
 
   <div class="c-empty" id="admin-guard" hidden>
-    <div>管理员后台，请输入访问码进入</div>
+    <div>管理员后台</div>
+    <div class="form-hint" id="admin-guard-hint"></div>
     <div class="admin-code-box">
       <input id="admin-code" type="password" maxlength="40" autocomplete="off" placeholder="访问码">
       <button class="btn primary" id="admin-unlock">进入后台</button>
@@ -2267,6 +2268,10 @@ function getSb(){
       sbUser = session ? session.user : null;
       sbEnsureProfile();
       if(evt === "PASSWORD_RECOVERY" && session){ openAuth("recovery"); }
+      /* 登出后若停留在后台路由，刷新守卫/主体，避免管理员主体残留或守卫不显示 */
+      if(evt === "SIGNED_OUT" && adminRouteActive()){
+        setTimeout(function(){ adminLoad(); }, 300);
+      }
     });
     sbClient = c;
     return c;
@@ -2362,6 +2367,11 @@ function applyAccessGate(){
   if(banDesc) banDesc.textContent = siteCfg.ban_desc || "";
   if(maintTitle) maintTitle.textContent = siteCfg.maintenance_title || "网站维护中";
   if(maintDesc) maintDesc.textContent = siteCfg.maintenance_desc || "";
+  // 后台独立入口：维护/封禁全屏门一律不拦截后台路由，访问码守卫始终可达
+  if(adminRouteActive()){
+    banGate.classList.remove("open"); maintGate.classList.remove("open");
+    return;
+  }
   var banned = isBanned();
   var maintOn = !!siteCfg.maintenance_enabled && !(sbProfile && sbProfile.is_admin);
   if(banned){
@@ -4567,7 +4577,7 @@ el("nav-menu-btn").addEventListener("click", function(e){
 });
 navLinks.addEventListener("click", function(e){
   var a = e.target.closest("a");
-  if(a && ADMIN_PATHS.indexOf((location.pathname || "/").replace(/\/+$/, "")) >= 0){
+  if(a && adminRouteActive()){
     e.preventDefault();
     var h = (a.getAttribute("href") || "#home").replace("#", "");
     history.replaceState(null, "", location.origin + "/#" + h);
@@ -4843,6 +4853,7 @@ function showView(name){
     }, 60);
   });
   if(name === "admin") adminLoad();
+  applyAccessGate();
   if(window.__i18n) window.__i18n.apply();
 }
 /* 从后台/隐藏路径返回主页：同时把地址栏路径归位到根，避免刷新又落回后台 */
@@ -4850,8 +4861,15 @@ function goHome(){
   history.replaceState(null, "", location.origin + "/#home");
   showView("home");
 }
-/* 后台隐藏入口：仅通过路径 /guanliyuan（管理员拼音）或别名 /admin、hash #admin 进入，界面菜单不露出 */
+/* 后台独立入口：仅通过路径 /guanliyuan（管理员拼音）或别名 /admin、hash #admin 进入，界面菜单不露出。
+   该入口与普通用户流程隔离：维护/封禁全屏门不拦截后台路由，保证访问码守卫始终可达。 */
 var ADMIN_PATHS = ["/guanliyuan", "/admin"];
+function adminRouteActive(){
+  var path = (location.pathname || "/").replace(/\/+$/, "");
+  var raw = location.hash.replace("#", "");
+  var h = raw.indexOf("?") >= 0 ? raw.slice(0, raw.indexOf("?")) : raw;
+  return ADMIN_PATHS.indexOf(path) >= 0 || h === "admin";
+}
 function route(){
   var path = (location.pathname || "/").replace(/\/+$/, "");
   var raw = location.hash.replace("#","");
@@ -5221,7 +5239,13 @@ function renderAllAdmin(){
 
 async function adminLoad(){
   const guard = el("admin-guard"), body = el("admin-body");
-  if(!isAdmin()){ if(guard) guard.hidden = false; if(body) body.hidden = true; return; }
+  if(!isAdmin()){
+    if(guard) guard.hidden = false;
+    if(body) body.hidden = true;
+    const hint = el("admin-guard-hint");
+    if(hint) hint.textContent = sbUser ? "请输入访问码进入后台。" : "管理员独立入口：先登录账号，再凭访问码进入后台。";
+    return;
+  }
   if(guard) guard.hidden = true;
   if(body) body.hidden = false;
   try{

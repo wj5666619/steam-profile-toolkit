@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## v2.2.20
+
+- 桌面端：社区通知补齐「作者发布新作品」类型的文案与显示，新作品动态不再落到未知提示。
+- 站点：新作品通知邮件接入海外 Resend 投递渠道，规避跨境 SMTP 被收件方静默丢弃；手写 SMTP 保留为兜底渠道。
+
 ## v2.2.17
 
 - 桌面端：自绘控件的大块画布 / 列表 / 轨道底色与主要文字、状态、选区框线接入主题语义色（panel/input/button/button_active/on_accent/muted/accent/accent_light/danger），切浅色或彩色主题时不再残留深色块。

@@ -15,6 +15,12 @@ const SMTP_PASS = Deno.env.get("SMTP_PASS") || "";
 const FROM_NAME = Deno.env.get("SMTP_FROM_NAME") || "SteamCanvas";
 const SITE_URL = (Deno.env.get("SITE_URL") || "https://steamcanvas.kz.ci/").replace(/\/$/, "");
 
+// 邮件渠道：resend（海外 HTTP API，投递率高）或 smtp（手写 SSL 兜底）。
+// 未显式指定时：配了 RESEND_API_KEY 走 resend，否则回退 smtp。
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") || "";
+const MAIL_FROM = Deno.env.get("MAIL_FROM") || (FROM_NAME + " <" + (SMTP_USER || "noreply@steamcanvas.kz.ci") + ">");
+const MAIL_PROVIDER = (Deno.env.get("MAIL_PROVIDER") || (RESEND_API_KEY ? "resend" : "smtp")).toLowerCase();
+
 const json = (obj: unknown, status = 200) =>
   new Response(JSON.stringify(obj), {
     status,
@@ -48,6 +54,21 @@ async function rest(path: string, opts: { token?: string; service?: boolean; met
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((data && data.message) || ("REST " + r.status));
+  return data;
+}
+
+// ---- Resend HTTP API（海外渠道，东京节点直连，规避跨境 SMTP 风控）----
+async function sendViaResend(to: string, subject: string, html: string) {
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + RESEND_API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, html }),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("Resend " + r.status + " " + (data.message || JSON.stringify(data)));
   return data;
 }
 
@@ -188,13 +209,20 @@ Deno.serve(async (req) => {
     const subject = authorName + " 发布了新作品《" + post.title + "》";
     const html = renderHtml({ author: authorName, title: post.title, summary: post.body || "", cover: post.cover || "", link });
 
-    // 3) 连一次 SMTP 逐封发送，成功后写 outbox 去重
-    const smtp = new Smtp();
-    await smtp.connect();
+    // 3) 按渠道逐封发送，成功后写 outbox 去重
+    let smtp: Smtp | null = null;
+    if (MAIL_PROVIDER === "smtp") {
+      smtp = new Smtp();
+      await smtp.connect();
+    }
     let sent = 0; const failed: string[] = [];
     for (const c of list) {
       try {
-        await smtp.sendMail(c.email, subject, html);
+        if (MAIL_PROVIDER === "resend") {
+          await sendViaResend(c.email, subject, html);
+        } else {
+          await smtp!.sendMail(c.email, subject, html);
+        }
         await rest("email_outbox", {
           service: true, method: "POST",
           body: { post_id: postId, recipient_id: c.id, channel: "post_new" },
@@ -204,8 +232,8 @@ Deno.serve(async (req) => {
         failed.push(c.email + ":" + String(e));
       }
     }
-    await smtp.close();
-    return json({ sent, contacts: list.length, failed });
+    if (smtp) await smtp.close();
+    return json({ sent, contacts: list.length, failed, provider: MAIL_PROVIDER });
   } catch (e) {
     return json({ error: String(e) }, 502);
   }

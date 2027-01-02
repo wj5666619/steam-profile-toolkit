@@ -1,14 +1,13 @@
 {
-  "version": "2.2.19",
+  "version": "2.2.20",
   "date": "2027-01-02",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.19/SteamCanvas-2.2.19.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.19/SteamCanvas-2.2.19.exe",
-  "sha256": "7d5e10c27d2c924a6930a8f29ada8469f66427705ec78cd192440514809323df",
-  "size": 75711395,
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.20/SteamCanvas-2.2.20.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.20/SteamCanvas-2.2.20.exe",
+  "sha256": "ae30cfc154eed3ba4ab5ea7f7af77439fbad741cd378a7976da1c3af76279d4a",
+  "size": 75711323,
   "kind": "exe",
   "changelog": [
-    "默认界面主题改为「石墨青」：近黑灰阶单色底搭配单一青绿强调，收敛渐变与光晕，观感更克制。",
-    "主操作按钮纯色化；打包剔除未用的 QML/Quick/Pdf 运行时与跨平台 selenium-manager，安装包体积更精简。"
+    "社区通知补齐「作者发布新作品」类型的文案与显示，新作品动态不再落到未知提示。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

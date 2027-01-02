@@ -55,13 +55,13 @@ THEMES = {
         "danger": "#dc2626",
     },
     "glaze": {
-        # 液体琉璃：深琉璃底 + 极光青/紫强调，半透明叠层叠出通透折射感。
-        "name": "液体琉璃", "window": "#0e1622", "panel": "#152233",
-        "input": "#0a121c", "text": "#e8f1f8", "muted": "#a9c4d8",
-        "accent": "#4fd1e6", "accent_light": "#9beaff", "accent_2": "#a78bfa",
-        "border": "#2f5568",
-        "button": "#16263a", "button_hover": "#1f3550",
-        "button_active": "#2b6f86", "on_accent": "#06202a",
+        # 石墨青：近黑灰阶单色底 + 单一青绿强调，克制不堆叠渐变光晕。
+        "name": "石墨青", "window": "#0d1014", "panel": "#151a21",
+        "input": "#0b0e12", "text": "#e9eef2", "muted": "#93a1ad",
+        "accent": "#3ecfb2", "accent_light": "#7fe6cf",
+        "border": "#26313a",
+        "button": "#151a21", "button_hover": "#1d242d",
+        "button_active": "#2fae96", "on_accent": "#06201a",
     },
 }
 

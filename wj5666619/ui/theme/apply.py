@@ -236,10 +236,9 @@ QPushButton:checked {
 }
 QPushButton:disabled { background: %(faint)s; color: %(muted)s; border: 1px solid %(edge)s; }
 
-/* 主操作按钮：实心强调渐变，与玻璃描边的次要按钮拉开层级 */
+/* 主操作按钮：纯色强调，与描边次要按钮拉开层级 */
 QPushButton[role="primary"] {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                                stop:0 %(acc)s, stop:1 %(acc_2)s);
+    background: %(acc)s;
     color: %(on_accent)s;
     border: none;
     font-weight: 700;

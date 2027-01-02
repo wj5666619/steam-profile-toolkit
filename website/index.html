@@ -327,6 +327,7 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
   background:transparent;border:none;color:var(--text);font-size:13.5px;transition:background var(--t-fast),color var(--t-fast);text-align:left}
 .u-item:hover{background:var(--glass-2)}
 .u-item.danger{color:var(--danger)}
+.u-item[hidden]{display:none}
 .msg-badge{margin-left:auto;min-width:19px;height:19px;padding:0 6px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 .msg-badge[hidden]{display:none}
 
@@ -1128,6 +1129,7 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
         <button class="u-item" id="u-likes" data-i18n="menu.likes">赞过的作品</button>
         <button class="u-item" id="u-history" data-i18n="menu.history">最近看过</button>
         <button class="u-item" id="u-settings" data-i18n="menu.settings">设置</button>
+        <button class="u-item" id="u-admin" hidden>管理后台</button>
         <button class="u-item danger" id="u-logout" data-i18n="menu.logout">退出登录</button>
       </div>
     </div>
@@ -3665,6 +3667,15 @@ document.addEventListener("keydown", function(e){
     document.querySelectorAll(".modal-mask").forEach(function(m){ m.classList.remove("open"); });
   }
 });
+/* 后台隐藏口令：在页面非输入框处连续键入 ADMIN_HOTWORD 唤起后台；输入框/可编辑区不记录，避免误触 */
+document.addEventListener("keydown", function(e){
+  var t = e.target;
+  if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+  if(e.ctrlKey || e.altKey || e.metaKey) return;
+  if(e.key.length !== 1 || !/[a-z0-9]/i.test(e.key)){ adminKeyBuf = ""; return; }
+  adminKeyBuf = (adminKeyBuf + e.key.toLowerCase()).slice(-ADMIN_HOTWORD.length);
+  if(adminKeyBuf === ADMIN_HOTWORD.toLowerCase()){ adminKeyBuf = ""; openAdmin(); }
+});
 
 /* ===================== 通用模态开关 ===================== */
 function metaVal(id){ var m=el(id); return m ? m.content : ""; }
@@ -3762,6 +3773,8 @@ function syncAuthBtn(){
   }
   var pub = el("nav-publish");
   if(pub) pub.hidden = !!(SB_ENABLED && sbUser && isBanned());
+  var adm = el("u-admin");
+  if(adm) adm.hidden = !(SB_ENABLED && sbUser && sbProfile && sbProfile.is_admin);
   syncFollowStats();
 }
 
@@ -3931,7 +3944,7 @@ async function submitAuth(){
     btn.disabled = false; btn.textContent = authMode === "signup" ? "注册" : "登录";
   }
 }
-async function afterAuth(){ await sbEnsureProfile(); syncAuthBtn(); loadPosts().then(renderAll); if(pendingAdminUnlock){ pendingAdminUnlock = false; showView("admin"); } }
+async function afterAuth(){ await sbEnsureProfile(); syncAuthBtn(); loadPosts().then(renderAll); if(pendingAdminUnlock){ pendingAdminUnlock = false; adminActivated = true; showView("admin"); } }
 
 /* ===================== 发布创作 ===================== */
 let editingPost = null;
@@ -4685,6 +4698,7 @@ el("u-following-box").addEventListener("click", function(e){
 el("u-followers-box").addEventListener("click", function(e){
   e.stopPropagation(); closeUserDrop(); openFollowList("followers");
 });
+el("u-admin").addEventListener("click", function(){ closeUserDrop(); openAdmin(); });
 el("u-logout").addEventListener("click", function(){
   closeUserDrop();
   if(confirm("退出当前账号？")){ viewScope = ""; sbSignOut(); }
@@ -4838,6 +4852,15 @@ el("pe-nickname").addEventListener("keydown", function(e){ if(e.key === "Enter")
 var views = ["home","templates","works","showcase","profile","changelog","admin"];
 var pendingPostId = null;
 var pendingAdminUnlock = false;
+/* 后台为隐蔽入口：不接受任何 URL 路径/hash 直达，只能由隐藏口令唤起，或由后端标记的管理员在菜单内进入。
+   ADMIN_HOTWORD：页面非输入框处连续键入该串唤起后台；改这里即可换口令。 */
+var ADMIN_HOTWORD = "gfx7";
+var adminActivated = false;
+var adminKeyBuf = "";
+function openAdmin(){
+  adminActivated = true;
+  showView("admin");
+}
 function showView(name){
   if(views.indexOf(name) < 0) name = "home";
   views.forEach(function(v){ el("view-" + v).classList.toggle("active", v === name); });
@@ -4861,14 +4884,10 @@ function goHome(){
   history.replaceState(null, "", location.origin + "/#home");
   showView("home");
 }
-/* 后台独立入口：仅通过路径 /guanliyuan（管理员拼音）或别名 /admin、hash #admin 进入，界面菜单不露出。
-   该入口与普通用户流程隔离：维护/封禁全屏门不拦截后台路由，保证访问码守卫始终可达。 */
-var ADMIN_PATHS = ["/guanliyuan", "/admin"];
+/* 后台是否正处于可见视图（用于门控豁免判断）；不再依据 URL 路径/hash。 */
 function adminRouteActive(){
-  var path = (location.pathname || "/").replace(/\/+$/, "");
-  var raw = location.hash.replace("#", "");
-  var h = raw.indexOf("?") >= 0 ? raw.slice(0, raw.indexOf("?")) : raw;
-  return ADMIN_PATHS.indexOf(path) >= 0 || h === "admin";
+  var sec = el("view-admin");
+  return !!(sec && sec.classList.contains("active"));
 }
 function route(){
   var path = (location.pathname || "/").replace(/\/+$/, "");
@@ -4877,6 +4896,8 @@ function route(){
   var h = qIdx >= 0 ? raw.slice(0, qIdx) : raw;
   var params = new URLSearchParams(qIdx >= 0 ? raw.slice(qIdx + 1) : "");
   var pid = params.get("post");
+  // 后台 hash 不直达：未唤起时回落首页，不显现任何后台痕迹
+  if(h === "admin"){ showView(adminActivated ? "admin" : "home"); return; }
   // hash 显式指定了站内视图时优先走 hash（避免从后台点导航被路径判断拉回）
   if(views.indexOf(h) >= 0){ showView(h); return; }
   if(pid){
@@ -4884,7 +4905,6 @@ function route(){
     if(p){ showView("home"); openDetail(p); return; }
     pendingPostId = pid;
   }
-  if(ADMIN_PATHS.indexOf(path) >= 0){ showView("admin"); return; }
   if(h === "maintenance" || path === "/maintenance"){ el("maint-gate").classList.add("open"); return; }
   showView(h);
 }

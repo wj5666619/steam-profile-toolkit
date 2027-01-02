@@ -67,6 +67,7 @@ create table public.favorite_groups (
   owner_id   uuid not null references public.profiles(id) on delete cascade,
   name       text not null check (char_length(name) between 1 and 24),
   cover      text,                                      -- 分组封面图（可空）
+  sort_order integer not null default 0,                 -- 自定义排序，越小越靠前
   created_at timestamptz not null default now()
 );
 
@@ -347,7 +348,7 @@ grant insert, update on public.profiles to authenticated;
 -- Edge Function（service_role）取作品/作者、写邮件去重表；RLS 仍绕过，这里补表级 GRANT
 grant usage on schema public to service_role;
 grant select on public.profiles, public.posts to service_role;
-grant insert on public.email_outbox to service_role;
+grant insert, update on public.email_outbox to service_role;
 
 -- ============================================================================
 -- 触发器：新用户注册自动建 profile；点赞/收藏/评论变动同步冗余计数
@@ -656,17 +657,27 @@ begin
 end $$;
 grant execute on function public.notify_followers_new_post(uuid) to authenticated;
 
--- 5) 邮件发件记录：按 作品+收件人+渠道 去重，避免同一帖重复发通知邮件
+-- 5) 邮件待发队列：按 作品+收件人+渠道 去重；状态机 pending/sent/failed，失败按指数退避重试。
 create table if not exists public.email_outbox (
-  id           uuid primary key default gen_random_uuid(),
-  post_id      uuid references public.posts(id) on delete cascade,
-  recipient_id uuid references public.profiles(id) on delete cascade,
-  channel      text not null default 'post_new',
-  sent_at      timestamptz not null default now(),
+  id             uuid primary key default gen_random_uuid(),
+  post_id        uuid references public.posts(id) on delete cascade,
+  recipient_id   uuid references public.profiles(id) on delete cascade,
+  recipient_email text,
+  channel        text not null default 'post_new',
+  status         text not null default 'pending' check (status in ('pending','sent','failed')),
+  attempts       int not null default 0,
+  max_attempts   int not null default 5,
+  last_error     text,
+  next_attempt_at timestamptz not null default now(),
+  sent_at        timestamptz,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
   unique(post_id, recipient_id, channel)
 );
+create index if not exists email_outbox_due_idx
+  on public.email_outbox (status, next_attempt_at);
 alter table public.email_outbox enable row level security;
--- 仅 service role（Edge Function）读写；不建公开策略。
+-- 仅 service role（Edge Function / 中继脚本）读写；不建公开策略。
 
 -- 6) 取某帖「尚未发过邮件、开启邮件通知、未封禁」的关注者联系人（内部 join auth.users 取邮箱）
 create or replace function public.get_follower_contacts(p_post_id uuid)
@@ -699,6 +710,7 @@ begin
       and not exists (
         select 1 from public.email_outbox ob
         where ob.post_id = p_post_id and ob.recipient_id = pr.id and ob.channel = 'post_new'
+          and ob.status in ('sent','failed')
       )
   ), '[]'::json);
 end $$;

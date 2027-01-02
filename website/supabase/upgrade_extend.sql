@@ -177,3 +177,68 @@ end $$;
 drop trigger if exists posts_guard_owner on public.posts;
 create trigger posts_guard_owner before update on public.posts
   for each row execute function public.guard_post_owner();
+
+-- 9) email_outbox 改为「待发队列」：状态机 + 退避重试。
+--    status: pending 待发 / sent 成功(终态) / failed 超过最大次数(终态)
+--    attempts 已尝试次数；max_attempts 最大尝试；last_error 最近错误摘要；
+--    next_attempt_at 下次可重试时间（指数退避）；created_at/updated_at 审计。
+alter table public.email_outbox add column if not exists status text not null default 'pending';
+alter table public.email_outbox add column if not exists recipient_email text;
+alter table public.email_outbox add column if not exists attempts int not null default 0;
+alter table public.email_outbox add column if not exists max_attempts int not null default 5;
+alter table public.email_outbox add column if not exists last_error text;
+alter table public.email_outbox add column if not exists next_attempt_at timestamptz not null default now();
+alter table public.email_outbox add column if not exists created_at timestamptz not null default now();
+alter table public.email_outbox add column if not exists updated_at timestamptz not null default now();
+
+-- 历史存量记录都是“成功去重”，回填为 sent（终态），不再参与重试。
+update public.email_outbox set status = 'sent' where status = 'pending';
+
+alter table public.email_outbox drop constraint if exists email_outbox_status_check;
+alter table public.email_outbox add constraint email_outbox_status_check
+  check (status in ('pending','sent','failed'));
+
+-- 中继捞待发：按状态 + 下次尝试时间排序。
+create index if not exists email_outbox_due_idx
+  on public.email_outbox (status, next_attempt_at);
+
+-- service_role 需要回写队列状态（成功/失败/退避）。
+grant insert, update on public.email_outbox to service_role;
+
+-- 去重口径：仅「已成功 sent / 最终失败 failed」不再重复入队；
+-- pending（仍在队列等待重试）不算已通知，也不重复入队。
+create or replace function public.get_follower_contacts(p_post_id uuid)
+returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  v_author uuid;
+  v_uid    uuid := auth.uid();
+begin
+  select author_id into v_author from public.posts where id = p_post_id;
+  if v_author is null then raise exception '作品不存在'; end if;
+  if v_uid <> v_author and not public.is_admin() then
+    raise exception '无权获取该作品的通知联系人';
+  end if;
+  return coalesce((
+    select json_agg(json_build_object(
+      'id', pr.id,
+      'email', u.email,
+      'username', pr.username,
+      'nickname', pr.nickname
+    ))
+    from public.follows f
+    join public.profiles pr on pr.id = f.follower_id
+    join auth.users u on u.id = pr.id
+    where f.following_id = v_author
+      and f.follower_id <> v_author
+      and pr.notify_email = true
+      and u.email is not null and u.email <> ''
+      and not public.is_banned_now(pr.id)
+      and not exists (
+        select 1 from public.email_outbox ob
+        where ob.post_id = p_post_id and ob.recipient_id = pr.id and ob.channel = 'post_new'
+          and ob.status in ('sent','failed')
+      )
+  ), '[]'::json);
+end $$;
+grant execute on function public.get_follower_contacts(uuid) to authenticated;

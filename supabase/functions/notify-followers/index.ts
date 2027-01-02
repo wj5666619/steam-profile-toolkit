@@ -21,6 +21,16 @@ const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") || "";
 const MAIL_FROM = Deno.env.get("MAIL_FROM") || (FROM_NAME + " <" + (SMTP_USER || "noreply@steamcanvas.kz.ci") + ">");
 const MAIL_PROVIDER = (Deno.env.get("MAIL_PROVIDER") || (RESEND_API_KEY ? "resend" : "smtp")).toLowerCase();
 
+// ---- 待发队列重试策略：指数退避，30s 起步、翻倍，封顶 30 分钟；最多 5 次 ----
+const MAX_ATTEMPTS = 5;
+const BACKOFF_BASE_SEC = 30;
+const BACKOFF_CAP_SEC = 1800;
+function backoffSec(attempts: number): number {
+  const exp = Math.pow(2, Math.max(0, attempts - 1));
+  return Math.min(BACKOFF_BASE_SEC * exp, BACKOFF_CAP_SEC);
+}
+function nowIso(): string { return new Date().toISOString(); }
+
 const json = (obj: unknown, status = 200) =>
   new Response(JSON.stringify(obj), {
     status,
@@ -40,10 +50,11 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-async function rest(path: string, opts: { token?: string; service?: boolean; method?: string; body?: unknown } = {}) {
+async function rest(path: string, opts: { token?: string; service?: boolean; method?: string; body?: unknown; headers?: Record<string,string> } = {}) {
   const headers: Record<string, string> = {
     apikey: ANON_KEY,
     "Content-Type": "application/json",
+    ...(opts.headers || {}),
   };
   if (opts.service) headers.Authorization = "Bearer " + SERVICE_KEY;
   else if (opts.token) headers.Authorization = "Bearer " + opts.token;
@@ -209,31 +220,53 @@ Deno.serve(async (req) => {
     const subject = authorName + " 发布了新作品《" + post.title + "》";
     const html = renderHtml({ author: authorName, title: post.title, summary: post.body || "", cover: post.cover || "", link });
 
-    // 3) 按渠道逐封发送，成功后写 outbox 去重
+    // 3) 先把联系人批量入队（pending，冲突忽略不覆盖已有状态），再逐封发送并回写队列结果。
+    //    发送成功 -> sent(终态)；失败 -> attempts+1，达上限 failed(终态)，否则 pending 按退避重试。
+    await rest("email_outbox?on_conflict=post_id,recipient_id,channel", {
+      service: true, method: "POST",
+      headers: { Prefer: "resolution=ignore-duplicates" },
+      body: list.map((c) => ({ post_id: postId, recipient_id: c.id, recipient_email: c.email, channel: "post_new", status: "pending" })),
+    });
+
     let smtp: Smtp | null = null;
     if (MAIL_PROVIDER === "smtp") {
       smtp = new Smtp();
       await smtp.connect();
     }
-    let sent = 0; const failed: string[] = [];
+    let sent = 0, failed = 0, retrying = 0;
+    const failedDetail: string[] = [];
     for (const c of list) {
+      const q = "email_outbox?post_id=eq." + encodeURIComponent(postId) +
+        "&recipient_id=eq." + encodeURIComponent(c.id) + "&channel=eq.post_new";
       try {
         if (MAIL_PROVIDER === "resend") {
           await sendViaResend(c.email, subject, html);
         } else {
           await smtp!.sendMail(c.email, subject, html);
         }
-        await rest("email_outbox", {
-          service: true, method: "POST",
-          body: { post_id: postId, recipient_id: c.id, channel: "post_new" },
-        });
+        await rest(q, { service: true, method: "PATCH", body: {
+          status: "sent", sent_at: nowIso(), last_error: null, updated_at: nowIso(),
+        }});
         sent++;
       } catch (e) {
-        failed.push(c.email + ":" + String(e));
+        const cur = await rest(q + "&select=attempts,max_attempts", { service: true }).catch(() => []);
+        const row = (Array.isArray(cur) ? cur : [])[0] || { attempts: 0, max_attempts: MAX_ATTEMPTS };
+        const attempts = (row.attempts || 0) + 1;
+        const max = row.max_attempts || MAX_ATTEMPTS;
+        const dead = attempts >= max;
+        await rest(q, { service: true, method: "PATCH", body: {
+          attempts,
+          last_error: String(e).slice(0, 300),
+          status: dead ? "failed" : "pending",
+          next_attempt_at: dead ? null : new Date(Date.now() + backoffSec(attempts) * 1000).toISOString(),
+          updated_at: nowIso(),
+        }}).catch(() => { /* 回写失败留给下一轮中继补记 */ });
+        if (dead) failed++; else retrying++;
+        failedDetail.push(c.email + ":" + String(e));
       }
     }
     if (smtp) await smtp.close();
-    return json({ sent, contacts: list.length, failed, provider: MAIL_PROVIDER });
+    return json({ queued: list.length, sent, failed, retrying, contacts: list.length, failed_detail: failedDetail, provider: MAIL_PROVIDER });
   } catch (e) {
     return json({ error: String(e) }, 502);
   }

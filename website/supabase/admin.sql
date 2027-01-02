@@ -430,6 +430,9 @@ create trigger comment_likes_sync after insert or delete on public.comment_likes
 -- 14.3 收藏分组封面
 alter table public.favorite_groups add column if not exists cover text;
 
+-- 14.5 收藏分组自定义排序
+alter table public.favorite_groups add column if not exists sort_order integer not null default 0;
+
 -- 14.4 账号自助注销补清评论点赞记录
 create or replace function public.self_delete_account()
 returns void

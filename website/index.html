@@ -19,6 +19,9 @@
 <meta name="twitter:title" id="tw-title" content="SteamCanvas · 主页美化与作品社区">
 <meta name="twitter:description" id="tw-description" content="Steam 个人主页美化工具箱与互动社区。">
 <meta name="twitter:image" id="tw-image" content="https://steamcanvas.kz.ci/assets/hero.jpg?v=4">
+<link rel="preconnect" href="https://ujdfmmzvjppxigxspiou.supabase.co">
+<link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="preload" as="image" href="assets/logo.png?v=4">
 <script>
 /* 首屏前读取主题偏好，避免深色闪一下再切浅色；默认深色。 */
@@ -812,19 +815,19 @@ select option:checked,select option:hover{background:var(--bg-2);color:var(--acc
 .dl-preview-img img{max-width:100%;max-height:46vh;object-fit:contain;border-radius:16px}
 .dl-preview-img video{max-width:100%;max-height:46vh;border-radius:16px}
 /* Steam 个人资料主页模拟预览 */
-.sp-modal{width:min(480px,92vw)}
+.sp-modal{width:min(520px,92vw)}
 .steam-profile{border-radius:16px;overflow:hidden;background:#141b26;border:1px solid var(--line-soft);margin-top:8px}
-.sp-head{display:flex;gap:16px;align-items:center;padding:22px 22px 14px}
-.sp-avatar{width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:#2b3648 center/cover no-repeat;flex:none}
+.sp-head{display:flex;gap:16px;align-items:center;padding:24px 22px 14px}
+.sp-avatar{width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:#2b3648 center/cover no-repeat;flex:none}
 .sp-info{min-width:0}
-.sp-title{font-size:19px;font-weight:700;color:#fff;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.sp-title{font-size:20px;font-weight:700;color:#fff;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .sp-name{color:#fff}
 .sp-level{font-size:13px;color:var(--muted);margin-top:5px}
-.sp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 22px 18px}
-.sp-slot{aspect-ratio:1/2.1;border-radius:9px;background-color:rgba(255,255,255,.04);border:1px solid var(--line-soft);overflow:hidden}
+.sp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 22px 18px}
+.sp-slot{aspect-ratio:1/2.6;border-radius:9px;background-color:rgba(255,255,255,.04);border:1px solid var(--line-soft);overflow:hidden}
 .sp-slot img,.sp-slot video{width:100%;height:100%;object-fit:cover;display:block}
 .sp-stats{display:flex;gap:40px;padding:0 22px 20px}
-.sp-num{font-size:25px;font-weight:700;color:#fff}
+.sp-num{font-size:26px;font-weight:700;color:#fff}
 .sp-stat-label{font-size:13px;color:var(--muted);margin-top:2px}
 /* 预览本地编辑器（不落库） */
 .sp-editor{margin-top:14px;text-align:left}
@@ -2356,6 +2359,7 @@ async function loadSiteConfig(){
   tryReleaseGate();
 }
 function bootRelease(){
+  applyAccessGate(); /* 撤遮罩前按最新配置/会话再开合一次门，避免遮罩与门控不同步透出主页 */
   var b = el("boot-gate");
   if(!b) return;
   b.classList.add("done");
@@ -4175,7 +4179,8 @@ function openDlPreview(p){
   el("dl-preview-mask").classList.add("open");
 }
 var SP_SLOT_COUNT = 5;
-var spSlots = ["","","","",""]; /* 五格展柜图（仅本地，不落库） */
+var spSlots = ["","","","",""]; /* 五格展柜图（用户手动覆盖，仅本地，不落库） */
+var spAuto = []; /* 自动填充：单图五等分铺五格，多图逐格填 */
 var spPicks = [];
 var spActiveSlot = 0;
 var spFileInput = null;
@@ -4198,6 +4203,12 @@ function ensureSpFileInput(){
     spFileInput.value = "";
   });
 }
+/* 某一格最终展示内容：手动覆盖优先，否则用自动填充 */
+function spSlotContent(i){
+  if(spSlots[i]) return {src:spSlots[i], slice:false, seg:0};
+  var a = spAuto[i];
+  return a || {src:"", slice:false, seg:0};
+}
 function renderSpGrid(){
   var box = el("sp-grid");
   while(box.children.length < SP_SLOT_COUNT){
@@ -4205,34 +4216,64 @@ function renderSpGrid(){
     slot.className = "sp-slot";
     box.appendChild(slot);
   }
-  spSlots.forEach(function(u, i){
+  var filled = 0;
+  for(var i=0;i<SP_SLOT_COUNT;i++){
+    var c = spSlotContent(i);
     var d = box.children[i];
-    var cur = d.dataset.src || "";
-    if(cur === (u || "")) return; /* 未变化的槽位保留，避免重建把已填动画重置 */
-    d.dataset.src = u || "";
+    if(c.src) filled++;
+    var fp = c.src ? (c.slice ? "s" : "x") + ":" + c.src + ":" + c.seg : "";
+    if(d.dataset.src === fp) continue; /* 未变化的槽位保留，避免重建把已填动画重置 */
+    d.dataset.src = fp;
     d.innerHTML = "";
-    if(u){
-      if(isVideoUrl(u)){
-        var v = document.createElement("video");
-        v.src = u; v.muted = true; v.loop = true; v.autoplay = true;
-        v.playsInline = true; v.playsinline = true; v.preload = "auto";
-        d.appendChild(v);
-      } else {
-        var im = document.createElement("img");
-        im.src = u; im.alt = ""; im.loading = "eager";
-        im.onerror = function(){ im.style.opacity = "0"; };
-        d.appendChild(im);
-      }
+    d.style.backgroundImage = "";
+    d.style.backgroundSize = "";
+    d.style.backgroundPosition = "";
+    d.style.backgroundRepeat = "";
+    if(!c.src) continue;
+    if(c.slice){
+      /* 单张整图五等分：每格显示对应竖条切片，五格拼回完整图 */
+      d.style.backgroundImage = 'url("' + escapeHtml(c.src) + '")';
+      d.style.backgroundSize = "500% 100%";
+      d.style.backgroundPosition = (c.seg * 25) + "% 0";
+      d.style.backgroundRepeat = "no-repeat";
+    } else if(isVideoUrl(c.src)){
+      var v = document.createElement("video");
+      v.src = c.src; v.muted = true; v.loop = true; v.autoplay = true;
+      v.playsInline = true; v.playsinline = true; v.preload = "auto";
+      d.appendChild(v);
+    } else {
+      var im = document.createElement("img");
+      im.src = c.src; im.alt = ""; im.loading = "eager";
+      im.onerror = function(){ im.style.opacity = "0"; };
+      d.appendChild(im);
     }
-  });
-  syncSpMedia();
+  }
+  if(filled === SP_SLOT_COUNT) replaySpMedia(); else syncSpMedia();
 }
-/* 五格动画统一归位到起点再播放：视频同批 currentTime=0 后 play，避免加载先后造成相位差；
-   GIF 由浏览器并行解码，同源切片同批挂载时节奏基本一致。 */
+/* 视频统一归位到起点再播放 */
 function syncSpMedia(){
   var vids = document.querySelectorAll("#sp-grid video");
   vids.forEach(function(v){
     try{ v.currentTime = 0; if(v.paused) v.play().catch(function(){}); }catch(e){}
+  });
+}
+/* 五格全部填满后：统一重新播放一次。视频归位重播；GIF/图片与背景切片重新加载，回到首帧。 */
+function replaySpMedia(){
+  var vids = document.querySelectorAll("#sp-grid video");
+  vids.forEach(function(v){
+    try{ v.currentTime = 0; v.play().catch(function(){}); }catch(e){}
+  });
+  document.querySelectorAll("#sp-grid img").forEach(function(im){
+    var s = im.getAttribute("src");
+    if(!s) return;
+    im.removeAttribute("src");
+    requestAnimationFrame(function(){ im.src = s; });
+  });
+  document.querySelectorAll("#sp-grid .sp-slot").forEach(function(d){
+    var bg = d.style.backgroundImage;
+    if(!bg || bg === "none") return;
+    d.style.backgroundImage = "";
+    requestAnimationFrame(function(){ d.style.backgroundImage = bg; });
   });
 }
 function renderSlotPicker(i){
@@ -4296,7 +4337,15 @@ function openProfilePreview(p){
     });
   }
   spSlots = ["","","","",""];
-  imgs.slice(0, SP_SLOT_COUNT).forEach(function(u, i){ if(u) spSlots[i] = u; });
+  /* 单张整图：五等分铺到五格；两张及以上：逐格填已有图，剩余留空 */
+  spAuto = [];
+  if(imgs.length === 1){
+    for(var i=0;i<SP_SLOT_COUNT;i++) spAuto.push({src:imgs[0], slice:true, seg:i});
+  } else {
+    for(var j=0;j<SP_SLOT_COUNT;j++){
+      spAuto.push(imgs[j] ? {src:imgs[j], slice:false, seg:0} : {src:"", slice:false, seg:0});
+    }
+  }
   renderSpEditors();
   el("sp-grid").innerHTML = "";
   renderSpGrid();

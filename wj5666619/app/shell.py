@@ -307,15 +307,21 @@ class ShellMixin:
     def _build_ui(self):
         central = QWidget()
         self.setCentralWidget(central)
-        root = QVBoxLayout(central)
-        root.setContentsMargins(14, 10, 14, 12)
+        root = QHBoxLayout(central)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
 
-        # 顶部：标题 + 功能切换按钮
-        top = QHBoxLayout()
-        title_box = QVBoxLayout()
+        # ===== 左侧导航栏 =====
+        nav = QFrame()
+        nav.setObjectName("sideNav")
+        nav.setFixedWidth(224)
+        nav_layout = QVBoxLayout(nav)
+        nav_layout.setContentsMargins(14, 18, 14, 14)
+        nav_layout.setSpacing(6)
+
         title = QLabel(
             '<a href="/" style="text-decoration:none">'
-            '<span style="color:#ffffff">Steam</span><span style="color:#79d6ff">Canvas</span></a>'
+            '<span>Steam</span><span style="color:#79d6ff">Canvas</span></a>'
         )
         title.setObjectName("websiteBrand")
         title.setAccessibleName("SteamCanvas 网站首页")
@@ -338,15 +344,10 @@ class ShellMixin:
                     break
         title.setFont(title_font)
         title.setStyleSheet("font-size:22pt; font-weight:bold;")
-        title_box.addWidget(title, 0, Qt.AlignLeft | Qt.AlignVCenter)
-        #sub = QLabel("背景切割  ·  GIF 压缩/转换  ·  切割五等分  ·  获取Steam背景  ·  上传  ·  全程无黑框，带进度条")
-        #sub.setStyleSheet("color:#666; font-size:9pt;")
-        #title_box.addWidget(sub)
-        top.addLayout(title_box, 1)
+        nav_layout.addWidget(title, 0, Qt.AlignLeft | Qt.AlignVCenter)
+        nav_layout.addSpacing(14)
 
-        # 五个功能按钮常驻，当前所在页高亮。上传永远排最后一个。
-        # 样式不写在这里：交给全局 QSS 的 QPushButton[role="tab"]，
-        # 这样切换主题时导航条跟着主题走，不用把颜色硬编码第二遍。
+        # 功能按钮常驻左侧导航，当前所在页高亮。样式交给全局 QSS 的 role="nav"。
         self.btn_studio_tab = QPushButton(i18n.t("tab.studio"))
         self.btn_crop_tab = QPushButton(i18n.t("tab.crop"))
         self.btn_gif_tab = QPushButton(i18n.t("tab.gif"))
@@ -366,7 +367,7 @@ class ShellMixin:
         for b in (self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab,
                   self.btn_fetch_tab, self.btn_upload_tab, self.btn_community_tab):
             b.setCheckable(True)
-            b.setProperty("role", "tab")
+            b.setProperty("role", "nav")
             b.setCursor(QCursor(Qt.PointingHandCursor))
         self.btn_crop_tab.setChecked(True)
         self.btn_studio_tab.clicked.connect(self.open_studio)
@@ -377,29 +378,22 @@ class ShellMixin:
         self.btn_upload_tab.clicked.connect(lambda: self.switch_mode(4))
         self.btn_community_tab.clicked.connect(
             lambda: self.switch_mode(self.stack.indexOf(self.community_page)))
-        tab_box = QHBoxLayout()
-        tab_box.setSpacing(6)
-        def _tab_sep():
-            s = QFrame()
-            s.setFrameShape(QFrame.VLine)
-            s.setProperty("role", "tabsep")
-            s.setFixedWidth(1)
-            return s
+
         # 创作：作图坊 / 背景切割 / GIF 压缩 / 五等分
         for b in (self.btn_studio_tab, self.btn_crop_tab, self.btn_gif_tab, self.btn_quint_tab):
-            tab_box.addWidget(b)
-        tab_box.addWidget(_tab_sep())
+            nav_layout.addWidget(b)
+        nav_layout.addSpacing(8)
         # 素材：获取 Steam 背景
-        tab_box.addWidget(self.btn_fetch_tab)
-        tab_box.addWidget(_tab_sep())
+        nav_layout.addWidget(self.btn_fetch_tab)
+        nav_layout.addSpacing(8)
         # 发布：上传与管理 / 社区
-        tab_box.addWidget(self.btn_upload_tab)
-        tab_box.addWidget(self.btn_community_tab)
-        top.addLayout(tab_box)
+        nav_layout.addWidget(self.btn_upload_tab)
+        nav_layout.addWidget(self.btn_community_tab)
 
-        # 右上角头像：与五个模块分开，不打断它们的排列。
-        # 换成 app.png 裁成的正圆，比一个齿轮字符更像「个人面板」；
-        # 缺图时退回齿轮字符，不至于出现一个空白圆。
+        # 底部占位弹簧，把头像/设置压到侧栏底部。
+        nav_layout.addStretch(1)
+
+        # 底部头像：与模块分开，缺图时退回齿轮字符。
         self.btn_settings = QPushButton()
         self.btn_settings.setFixedSize(40, 40)
         self.btn_settings.setProperty("role", "avatar")
@@ -413,8 +407,13 @@ class ShellMixin:
             self.btn_settings.setText("⚙")
             self.btn_settings.setStyleSheet("QPushButton { font-size:16pt; }")
         self.btn_settings.clicked.connect(self.open_settings)
-        top.addWidget(self.btn_settings, 0, Qt.AlignRight)
-        root.addLayout(top)
+        nav_layout.addWidget(self.btn_settings, 0, Qt.AlignCenter)
+        root.addWidget(nav)
+
+        right = QWidget()
+        right_layout = QVBoxLayout(right)
+        right_layout.setContentsMargins(16, 14, 16, 16)
+        right_layout.setSpacing(8)
 
         self.stack = QStackedWidget()
         self.stack.addWidget(self._build_crop_page())     # 0
@@ -428,7 +427,8 @@ class ShellMixin:
         self.stack.addWidget(self.studio_page)
         self.community_page = self._build_community_page()
         self.stack.addWidget(self.community_page)
-        root.addWidget(self.stack, 1)
+        right_layout.addWidget(self.stack)
+        root.addWidget(right, 1)
 
         # Ctrl+1…7 模块切换、Esc 取消作业、Ctrl+K 命令面板；快捷键走 common.shortcuts 映射表，可在设置里改绑。
         self._palette = None

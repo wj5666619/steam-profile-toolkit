@@ -251,18 +251,7 @@ QPushButton[role="primary"]:disabled {
     background: %(faint)s; color: %(muted)s; border: 1px solid %(edge)s;
 }
 
-/* 顶栏导航：胶囊；当前页用强调色淡底 */
-QPushButton[role="tab"] {
-    padding: 8px 14px; font-weight: 600; font-size: 13px;
-    border-radius: 10px; color: %(muted)s;
-}
-QPushButton[role="tab"]:hover { color: %(text)s; background: %(hover)s; }
-QPushButton[role="tab"]:checked {
-    background: %(acc_soft)s;
-    border: 1px solid %(acc_edge)s;
-    color: %(acc_light)s;
-}
-/* 作图坊多标签：圆角胶囊，选中态与顶栏导航一致 */
+/* 作图坊多标签：圆角胶囊，选中态与导航一致 */
 QTabBar { background: transparent; }
 QTabBar::tab {
     background: %(veil)s; color: %(muted)s; border: 1px solid %(edge)s;
@@ -278,8 +267,23 @@ QTabWidget::pane {
 /* 右上角头像：正圆 */
 QPushButton[role="avatar"] { border-radius: 20px; padding: 1px; background: %(veil)s; }
 QPushButton[role="avatar"]:hover { background: %(hover)s; border: 1px solid %(acc_edge)s; }
-/* 导航分组竖线 */
-QFrame[role="tabsep"] { background: %(edge)s; border: none; color: %(edge)s; max-width: 1px; }
+
+/* ---- 左侧导航栏 ---- */
+QFrame#sideNav {
+    background: %(panel)s;
+    border-right: 1px solid %(edge2)s;
+}
+QPushButton[role="nav"] {
+    padding: 10px 12px; font-weight: 600; font-size: 13px;
+    border-radius: 10px; color: %(muted)s; text-align: left;
+    border: 1px solid transparent;
+}
+QPushButton[role="nav"]:hover { color: %(text)s; background: %(hover)s; }
+QPushButton[role="nav"]:checked {
+    background: %(acc_soft)s;
+    border: 1px solid %(acc_edge)s;
+    color: %(acc_light)s;
+}
 
 /* ---- 输入控件 ---- */
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QAbstractSpinBox,

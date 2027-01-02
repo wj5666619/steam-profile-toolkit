@@ -133,3 +133,10 @@ app → ui (theme) → jobs → services → updater / media (geometry → image
 - 打包入口为 `wj5666619/app/main.py`（源码态 `python -m wj5666619.app.main` 直跑）。Nuitka 路线：`python scripts/build_nuitka.py`，产物 dist/nuitka/SteamCanvas.exe；PyInstaller spec 不在仓库。
 - 安装包使用 installer/wj5666619.iss，从 dist/SteamCanvas.exe 取主程序。
 - 本地构建：`build_release.py` 组装发布目录，便携包走 `build_portable.py`，上传 Release 用 `scripts/release_upload.ps1`。
+
+## 安卓壳（`android/`）
+
+- 纯 WebView 壳，加载远程站点 `https://steamcanvas.kz.ci/`；站点站内通知（含 `post_new` 新作品）随页面可见，App 内不做后台推送。
+- 版本：AGP 8.7.3 / Gradle 8.9 / Kotlin 1.9.25 / compileSdk 35 / minSdk 24；无 Compose。
+- 壳代码只在 `android/app/src/main/kotlin/com/steamcanvas/app/MainActivity.kt`；站点地址写死在 `START_URL`。
+- 桌面端 `post_new` 通知文案在 `common/i18n.py` 的 `notif.action.post_new`，类型映射在 `services/community/client.py` 的 `_notif_action()`。

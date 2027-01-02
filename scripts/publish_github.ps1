@@ -89,10 +89,10 @@ function Invoke-GitHub {
 }
 
 # --- 收集文件：只放“别人 clone 下来能看懂、能重建”的东西 --------------------------
-$skipDirNames = @(".venv", "dist", "build", "__pycache__", ".pytest_cache", ".ruff_cache", ".git", ".wrangler", "发布", "_src", "_inno", ".tmp_upstream", "SteamNeko.exe_extracted", "temp", "_img_backup")
+$skipDirNames = @(".venv", "dist", "build", "__pycache__", ".pytest_cache", ".ruff_cache", ".git", ".wrangler", "发布", "_src", "_inno", ".tmp_upstream", "SteamNeko.exe_extracted", "temp", "_img_backup", ".gradle")
 $skipExt = @(".pyc", ".log", ".onnx", ".spec.bak")
 $skipRelPrefix = @("data\bin\", "data\update\", "data\resource\drivers\", "scripts\probe_", "data\resource\community-avatar", "data\template\_draft\")
-$skipExact = @("data\settings.json", "data\update.json", "data\history.json", "_crash_log.txt", "_selftest.txt", "_src_main.zip", "_setup.exe")
+$skipExact = @("data\settings.json", "data\update.json", "data\history.json", "_crash_log.txt", "_selftest.txt", "_src_main.zip", "_setup.exe", "android\local.properties")
 
 $files = Get-ChildItem -LiteralPath $Source -Recurse -File | Where-Object {
     $rel = $_.FullName.Substring($Source.Length + 1)

@@ -579,6 +579,8 @@ def _notif_action(n):
         return i18n.t("notif.action.mention")
     if t == "follow":
         return i18n.t("notif.action.follow")
+    if t == "post_new":
+        return i18n.t("notif.action.post_new")
     return i18n.t("notif.action.fallback")
 
 

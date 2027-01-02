@@ -51,6 +51,9 @@ def copy_data():
         dirs[:] = [d for d in dirs
                    if os.path.normcase(os.path.join(rel_base, d)) not in
                    {os.path.normcase(p) for p in EXCLUDE_DATA}]
+        # 保留空目录结构（如 Neko_tpl 模板库，运行时也会自建）
+        out_base = os.path.join(OUT, "data", rel_base) if rel_base else os.path.join(OUT, "data")
+        os.makedirs(out_base, exist_ok=True)
         for f in files:
             rel = os.path.join(rel_base, f) if rel_base else f
             if os.path.normcase(rel) in {os.path.normcase(p) for p in EXCLUDE_DATA}:

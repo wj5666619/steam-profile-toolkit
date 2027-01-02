@@ -1,14 +1,14 @@
 {
-  "version": "2.2.18",
-  "date": "2027-01-01",
-  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.18/SteamCanvas-2.2.18.exe",
-  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.18/SteamCanvas-2.2.18.exe",
-  "sha256": "d28d5506970da97c487a2caed14ae5af9af53285504fab22b87799e982fb2388",
-  "size": 66231020,
+  "version": "2.2.19",
+  "date": "2027-01-02",
+  "download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.19/SteamCanvas-2.2.19.exe",
+  "github_download_url": "https://github.com/wj5666619/steam-profile-toolkit/releases/download/v2.2.19/SteamCanvas-2.2.19.exe",
+  "sha256": "7d5e10c27d2c924a6930a8f29ada8469f66427705ec78cd192440514809323df",
+  "size": 75711395,
   "kind": "exe",
   "changelog": [
-    "五等分与背景切割移除主页槽位示意卡片，预览区更简洁；五等分补齐「清空素材」入口。",
-    "静态图片 / 单帧素材下，时间轨提示不再误显示「导入视频后…」。"
+    "默认界面主题改为「石墨青」：近黑灰阶单色底搭配单一青绿强调，收敛渐变与光晕，观感更克制。",
+    "主操作按钮纯色化；打包剔除未用的 QML/Quick/Pdf 运行时与跨平台 selenium-manager，安装包体积更精简。"
   ],
   "release_page": "https://github.com/wj5666619/steam-profile-toolkit/releases"
 }

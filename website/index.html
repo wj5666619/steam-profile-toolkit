@@ -56,7 +56,7 @@ var I18N_STR = {
     "menu.following": "关注", "menu.followers": "粉丝", "menu.posts": "动态",
     "menu.edit": "编辑资料", "menu.feed": "关注动态",
     "menu.mine": "我的作品", "menu.favs": "我的收藏", "menu.likes": "赞过的作品",
-    "menu.history": "最近看过", "menu.settings": "设置", "menu.logout": "退出登录",
+    "menu.history": "最近看过", "menu.settings": "设置", "menu.admin": "管理后台", "menu.logout": "退出登录",
     "notif.clear": "清空红点", "notif.announce.title": "反馈渠道",
     "notif.announce.text": "如果网站或软件出现 bug、无反应，可通过下面渠道反馈：",
     "notif.star.title": "喜欢这个项目？",
@@ -96,7 +96,7 @@ var I18N_STR = {
     "menu.following": "Following", "menu.followers": "Followers", "menu.posts": "Posts",
     "menu.edit": "Edit Profile", "menu.feed": "Feed",
     "menu.mine": "My Works", "menu.favs": "Favorites", "menu.likes": "Liked",
-    "menu.history": "Recent", "menu.settings": "Settings", "menu.logout": "Sign out",
+    "menu.history": "Recent", "menu.settings": "Settings", "menu.admin": "Admin", "menu.logout": "Sign out",
     "notif.clear": "Clear badge", "notif.announce.title": "Feedback",
     "notif.announce.text": "If the site or app has bugs or stops responding, reach us through the channels below:",
     "notif.star.title": "Enjoying this project?",
@@ -289,7 +289,7 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .u-sub{color:var(--muted);font-size:12px;margin-top:2px}
 .u-stats{display:flex;margin:2px 0 10px;padding:10px 4px;border-bottom:1px solid var(--line-soft)}
 .u-stats div{flex:1;text-align:center}
-.u-stats b{display:block;font-size:15px;font-weight:700}
+.u-stats b{display:block;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .u-stats span{color:var(--muted);font-size:11.5px}
 .stat-link{cursor:pointer;border-radius:8px;padding:2px 0}
 .stat-link:hover b{color:var(--acc-light)}
@@ -326,10 +326,17 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;
 .avatar-pick{display:block;margin:0 auto 16px;width:72px;height:72px;border-radius:50%;border:1px dashed var(--line-soft);background:var(--glass-2);padding:0;cursor:pointer;overflow:hidden;transition:border-color var(--t-fast),background var(--t-fast)}
 .avatar-pick:hover{border-color:var(--acc)}
 .avatar-pick img{width:100%;height:100%;object-fit:cover}
-.u-item{display:flex;width:100%;align-items:center;gap:9px;padding:10px;border-radius:11px;
+.u-item{display:flex;width:100%;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;
   background:transparent;border:none;color:var(--text);font-size:13.5px;transition:background var(--t-fast),color var(--t-fast);text-align:left}
+.u-ic{display:flex;align-items:center;justify-content:center;width:18px;height:18px;color:var(--muted);flex:none}
+.u-ic svg{display:block}
+.u-label{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .u-item:hover{background:var(--glass-2)}
+.u-item:hover .u-ic{color:var(--acc-light)}
 .u-item.danger{color:var(--danger)}
+.u-item.danger .u-ic{color:var(--danger)}
+.u-item.danger:hover .u-ic{color:var(--danger)}
+.u-sep{height:1px;background:var(--line-soft);margin:7px 6px}
 .u-item[hidden]{display:none}
 .msg-badge{margin-left:auto;min-width:19px;height:19px;padding:0 6px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 .msg-badge[hidden]{display:none}
@@ -1134,15 +1141,17 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
           <div class="stat-link" id="u-followers-box"><b id="u-followers">0</b><span data-i18n="menu.followers">粉丝</span></div>
           <div><b id="u-posts">0</b><span data-i18n="menu.posts">动态</span></div>
         </div>
-        <button class="u-item" id="u-edit" data-i18n="menu.edit">编辑资料</button>
-        <button class="u-item" id="u-feed" data-i18n="menu.feed">关注动态</button>
-        <button class="u-item" id="u-mine" data-i18n="menu.mine">我的作品</button>
-        <button class="u-item" id="u-favs" data-i18n="menu.favs">我的收藏</button>
-        <button class="u-item" id="u-likes" data-i18n="menu.likes">赞过的作品</button>
-        <button class="u-item" id="u-history" data-i18n="menu.history">最近看过</button>
-        <button class="u-item" id="u-settings" data-i18n="menu.settings">设置</button>
-        <button class="u-item" id="u-admin" hidden>管理后台</button>
-        <button class="u-item danger" id="u-logout" data-i18n="menu.logout">退出登录</button>
+        <button class="u-item" id="u-edit"><span class="u-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span><span class="u-label" data-i18n="menu.edit">编辑资料</span></button>
+        <button class="u-item" id="u-feed"><span class="u-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span><span class="u-label" data-i18n="menu.feed">关注动态</span></button>
+        <button class="u-item" id="u-mine"><span class="u-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></span><span class="u-label" data-i18n="menu.mine">我的作品</span></button>
+        <button class="u-item" id="u-favs"><span class="u-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span><span class="u-label" data-i18n="menu.favs">我的收藏</span></button>
+        <button class="u-item" id="u-likes"><span class="u-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.3 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .9-4.5 2.5C10.5 3.9 9.3 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.2 1.5 4 3 5.5l7 7z"/></svg></span><span class="u-label" data-i18n="menu.likes">赞过的作品</span></button>
+        <button class="u-item" id="u-history"><span class="u-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="u-label" data-i18n="menu.history">最近看过</span></button>
+        <div class="u-sep"></div>
+        <button class="u-item" id="u-settings"><span class="u-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h13M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span><span class="u-label" data-i18n="menu.settings">设置</span></button>
+        <button class="u-item" id="u-admin" hidden><span class="u-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="u-label" data-i18n="menu.admin">管理后台</span></button>
+        <div class="u-sep"></div>
+        <button class="u-item danger" id="u-logout"><span class="u-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></span><span class="u-label" data-i18n="menu.logout">退出登录</span></button>
       </div>
     </div>
   </div>
@@ -2302,12 +2311,16 @@ async function notifyFollowersByEmail(postId){
     const { data: sess } = await sb.auth.getSession();
     const token = sess && sess.session ? sess.session.access_token : "";
     if(!token) return;
-    await fetch(SUPABASE_URL + "/functions/v1/notify-followers", {
+    const resp = await fetch(SUPABASE_URL + "/functions/v1/notify-followers", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
       body: JSON.stringify({ post_id: postId })
     });
-  }catch(e){ /* 邮件通知失败忽略 */ }
+    const out = await resp.json().catch(() => ({}));
+    if (!resp.ok || out.error || (out.failed && out.failed.length)) {
+      console.warn("邮件通知未完全送达", out);
+    }
+  }catch(e){ console.warn("邮件通知失败", e); }
 }
 
 let pollTimer = null;
@@ -4056,7 +4069,7 @@ async function submitPublish(){
       lastPostAt = Date.now();
       /* 给关注者推送「新作品」站内通知；失败静默，不阻塞发帖 */
       if(newPost && newPost.id){
-        getSb().then(function(sb){ return sb.rpc("notify_followers_new_post", { p_post_id: newPost.id }); }).catch(function(){});
+        getSb().then(function(sb){ return sb.rpc("notify_followers_new_post", { p_post_id: newPost.id }); }).catch(function(e){ console.warn("站内通知写入失败", e); });
         notifyFollowersByEmail(newPost.id);
       }
     }

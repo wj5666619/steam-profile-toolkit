@@ -94,20 +94,26 @@ class Smtp {
     await this.sendCmd("MAIL FROM:<" + SMTP_USER + ">", [250]);
     await this.sendCmd("RCPT TO:<" + to + ">", [250, 251]);
     await this.sendCmd("DATA", [354]);
+    const msgId = "<" + crypto.randomUUID() + "@" + SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "") + ">";
     const headers = [
       "From: =?UTF-8?B?" + b64(FROM_NAME) + "?= <" + SMTP_USER + ">",
       "To: " + to,
       "Subject: =?UTF-8?B?" + b64(subject) + "?=",
+      "Date: " + new Date().toUTCString(),
+      "Message-ID: " + msgId,
       "MIME-Version: 1.0",
       "Content-Type: text/html; charset=UTF-8",
       "Content-Transfer-Encoding: base64",
+      "X-Mailer: SteamCanvas",
       "",
       b64(html),
       ".",
     ].join("\r\n");
     if (!this.conn) throw new Error("SMTP 未连接");
     await this.conn.write(this.enc.encode(headers + "\r\n"));
-    await this.readReply(); // 250 queued
+    const fin = await this.readReply();
+    const code = Number(fin.slice(0, 3));
+    if (![250, 251].includes(code)) throw new Error("SMTP DATA -> " + fin);
   }
 
   async close() {

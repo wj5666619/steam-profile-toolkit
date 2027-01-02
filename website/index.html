@@ -521,14 +521,19 @@ code{background:var(--glass-2);border:1px solid var(--line-soft);border-radius:7
 .blog-side-right .repo-card p{font-size:12.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .blog-side-right .repo-meta{margin-top:10px}
 /* 联系反馈 */
-.gh-link{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--line-soft);border-radius:12px;background:var(--glass);color:var(--text);font-weight:600;font-size:14px;margin-bottom:14px}
+.gh-rows{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.gh-link{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--line-soft);border-radius:12px;background:var(--glass);color:var(--text);font-weight:600;font-size:14px}
 .gh-link:hover{border-color:var(--line);background:var(--glass-2)}
 .gh-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(62,207,178,.12);color:var(--acc-light);font-weight:800}
+.gh-ic--issue{background:rgba(125,135,150,.14);color:var(--muted)}
 .gh-link .repo-link{margin-left:auto}
 .side-channels{display:flex;flex-direction:column;gap:10px}
 .side-channels a{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--acc-light)}
 .side-channels a:hover{text-decoration:underline}
 .side-ch-qq{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text)}
+a.side-ch-tg{text-decoration:none;color:var(--text)}
+a.side-ch-tg:hover{text-decoration:none}
+a.side-ch-tg:hover span{color:var(--acc-light)}
 .side-ch-qq img{width:40px;height:40px;border-radius:9px;object-fit:cover;background:#fff}
 .side-ch-qq img.tg-qr{object-fit:contain}
 .zoom-qq{cursor:pointer;transition:transform .2s ease,border-color .2s ease}
@@ -1354,14 +1359,17 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
     <aside class="blog-side blog-side-right">
       <div class="side-card contact-card">
         <div class="side-title" data-i18n="contact.title">联系与反馈</div>
-        <a class="gh-link" href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">
-          <span class="gh-ic" aria-hidden="true">⌥</span><span data-i18n="contact.gh">GitHub 仓库</span><span class="repo-link">→</span>
-        </a>
+        <div class="gh-rows">
+          <a class="gh-link" href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">
+            <span class="gh-ic" aria-hidden="true">⌥</span><span data-i18n="contact.gh">GitHub 仓库</span><span class="repo-link">→</span>
+          </a>
+          <a class="gh-link" href="https://github.com/wj5666619/steam-profile-toolkit/issues" target="_blank" rel="noopener">
+            <span class="gh-ic gh-ic--issue" aria-hidden="true">!</span><span data-i18n="contact.issue">GitHub 反馈</span><span class="repo-link">→</span>
+          </a>
+        </div>
         <div class="side-channels">
           <span class="side-ch-qq" title="QQ 群二维码，点击或双击放大"><img class="zoom-qq" src="assets/qq-group.png?v=5" alt="QQ 群二维码" loading="lazy"><span data-i18n="notif.channel.qq">QQ 群</span></span>
-          <span class="side-ch-qq" title="Telegram 二维码，点击或双击放大"><img class="zoom-qq tg-qr" src="assets/telegram-group.png?v=5" alt="Telegram 二维码" loading="lazy"><span data-i18n="notif.channel.telegram">电报群</span></span>
-          <a href="https://t.me/wj5666619" target="_blank" rel="noopener" data-i18n="notif.channel.telegram">电报群</a>
-          <a href="https://github.com/wj5666619/steam-profile-toolkit/issues" target="_blank" rel="noopener" data-i18n="contact.issue">GitHub 反馈</a>
+          <a class="side-ch-qq side-ch-tg" href="https://t.me/wj5666619" target="_blank" rel="noopener" title="电报群：点击二维码放大，点击名称进入群组"><img class="zoom-qq tg-qr" src="assets/telegram-group.png?v=5" alt="Telegram 二维码" loading="lazy"><span data-i18n="notif.channel.telegram">电报群</span></a>
         </div>
       </div>
       <div class="side-card">
@@ -1636,7 +1644,6 @@ footer{padding:30px clamp(18px,5vw,56px);text-align:center;color:var(--muted);fo
       <div class="notif-channels">
         <span class="notif-qq" title="QQ 群二维码，点击或双击放大"><img class="zoom-qq" src="assets/qq-group.png?v=5" alt="QQ 群二维码" loading="lazy"><span data-i18n="notif.channel.qq">QQ 群</span></span>
         <span class="notif-qq" title="Telegram 二维码，点击或双击放大"><img class="zoom-qq tg-qr" src="assets/telegram-group.png?v=5" alt="Telegram 二维码" loading="lazy"><span data-i18n="notif.channel.telegram">电报群</span></span>
-        <a href="https://t.me/wj5666619" target="_blank" rel="noopener" data-i18n="notif.channel.telegram">电报群</a>
         <a href="https://github.com/wj5666619/steam-profile-toolkit" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
@@ -1862,11 +1869,9 @@ const PROJECTS = [
   {name:"SteamCanvas", repo:"steam-profile-toolkit", lang:"Python", stars:1,
    desc:"Steam 个人主页美化工具箱：背景切割、GIF 压缩与转换、五等分展柜、AI 抠图、批量获取背景与一键上传；PySide6 + Pillow + ffmpeg，Windows 桌面端，MIT。",
    featured:true},
-  {name:"栖岚匣 PerchMist", repo:"MiniToolbox", lang:"C#", stars:4,
-   desc:"栖岚匣 PerchMist · Windows 10/11 单文件工具箱：38 项原生工具（清盘、大文件、定时关机、录屏截图、OCR、视频下载、Steam 成就、局域网互传）+ 88 个按需加载的网页工具，装进一个 5.1 MB 的 exe；墨海/霜白/云母三套材质，不写注册表、不留后台服务、不采集遥测。只做功能迭代与 Bug 修复，不再新增独立工具品类。"},
   {name:"SAM-Modern", repo:"steam-achievement-manager-modern", lang:"C#", stars:1,
-   desc:"Steam Achievement Manager 现代翻新版：.NET 10 单文件（30.4 MB，空闲约 11 MB）深色界面，整个游戏库一键解锁，受保护或无成就自动跳过、继续下一款，撤销本次、快照对比、全库成就搜索、托盘挂时长、命令行无人值守，简中/英/法/俄/西五语。"},
-  {name:"琉音 Lucent", repo:"liuli-music", lang:"JavaScript", stars:2,
+   desc:"Steam Achievement Manager 现代翻新版：.NET 10 + 深色界面 + 启动器，整个游戏库一键解锁（受保护游戏自动跳过、继续下一款），支持简中/英/法/俄/西五种语言。"},
+  {name:"琉音 Lucent", repo:"liuli-music", lang:"JavaScript", stars:3,
    desc:"琉音 Lucent · 全平台、本地优先的液态玻璃音乐播放器：Windows / macOS / Linux / Android / iOS 同一份代码；MusicFree 音源插件、歌词舞台、桌面歌词、10 段均衡器、游戏模式与听歌模式；无账号、无云、无遥测，曲库与听歌记录都在本机，MIT 开源。"}
 ];
 
@@ -3666,7 +3671,7 @@ document.addEventListener("keydown", function(e){
   else if(e.key === "Escape") closeLightbox();
 });
 document.querySelectorAll(".zoom-qq").forEach(function(im){
-  var openQr = function(){ openLightbox(im.src, null, null, true); };
+  var openQr = function(e){ if(e){ e.stopPropagation(); e.preventDefault(); } openLightbox(im.src, null, null, true); };
   im.addEventListener("click", openQr);
   im.addEventListener("dblclick", openQr);
 });
